@@ -83,26 +83,26 @@ npm run android:install     # USB + Android Studio
 npm run start:dev           # Metro под dev client
 ```
 
-| Команда                  | Для чего                                      |
-| ------------------------ | --------------------------------------------- |
-| `npm start` / `start:go` | **Expo Go** LAN offline (дефолт)              |
-| `npm run start:go:clear` | то же + `--clear`                             |
-| `npm run start:go:tunnel`| Expo Go через tunnel (медленно, запасной)     |
-| `npm run start:dev`      | Metro для **dev client**                      |
-| `npm run web`            | Браузер                                       |
+| Команда                   | Для чего                                  |
+| ------------------------- | ----------------------------------------- |
+| `npm start` / `start:go`  | **Expo Go** LAN offline (дефолт)          |
+| `npm run start:go:clear`  | то же + `--clear`                         |
+| `npm run start:go:tunnel` | Expo Go через tunnel (медленно, запасной) |
+| `npm run start:dev`       | Metro для **dev client**                  |
+| `npm run web`             | Браузер                                   |
 
 ---
 
 ## Если не работает
 
-| Симптом                      | Что проверить                                                                 |
-| ---------------------------- | ----------------------------------------------------------------------------- |
-| API недоступен с телефона    | `.env` → LAN IP (не 127.0.0.1); server :4444; та же Wi‑Fi; firewall Node.js   |
-| QR / «Something went wrong»  | `npm start` (не `--lan`+`--offline`); Expo Go 54; URL `exp://<LAN>:8081`      |
-| Metro ругается на `--lan`    | Нельзя вместе: `--offline` и `--lan`/`--tunnel`/`--localhost`                 |
-| USB/adb reverse              | Не нужен для LAN QR; reverse только если сознательно `127.0.0.1`              |
-| Завис EAS upload             | VPN off; Node 20 LTS                                                          |
-| `adb` не найден              | `%LOCALAPPDATA%\Android\Sdk\platform-tools` в PATH                            |
+| Симптом                     | Что проверить                                                               |
+| --------------------------- | --------------------------------------------------------------------------- |
+| API недоступен с телефона   | `.env` → LAN IP (не 127.0.0.1); server :4444; та же Wi‑Fi; firewall Node.js |
+| QR / «Something went wrong» | `npm start` (не `--lan`+`--offline`); Expo Go 54; URL `exp://<LAN>:8081`    |
+| Metro ругается на `--lan`   | Нельзя вместе: `--offline` и `--lan`/`--tunnel`/`--localhost`               |
+| USB/adb reverse             | Не нужен для LAN QR; reverse только если сознательно `127.0.0.1`            |
+| Завис EAS upload            | VPN off; Node 20 LTS                                                        |
+| `adb` не найден             | `%LOCALAPPDATA%\Android\Sdk\platform-tools` в PATH                          |
 
 ---
 

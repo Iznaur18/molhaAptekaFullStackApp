@@ -47,6 +47,7 @@ PowerShell без `.env`:
 $env:EXPO_PUBLIC_API_URL="http://192.168.100.164:4444"
 npm start
 ```
+
 ## Структура (FSD-lite)
 
 | Папка                      | Назначение                                                                |

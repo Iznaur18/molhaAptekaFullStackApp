@@ -8,6 +8,7 @@
  *   node ./scripts/start-expo-go.mjs
  *   node ./scripts/start-expo-go.mjs --clear
  */
+import { Buffer } from "node:buffer";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -112,8 +113,7 @@ try {
     for (let x = 0; x < dim; x += 1) {
       const mx = Math.floor(x / cell) - margin;
       const my = Math.floor(y / cell) - margin;
-      const dark =
-        mx >= 0 && my >= 0 && mx < size && my < size && qr.isDark(my, mx);
+      const dark = mx >= 0 && my >= 0 && mx < size && my < size && qr.isDark(my, mx);
       const i = y * (dim * 4 + 1) + 1 + x * 4;
       const v = dark ? 0 : 255;
       raw[i] = v;

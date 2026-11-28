@@ -98,14 +98,8 @@ test("web mobile bottom nav: hide on product details modal and page", () => {
     "src/pages/product-details/ui/ProductDetailsPage.css",
   );
 
-  assert.match(
-    navCss,
-    /body:has\(\.product-details-modal\)\s+\.mobile-bottom-nav/,
-  );
-  assert.match(
-    navCss,
-    /body:has\(\.product-details-page\)\s+\.mobile-bottom-nav/,
-  );
+  assert.match(navCss, /body:has\(\.product-details-modal\)\s+\.mobile-bottom-nav/);
+  assert.match(navCss, /body:has\(\.product-details-page\)\s+\.mobile-bottom-nav/);
   assert.match(
     navCss,
     /body:has\(\.product-details-page\)\s+\.mobile-bottom-nav[\s\S]*?display:\s*none/,

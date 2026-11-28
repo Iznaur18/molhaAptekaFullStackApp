@@ -435,9 +435,7 @@ export const DeliveryPaymentPage = () => {
                       productPickupEnabled: next.productPickupEnabled !== false,
                       productPickupSelectedFromSuggest:
                         next.productPickupSelectedFromSuggest === true,
-                      productDeliveryCarrier: String(
-                        next.productDeliveryCarrier ?? "",
-                      ),
+                      productDeliveryCarrier: String(next.productDeliveryCarrier ?? ""),
                       ...(next.productRegionCode
                         ? { productRegionCode: next.productRegionCode }
                         : {}),
