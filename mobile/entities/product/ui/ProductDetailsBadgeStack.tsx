@@ -332,14 +332,12 @@ const renderBadge = ({
     );
   }
 
-  // Сюда доходят "priceMarket" и "promo". Своей палитры у "promo" нет ни здесь,
-  // ни в вебе (client/.../ProductDetailsBadgeStack.jsx — такой же fall-through),
-  // поэтому бейдж промокодов рисуется чипом без заливки. Поведение оставлено
-  // как в вебе намеренно: чинить тон нужно на обеих платформах разом.
+  // "priceMarket" — своя палитра; "promo" без soft-tone → theme.colors.text
+  // (иначе RN default чёрный на dark).
   const tone =
     item.kind === "priceMarket"
       ? { backgroundColor: item.backgroundColor, color: item.color }
-      : { backgroundColor: undefined, color: undefined };
+      : { backgroundColor: undefined, color: theme.colors.text };
 
   return (
     <View key={item.key}>

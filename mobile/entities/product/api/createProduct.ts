@@ -1,5 +1,7 @@
 import {
   createProductBodySchema,
+  PRODUCT_FULFILLMENT_SOURCE_CUSTOM,
+  PRODUCT_FULFILLMENT_SOURCE_PROFILE,
   productDealTermsFieldsShape,
   productShippingFieldsShape,
 } from "@molha/api-contract";
@@ -64,11 +66,6 @@ export const createProduct = async (body: CreateProductBody) => {
       payload.productInstagramPostUrl = instagramPostUrl;
     }
 
-    const saleRegion = String(parsedBody.productRegionCode ?? "").trim();
-    if (saleRegion) {
-      payload.productRegionCode = saleRegion;
-    }
-
     if (
       parsedBody.loyaltyPointsPerUnit != null &&
       parsedBody.loyaltyPointsPerUnit > 0
@@ -97,24 +94,44 @@ export const createProduct = async (body: CreateProductBody) => {
       payload.productReturnTerms = [];
     }
 
-    payload.productPickupAddress = parsedBody.productPickupAddress;
-    if (parsedBody.productPickupLat != null) {
-      payload.productPickupLat = parsedBody.productPickupLat;
-    }
-    if (parsedBody.productPickupLon != null) {
-      payload.productPickupLon = parsedBody.productPickupLon;
-    }
-    // Точки самовывоза шлём только когда они заданы: пустой массив контракт
-    // трактует как «точек нет», а не как «не менять».
-    if (
-      Array.isArray(parsedBody.productPickupLocations) &&
-      parsedBody.productPickupLocations.length > 0
-    ) {
-      payload.productPickupLocations = parsedBody.productPickupLocations;
-    }
-    payload.productDeliveryEnabled = parsedBody.productDeliveryEnabled === true;
-    payload.productPickupEnabled = parsedBody.productPickupEnabled !== false;
+    // Товар «как в профиле» не шлёт адрес/флаги — подставит сервер; рядом с
+    // источником схема отклонит их (паритет web createProduct.js).
+    const followsSellerProfile =
+      parsedBody.productFulfillmentSource === PRODUCT_FULFILLMENT_SOURCE_PROFILE;
+    payload.productFulfillmentSource = followsSellerProfile
+      ? PRODUCT_FULFILLMENT_SOURCE_PROFILE
+      : PRODUCT_FULFILLMENT_SOURCE_CUSTOM;
 
+    if (!followsSellerProfile) {
+      const saleRegion = String(parsedBody.productRegionCode ?? "").trim();
+      if (saleRegion) {
+        payload.productRegionCode = saleRegion;
+      }
+      if (
+        Array.isArray(parsedBody.productPickupLocations) &&
+        parsedBody.productPickupLocations.length > 0
+      ) {
+        payload.productPickupLocations = parsedBody.productPickupLocations;
+      } else {
+        payload.productPickupAddress = parsedBody.productPickupAddress;
+        if (parsedBody.productPickupLat != null) {
+          payload.productPickupLat = parsedBody.productPickupLat;
+        }
+        if (parsedBody.productPickupLon != null) {
+          payload.productPickupLon = parsedBody.productPickupLon;
+        }
+      }
+      payload.productDeliveryEnabled = parsedBody.productDeliveryEnabled === true;
+      payload.productPickupEnabled = parsedBody.productPickupEnabled !== false;
+      payload.productCourierDeliveryEnabled =
+        parsedBody.productCourierDeliveryEnabled === true;
+      const deliveryCarrier = String(parsedBody.productDeliveryCarrier ?? "").trim();
+      if (deliveryCarrier) {
+        payload.productDeliveryCarrier = deliveryCarrier;
+      }
+    }
+
+    // Вес/габариты и условия сделки — не адрес; шлём и при «как в профиле».
     for (const field of PASSTHROUGH_FIELDS) {
       const value = (parsedBody as Record<string, unknown>)[field];
       if (value !== undefined) {

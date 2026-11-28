@@ -1,7 +1,8 @@
-import Constants from "expo-constants";
 import { Platform } from "react-native";
 
 import type * as ExpoNotifications from "expo-notifications";
+
+import { isExpoGoRuntime } from "@/shared/lib/isExpoGo";
 
 /**
  * Remote push убран из Expo Go на Android с SDK 53.
@@ -12,7 +13,7 @@ export const canUseExpoNotificationsModule = (): boolean => {
   if (Platform.OS === "web") {
     return false;
   }
-  if (Platform.OS === "android" && Constants.appOwnership === "expo") {
+  if (Platform.OS === "android" && isExpoGoRuntime()) {
     return false;
   }
   return true;

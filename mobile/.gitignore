@@ -43,3 +43,14 @@ eas-build-debug.log
 # generated native folders
 /ios
 /android
+
+# Expo Go connect artifacts (scripts/start-expo-go.mjs)
+expo-lan-qr.png
+expo-connect-url.txt
+expo-go-connect.html
+expo-error*.png
+expo-now.png
+expo-ui*.xml
+expo-index-exp.json
+expo-manifest-now.json
+ngrok-tunnels.json

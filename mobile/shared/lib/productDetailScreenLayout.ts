@@ -56,9 +56,8 @@ export const resolveProductDetailHeroSize = (
 };
 
 /**
- * Scroll padding под floating bottom nav (+ optional purchase/deal dock).
- * `navOverlayInset` — `resolveMobileBottomNavLayoutHeight(safeArea)`.
- * Safe-area либо в dock (legacy, nav=0), либо в navOverlayInset — не оба.
+ * Scroll padding под purchase/deal dock.
+ * `navOverlayInset` обычно 0 (bottom nav на деталях скрыт); safe-area в dock.
  */
 export const resolveProductDetailDockScrollPadding = (
   bottomInset: number,

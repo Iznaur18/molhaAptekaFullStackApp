@@ -22,10 +22,10 @@
   max-width: var(--app-shell-max-width, 60rem);
   margin-inline: auto;
   padding-top: env(safe-area-inset-top, 0px);
-  /* Clearance под floating bottom nav (safe-area внутри clearance). */
-  --product-details-page-bottom-nav-clearance: calc(
-    var(--app-shell-mobile-bottom-nav-height, 3.6rem) + 0.125rem +
-      max(0.75rem, env(safe-area-inset-bottom, 0px))
+  /* Без bottom nav: только safe-area под dock «Назад» + «В корзину». */
+  --product-details-page-bottom-nav-clearance: max(
+    0.75rem,
+    env(safe-area-inset-bottom, 0px)
   );
   padding-bottom: var(--product-details-page-bottom-nav-clearance);
   overflow: hidden;
@@ -465,7 +465,7 @@
   padding: 0.75rem var(--product-details-page-inline-padding);
 }
 
-/* Flex-sibling у низа fixed-страницы; над bottom nav (safe в page clearance). */
+/* Flex-sibling у низа fixed-страницы (safe в page clearance). */
 .product-details-page__docked-footer {
   flex-shrink: 0;
   z-index: 20;

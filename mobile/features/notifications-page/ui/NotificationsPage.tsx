@@ -13,6 +13,7 @@ import {
 import { useMarkInAppNotificationsReadMutation } from "@/entities/notification/model/useMarkInAppNotificationsReadMutation";
 import { useIsAuthorized } from "@/entities/session/model/useIsAuthorized";
 import { useAuthSessionQuery } from "@/entities/session/model/useAuthSessionQuery";
+import { EmailVerificationBanner } from "@/features/email-verify/ui/EmailVerificationBanner";
 import { API_CLIENT_UI, AUTH_UI, NOTIFICATIONS_PAGE_UI } from "@/shared/config";
 import { formatApiErrorMessage, formatIsoDateTime } from "@/shared/lib";
 import { reportClientIssue } from "@/shared/lib/reportClientIssue";
@@ -147,6 +148,8 @@ export const NotificationsPage = () => {
           </Text>
         </Pressable>
       </View>
+
+      <EmailVerificationBanner />
 
       {clearError ? (
         <View style={styles.errorBanner} accessibilityRole="alert">

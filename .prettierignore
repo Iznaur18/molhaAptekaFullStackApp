@@ -14,3 +14,11 @@ todo.md
 .claude
 **/.claude
 mobile/.expo-export-check*
+
+# Local Expo/dev junk (not in CI)
+app.json
+mobile/expo-env.d.ts
+mobile/expo-go-connect.html
+mobile/expo-manifest-now.json
+mobile/ngrok-tunnels.json
+mobile/expo-lan-qr-exp.png

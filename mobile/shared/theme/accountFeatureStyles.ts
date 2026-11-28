@@ -254,14 +254,15 @@ export const useUserVoteRatingStyles = createThemedStyles((theme, layout) => ({
     borderRadius: theme.radius.button,
     paddingVertical: 13,
     paddingHorizontal: 14,
-    backgroundColor: theme.colors.nearBlack,
+    backgroundColor: theme.colors.ink,
     alignItems: "center",
   },
   buttonDisabled: {
     backgroundColor: theme.colors.textMuted,
   },
+  /** Dark: ink+onContrast оба тёмные → text. */
   buttonText: {
-    color: theme.colors.onContrast,
+    color: layout.isDim ? theme.colors.text : theme.colors.onContrast,
     fontSize: theme.typography.fontMd,
     fontWeight: theme.typography.fontWeightBold,
   },

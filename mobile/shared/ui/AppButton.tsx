@@ -1,4 +1,4 @@
-import { izInteraction } from "@izibuy/design-tokens";
+import { isDimColorScheme, izInteraction } from "@izibuy/design-tokens";
 import {
   Pressable,
   Text,
@@ -12,6 +12,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 
+import { useAppThemeSettings } from "@/shared/theme/AppThemeProvider";
 import { createThemedStyles } from "@/shared/theme/createThemedStyles";
 
 export type AppButtonVariant =
@@ -61,12 +62,14 @@ const useStyles = createThemedStyles((theme) => ({
     backgroundColor: "transparent",
   },
   contrast: {
-    backgroundColor: theme.colors.nearBlack,
+    backgroundColor: theme.colors.ink,
+    borderWidth: 1,
+    borderColor: theme.colors.ink,
   },
   outline: {
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
-    borderColor: theme.colors.nearBlack,
+    borderColor: theme.colors.text,
   },
   label: {
     fontSize: theme.typography.fontMd,
@@ -84,11 +87,15 @@ const useStyles = createThemedStyles((theme) => ({
   labelGhost: {
     color: theme.colors.link,
   },
+  /** Light: onContrast (белый). Dark: text (светлый) — ink+onContrast в dark оба тёмные. */
   labelContrast: {
     color: theme.colors.onContrast,
   },
+  labelContrastDark: {
+    color: theme.colors.text,
+  },
   labelOutline: {
-    color: theme.colors.nearBlack,
+    color: theme.colors.text,
   },
   disabled: {
     opacity: theme.interaction.disabledOpacity,
@@ -105,6 +112,7 @@ export const AppButton = ({
   ...pressableProps
 }: AppButtonProps) => {
   const styles = useStyles();
+  const { colorScheme } = useAppThemeSettings();
   const scale = useSharedValue(1);
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -132,7 +140,9 @@ export const AppButton = ({
       : variant === "ghost"
         ? styles.labelGhost
         : variant === "contrast"
-          ? styles.labelContrast
+          ? isDimColorScheme(colorScheme)
+            ? styles.labelContrastDark
+            : styles.labelContrast
           : variant === "outline"
             ? styles.labelOutline
             : styles.labelOnPrimary;

@@ -141,7 +141,8 @@ export const useProductPhotoGridStyles = createThemedStyles((theme) => ({
   coverBadgeText: {
     fontSize: 11,
     fontWeight: "700",
-    color: theme.colors.onContrast,
+    // Тёмный оверлей: onContrast в dark = тёмный, белый всегда читается.
+    color: "#ffffff",
   },
   removeBadge: {
     position: "absolute",
@@ -158,7 +159,7 @@ export const useProductPhotoGridStyles = createThemedStyles((theme) => ({
     fontSize: 12,
     fontWeight: "700",
     lineHeight: 14,
-    color: theme.colors.onContrast,
+    color: "#ffffff",
   },
   uploadingTile: {
     alignItems: "center",

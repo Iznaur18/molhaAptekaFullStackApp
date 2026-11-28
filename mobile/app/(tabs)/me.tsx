@@ -7,12 +7,11 @@ import { ThemedRefreshControl } from "@/shared/ui/ThemedRefreshControl";
 
 import { useAuthSessionQuery } from "@/entities/session/model/useAuthSessionQuery";
 import { useGuestProfileLoginMenuBannerImageQuery } from "@/entities/site-header-banner/model/useGuestProfileLoginMenuBannerImageQuery";
-import { EmailVerificationModal } from "@/features/email-verify/ui/EmailVerificationModal";
 import { PROFILE_SECTION_OVERVIEW } from "@/features/profile-hub/model/profileSections";
 import { ProfileAccountShell } from "@/features/profile-tab/ui/ProfileAccountShell";
 import { ProfileTabOverviewSection } from "@/features/profile-tab/ui/ProfileTabOverviewSection";
 import { ThemePreferenceToggle } from "@/features/theme-settings/ui/ThemePreferenceToggle";
-import { AUTH_UI, EMAIL_VERIFICATION_UI, LEGAL_UI } from "@/shared/config";
+import { AUTH_UI, LEGAL_UI } from "@/shared/config";
 import { formatApiErrorMessage } from "@/shared/lib";
 import { resolveUploadedMediaUrl } from "@/shared/lib/resolveMediaUrl";
 import { useStableAuthHeroHeight } from "@/shared/lib/useStableAuthHeroHeight";
@@ -31,15 +30,10 @@ export default function ProfileScreen() {
   const { isPhoneLayout } = useProfileAdaptiveLayout();
   const guestHeroHeight = useStableAuthHeroHeight();
   const sessionQuery = useAuthSessionQuery();
-  const [emailModalVisible, setEmailModalVisible] = useState(false);
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
 
   const user = sessionQuery.data?.user;
   const isLoggedIn = Boolean(user);
-  const needsEmailVerification =
-    isLoggedIn &&
-    Boolean(String(user?.email ?? "").trim()) &&
-    user?.isEmailVerified !== true;
   const isSessionLoading = sessionQuery.isPending && sessionQuery.data === undefined;
 
   const guestProfileLoginMenuBannerImageQuery =
@@ -143,18 +137,6 @@ export default function ProfileScreen() {
 
   const overviewBlocks = (
     <>
-      {needsEmailVerification ? (
-        <View style={styles.emailBanner}>
-          <Text style={styles.emailBannerText}>{EMAIL_VERIFICATION_UI.BANNER}</Text>
-          <AppButton
-            label={EMAIL_VERIFICATION_UI.OPEN_BUTTON}
-            variant="ghost"
-            onPress={() => setEmailModalVisible(true)}
-            style={styles.emailBannerButton}
-          />
-        </View>
-      ) : null}
-
       <ProfileTabOverviewSection
         onEditPress={() => router.push({ pathname: "/profile/edit" })}
         onOverviewPress={handleOverviewPress}
@@ -169,27 +151,18 @@ export default function ProfileScreen() {
   );
 
   return (
-    <>
-      <ProfileAccountShell
-        activeSectionId={PROFILE_SECTION_OVERVIEW}
-        mode="overview"
-        scrollRef={scrollRef}
-        refreshControl={
-          <ThemedRefreshControl
-            refreshing={isManualRefreshing}
-            onRefresh={handleManualRefresh}
-          />
-        }
-      >
-        {overviewBlocks}
-      </ProfileAccountShell>
-
-      <EmailVerificationModal
-        visible={emailModalVisible}
-        email={user?.email ?? ""}
-        onClose={() => setEmailModalVisible(false)}
-        onVerified={() => setEmailModalVisible(false)}
-      />
-    </>
+    <ProfileAccountShell
+      activeSectionId={PROFILE_SECTION_OVERVIEW}
+      mode="overview"
+      scrollRef={scrollRef}
+      refreshControl={
+        <ThemedRefreshControl
+          refreshing={isManualRefreshing}
+          onRefresh={handleManualRefresh}
+        />
+      }
+    >
+      {overviewBlocks}
+    </ProfileAccountShell>
   );
 }

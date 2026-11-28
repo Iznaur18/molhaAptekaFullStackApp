@@ -4,6 +4,9 @@ import {
   normalizeProductServiceLocations,
   normalizeProductServicePriceMode,
   normalizeProductServicePriceUnit,
+  resolveProductDeliveryCarrier,
+  resolveProductFulfillmentSource,
+  buildLegacyDeliveryFlags,
 } from "@molha/api-contract";
 
 import { mapProductCharacteristicsToRows } from "@/entities/product/lib/productCharacteristicRows";
@@ -48,6 +51,9 @@ export type CopiedProductWizardForm = {
   productPickupLocations: ProductPickupLocationValue[];
   productPickupEnabled: boolean;
   productDeliveryEnabled: boolean;
+  productCourierDeliveryEnabled: boolean;
+  productDeliveryCarrier: string;
+  productFulfillmentSource: string;
   productPrice: string;
   productOldPrice: string;
   productIsAvailable: boolean;
@@ -135,7 +141,16 @@ export const createProductWizardFormFromCopiedProduct = (
     productPickupSelectedFromSuggest:
       String(product.productPickupAddress ?? "").trim().length > 0,
     productPickupEnabled: product.productPickupEnabled !== false,
-    productDeliveryEnabled: product.productDeliveryEnabled === true,
+    ...(() => {
+      const carrier = resolveProductDeliveryCarrier(product) ?? "";
+      const flags = buildLegacyDeliveryFlags(carrier || null);
+      return {
+        productDeliveryEnabled: flags.productDeliveryEnabled,
+        productCourierDeliveryEnabled: flags.productCourierDeliveryEnabled,
+        productDeliveryCarrier: carrier,
+      };
+    })(),
+    productFulfillmentSource: resolveProductFulfillmentSource(product),
     productPrice: formatRubPriceInput(product.productPrice ?? ""),
     productOldPrice:
       oldPrice != null && Number.isFinite(Number(oldPrice))

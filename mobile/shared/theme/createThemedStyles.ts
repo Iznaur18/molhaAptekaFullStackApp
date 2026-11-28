@@ -1,4 +1,5 @@
 import {
+  isDimColorScheme,
   resolveIzTheme,
   resolvePageBackground,
   type ColorScheme,
@@ -28,6 +29,9 @@ export type ThemedStyleLayout = {
   contentPaddingHorizontal: number;
   /** Canvas page chrome: custom ≠ `theme.colors.bg` (паритет web `--iz-page-bg-custom`). */
   pageBackground: string;
+  colorScheme: ColorScheme;
+  /** Dark: ink/nearBlack + onContrast оба тёмные — для текста на ink бери `theme.colors.text`. */
+  isDim: boolean;
 };
 
 const resolveFallbackColorScheme = (): ColorScheme => {
@@ -50,12 +54,20 @@ export const createThemedStyles = <T extends NamedStyles<T>>(
       colorScheme,
       themeContext?.theme ?? resolveIzTheme(colorScheme),
     );
-    // `factory` в deps: после Fast Refresh модуляля стилей старые StyleSheet id
+    const isDim = isDimColorScheme(colorScheme);
+    // `factory` в deps: после Fast Refresh завода стилей старые StyleSheet id
     // иначе остаются в useMemo и Text падает с "Cannot read property 'color' of undefined".
     return useMemo(
       () =>
-        StyleSheet.create(factory(theme, { contentPaddingHorizontal, pageBackground })),
-      [theme, factory, contentPaddingHorizontal, pageBackground],
+        StyleSheet.create(
+          factory(theme, {
+            contentPaddingHorizontal,
+            pageBackground,
+            colorScheme,
+            isDim,
+          }),
+        ),
+      [theme, factory, contentPaddingHorizontal, pageBackground, colorScheme, isDim],
     );
   };
 };

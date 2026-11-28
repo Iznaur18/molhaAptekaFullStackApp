@@ -10,6 +10,9 @@ import {
   PRODUCT_DESCRIPTION_MAX_CHARS,
   PRODUCT_DESCRIPTION_MIN_CHARS,
   PRODUCT_FULFILLMENT_METHOD_REQUIRED_MESSAGE,
+  PRODUCT_FULFILLMENT_SOURCE_CUSTOM,
+  PRODUCT_FULFILLMENT_SOURCE_PROFILE,
+  productShipsToBuyer,
   PRODUCT_IMAGE_URLS_MAX,
   PRODUCT_LISTING_ORIGIN_OWN,
   PRODUCT_NAME_MAX_LENGTH,
@@ -21,6 +24,7 @@ import {
   PRODUCT_STOCK_QUANTITY_MIN,
   validateInstagramPostUrlInput,
 } from "@molha/api-contract";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useFocusEffect } from "@react-navigation/native";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -76,7 +80,13 @@ import {
   type ProductListingOrigin,
 } from "@/entities/product/lib/productListingOrigin";
 import { ProductListingOriginChips } from "@/entities/product/ui/ProductListingOriginChips";
+import {
+  useMyCdekConnectionQuery,
+  useToggleCdekConnectionMutation,
+} from "@/entities/cdek/model/useCdekConnection";
+import { ProductFulfillmentSourceSwitch } from "@/entities/product/ui/ProductFulfillmentSourceSwitch";
 import { ProductPickupLocationFields } from "@/entities/product/ui/ProductPickupLocationFields";
+import { useMySellerCommerceDefaultsQuery } from "@/entities/seller-commerce-defaults/model/useSellerCommerceDefaults";
 import { ProductDescriptionField } from "@/entities/product/ui/ProductDescriptionField";
 import { ProductPhotoGrid } from "@/features/image-upload/ui/ProductPhotoGrid";
 import { ProductPreviewVideoUploadField } from "@/features/image-upload/ui/ProductPreviewVideoUploadField";
@@ -93,7 +103,12 @@ import {
   peekCreateProductLaunch,
 } from "@/features/create-product/model/productCopyDraftStore";
 import { useCreateProductFormDraft } from "@/features/create-product/model/useCreateProductFormDraft";
-import { API_CLIENT_UI, CREATE_PRODUCT_UI, PRODUCT_PICKUP_UI } from "@/shared/config";
+import {
+  API_CLIENT_UI,
+  CREATE_PRODUCT_UI,
+  PRODUCT_FULFILLMENT_SOURCE_UI,
+  PRODUCT_PICKUP_UI,
+} from "@/shared/config";
 import { formatApiErrorMessage } from "@/shared/lib";
 import { formatRubPriceInput, parseRubPriceInput } from "@/shared/lib/rubPriceInput";
 import { ProductModalShell } from "@/shared/ui/ProductModalShell";
@@ -189,6 +204,10 @@ type WizardForm = {
   productPickupLocations: ProductPickupPoint[];
   productPickupEnabled: boolean;
   productDeliveryEnabled: boolean;
+  productCourierDeliveryEnabled: boolean;
+  productDeliveryCarrier: string;
+  /** "" до автовыбора; затем profile | custom. */
+  productFulfillmentSource: string;
   productPrice: string;
   productOldPrice: string;
   productIsAvailable: boolean;
@@ -228,6 +247,9 @@ const INITIAL_FORM: WizardForm = {
   productPickupSelectedFromSuggest: false,
   productPickupEnabled: true,
   productDeliveryEnabled: false,
+  productCourierDeliveryEnabled: false,
+  productDeliveryCarrier: "",
+  productFulfillmentSource: "",
   productPrice: "",
   productOldPrice: "",
   productIsAvailable: true,
@@ -287,6 +309,10 @@ function validateStep(
       return null;
     }
     case "pickup": {
+      // «Как в профиле»: адрес подставит сервер, поля на шаге скрыты.
+      if (form.productFulfillmentSource === PRODUCT_FULFILLMENT_SOURCE_PROFILE) {
+        return null;
+      }
       const address = form.productPickupAddress.trim();
       const points = form.productPickupLocations;
 
@@ -317,7 +343,14 @@ function validateStep(
         }
       }
 
-      if (form.productPickupEnabled === false && form.productDeliveryEnabled !== true) {
+      if (
+        form.productPickupEnabled === false &&
+        !productShipsToBuyer({
+          productDeliveryCarrier: form.productDeliveryCarrier,
+          productDeliveryEnabled: form.productDeliveryEnabled,
+          productCourierDeliveryEnabled: form.productCourierDeliveryEnabled,
+        })
+      ) {
         return PRODUCT_FULFILLMENT_METHOD_REQUIRED_MESSAGE;
       }
       return null;
@@ -431,6 +464,8 @@ export const ProductWizardScreen = ({
   const productQuery = useCatalogProductQuery(productId);
   const sessionQuery = useAuthSessionQuery();
   const user = sessionQuery.data?.user ?? null;
+  const commerceDefaultsQuery = useMySellerCommerceDefaultsQuery(Boolean(user));
+  const commerceDefaults = commerceDefaultsQuery.data ?? null;
   /** Книга адресов профиля — источник точек самовывоза в шаге «самовывоз». */
   const savedAddresses = useMemo(
     () => (user != null ? userSavedAddressesFromUser(user) : []),
@@ -519,6 +554,22 @@ export const ProductWizardScreen = ({
     profilePickupSeededRef.current = true;
   }, [isEdit, user]);
 
+  // Пустой источник — товар ещё не выбирал. Настройки профиля есть → берём их.
+  useEffect(() => {
+    if (!commerceDefaultsQuery.isSuccess) {
+      return;
+    }
+    setForm((prev) => {
+      if (prev.productFulfillmentSource) {
+        return prev;
+      }
+      const next = commerceDefaults?.fulfillmentConfigured
+        ? PRODUCT_FULFILLMENT_SOURCE_PROFILE
+        : PRODUCT_FULFILLMENT_SOURCE_CUSTOM;
+      return { ...prev, productFulfillmentSource: next };
+    });
+  }, [commerceDefaults, commerceDefaultsQuery.isSuccess]);
+
   useEffect(() => {
     if (!isEdit || !productQuery.data || editPrefilledRef.current) {
       return;
@@ -560,9 +611,16 @@ export const ProductWizardScreen = ({
   const isFirstStep = stepIndex === 0;
   const isLastStep = stepIndex === stepIds.length - 1;
   const copy = STEP_COPY[stepId];
-  const showStepHeadline =
-    !isEdit ||
-    !["basic", "originality", "pickup", "commerce", "returns"].includes(stepId);
+  // Паритет web CreateProductWizard: у этих шагов заголовок не нужен —
+  // шаг уже подписан в прогрессе, а у pickup ещё и свой legend в секции.
+  const showStepHeadline = ![
+    "category",
+    "basic",
+    "originality",
+    "pickup",
+    "commerce",
+    "returns",
+  ].includes(stepId);
 
   const goNext = useCallback(() => {
     const error = validateStep(stepId, form, validateOptions);
@@ -620,6 +678,9 @@ export const ProductWizardScreen = ({
         form as unknown as Record<string, unknown>,
       );
 
+      const followsSellerProfile =
+        form.productFulfillmentSource === PRODUCT_FULFILLMENT_SOURCE_PROFILE;
+
       // Непустой список точек на сервере перебивает легаси-поля: он собирает
       // их из основной точки. Шлём то же самое, иначе товар сохранится с
       // адресом, которого продавец в списке не видел.
@@ -632,6 +693,27 @@ export const ProductWizardScreen = ({
               productPickupLon: form.productPickupLon,
             };
 
+      const fulfillmentFields = followsSellerProfile
+        ? { productFulfillmentSource: PRODUCT_FULFILLMENT_SOURCE_PROFILE as const }
+        : {
+            ...(isRuRegionCode(form.productRegionCode.trim())
+              ? { productRegionCode: form.productRegionCode.trim() }
+              : {}),
+            ...(form.productPickupLocations.length > 0
+              ? { productPickupLocations: form.productPickupLocations }
+              : {}),
+            productPickupAddress: legacyPickup.productPickupAddress,
+            productPickupLat: legacyPickup.productPickupLat,
+            productPickupLon: legacyPickup.productPickupLon,
+            productPickupEnabled: form.productPickupEnabled !== false,
+            productDeliveryEnabled: form.productDeliveryEnabled === true,
+            productCourierDeliveryEnabled: form.productCourierDeliveryEnabled === true,
+            ...(form.productDeliveryCarrier.trim()
+              ? { productDeliveryCarrier: form.productDeliveryCarrier.trim() }
+              : {}),
+            productFulfillmentSource: PRODUCT_FULFILLMENT_SOURCE_CUSTOM as const,
+          };
+
       if (isEdit) {
         await patchMutation.mutateAsync({
           productId,
@@ -642,20 +724,7 @@ export const ProductWizardScreen = ({
             productPrice: price,
             productOldPrice: oldPriceRaw ? oldPrice : null,
             productCategoryId: form.productCategoryId ?? undefined,
-            ...(isRuRegionCode(form.productRegionCode.trim())
-              ? { productRegionCode: form.productRegionCode.trim() }
-              : {}),
-            // Пустой список не шлём: сервер тогда уходит на legacy-слияние
-            // (`mergeLegacyPickupIntoExistingLocations`) и сохраняет точки,
-            // заданные на сайте, вместо того чтобы схлопнуть их в одну.
-            ...(form.productPickupLocations.length > 0
-              ? { productPickupLocations: form.productPickupLocations }
-              : {}),
-            productPickupAddress: legacyPickup.productPickupAddress,
-            productPickupLat: legacyPickup.productPickupLat,
-            productPickupLon: legacyPickup.productPickupLon,
-            productPickupEnabled: form.productPickupEnabled !== false,
-            productDeliveryEnabled: form.productDeliveryEnabled === true,
+            ...fulfillmentFields,
             productStockQuantity: Math.floor(Number(form.productStockQuantity)),
             productImageUrls: form.imageUrls.filter(Boolean),
             productPreviewVideoUrl: form.productPreviewVideoUrl.trim() || undefined,
@@ -693,19 +762,7 @@ export const ProductWizardScreen = ({
         productImageUrls: form.imageUrls.filter(Boolean),
         productPreviewVideoUrl: form.productPreviewVideoUrl.trim() || undefined,
         productInstagramPostUrl: productInstagramPostUrl || undefined,
-        ...(isRuRegionCode(form.productRegionCode.trim())
-          ? { productRegionCode: form.productRegionCode.trim() }
-          : {}),
-        // Пустой список не шлём: контракт примет его как «точек нет» и сотрёт
-        // то, что продавец задал на сайте.
-        ...(form.productPickupLocations.length > 0
-          ? { productPickupLocations: form.productPickupLocations }
-          : {}),
-        productPickupAddress: legacyPickup.productPickupAddress,
-        productPickupLat: legacyPickup.productPickupLat,
-        productPickupLon: legacyPickup.productPickupLon,
-        productPickupEnabled: form.productPickupEnabled !== false,
-        productDeliveryEnabled: form.productDeliveryEnabled === true,
+        ...fulfillmentFields,
         productCharacteristics: form.characteristicRows
           .filter((r) => r.key.trim() && r.value.trim())
           .map((r) => ({ key: r.key.trim(), value: r.value.trim() })),
@@ -802,6 +859,8 @@ export const ProductWizardScreen = ({
           setForm={setForm}
           disabled={isSubmitting}
           savedAddresses={savedAddresses}
+          commerceDefaults={commerceDefaults}
+          sellerRegionCode={String(user?.userRegionCode ?? "")}
         />
       ) : null}
       {stepId === "commerce" ? (
@@ -989,16 +1048,20 @@ export const ProductWizardScreen = ({
       {draftEnabled && !isLastStep ? (
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel={CREATE_PRODUCT_UI.DRAFT_SAVE_EXIT}
           onPress={handleSaveDraftAndExit}
           disabled={isSubmitting}
-          style={styles.draftSaveButton}
+          style={({ pressed }) => [
+            styles.draftSaveButton,
+            {
+              borderColor: theme.colors.border + "d9",
+              backgroundColor: theme.colors.surface,
+            },
+            pressed && !isSubmitting && styles.buttonPressed,
+            isSubmitting && styles.buttonDisabled,
+          ]}
         >
-          <Text
-            style={[styles.draftSaveButtonText, { color: theme.colors.textSecondary }]}
-            numberOfLines={1}
-          >
-            {CREATE_PRODUCT_UI.DRAFT_SAVE_EXIT}
-          </Text>
+          <MaterialIcons name="save" size={22} color={theme.colors.action} />
         </Pressable>
       ) : null}
     </View>
@@ -1520,44 +1583,85 @@ function PickupStep({
   setForm,
   disabled,
   savedAddresses,
+  commerceDefaults,
+  sellerRegionCode,
 }: {
   form: WizardForm;
   setForm: React.Dispatch<React.SetStateAction<WizardForm>>;
   disabled: boolean;
   savedAddresses: SavedAddressPickerItem[];
+  commerceDefaults:
+    | import("@/entities/seller-commerce-defaults/api/sellerCommerceDefaultsApi").SellerCommerceDefaults
+    | null;
+  sellerRegionCode: string;
 }) {
+  const dealType = normalizeCategoryDealType(form.categoryDealType);
+  const addressOnly = !isCartDealType(dealType);
+  const followsProfile =
+    form.productFulfillmentSource === PRODUCT_FULFILLMENT_SOURCE_PROFILE;
+  const cdekConnectionQuery = useMyCdekConnectionQuery(!addressOnly);
+  const cdekToggleMutation = useToggleCdekConnectionMutation();
+
   return (
     <View style={{ gap: 16 }}>
-      <ProductPickupLocationFields
-        savedAddresses={savedAddresses}
-        pickupLocations={form.productPickupLocations}
-        onPickupLocationsChange={(productPickupLocations) => {
-          setForm((prev) => ({ ...prev, productPickupLocations }));
-        }}
-        address={form.productPickupAddress}
-        lat={form.productPickupLat}
-        lon={form.productPickupLon}
-        pickupEnabled={form.productPickupEnabled !== false}
-        deliveryEnabled={form.productDeliveryEnabled === true}
-        selectedFromSuggest={form.productPickupSelectedFromSuggest}
+      <ProductFulfillmentSourceSwitch
+        value={form.productFulfillmentSource}
         disabled={disabled}
-        addressLineDisplayOnly
-        onChange={(next) => {
-          setForm((prev) => ({
-            ...prev,
-            productPickupAddress: next.productPickupAddress,
-            productPickupLat: next.productPickupLat,
-            productPickupLon: next.productPickupLon,
-            productPickupEnabled: next.productPickupEnabled !== false,
-            productDeliveryEnabled: next.productDeliveryEnabled === true,
-            productPickupSelectedFromSuggest:
-              next.productPickupSelectedFromSuggest === true,
-            ...(next.productRegionCode
-              ? { productRegionCode: next.productRegionCode }
-              : {}),
-          }));
-        }}
+        defaults={commerceDefaults}
+        addressOnly={addressOnly}
+        onChange={(next) =>
+          setForm((prev) => ({ ...prev, productFulfillmentSource: next }))
+        }
       />
+
+      {followsProfile ? null : (
+        <ProductPickupLocationFields
+          savedAddresses={savedAddresses}
+          pickupLocations={form.productPickupLocations}
+          onPickupLocationsChange={(productPickupLocations) => {
+            setForm((prev) => ({ ...prev, productPickupLocations }));
+          }}
+          address={form.productPickupAddress}
+          lat={form.productPickupLat}
+          lon={form.productPickupLon}
+          pickupEnabled={form.productPickupEnabled !== false}
+          deliveryEnabled={form.productDeliveryEnabled === true}
+          courierDeliveryEnabled={form.productCourierDeliveryEnabled === true}
+          productDeliveryCarrier={form.productDeliveryCarrier}
+          productRegionCode={form.productRegionCode}
+          sellerRegionCode={sellerRegionCode}
+          selectedFromSuggest={form.productPickupSelectedFromSuggest}
+          disabled={disabled}
+          cdekControl={
+            addressOnly
+              ? null
+              : {
+                  connected: cdekConnectionQuery.data?.connected === true,
+                  enabled: cdekConnectionQuery.data?.enabled !== false,
+                  pending: cdekToggleMutation.isPending,
+                  onToggle: (enabled) => cdekToggleMutation.mutate(enabled),
+                }
+          }
+          onChange={(next) => {
+            setForm((prev) => ({
+              ...prev,
+              productPickupAddress: next.productPickupAddress,
+              productPickupLat: next.productPickupLat,
+              productPickupLon: next.productPickupLon,
+              productPickupEnabled: next.productPickupEnabled !== false,
+              productDeliveryEnabled: next.productDeliveryEnabled === true,
+              productCourierDeliveryEnabled:
+                next.productCourierDeliveryEnabled === true,
+              productDeliveryCarrier: String(next.productDeliveryCarrier ?? ""),
+              productPickupSelectedFromSuggest:
+                next.productPickupSelectedFromSuggest === true,
+              ...(next.productRegionCode
+                ? { productRegionCode: next.productRegionCode }
+                : {}),
+            }));
+          }}
+        />
+      )}
     </View>
   );
 }
@@ -1972,10 +2076,12 @@ function ReviewStep({
     {
       label: "Адрес самовывоза",
       value:
-        pickupLocationsSummary(
-          form.productPickupLocations,
-          form.productPickupAddress,
-        ) || "—",
+        form.productFulfillmentSource === PRODUCT_FULFILLMENT_SOURCE_PROFILE
+          ? PRODUCT_FULFILLMENT_SOURCE_UI.REVIEW_PROFILE
+          : pickupLocationsSummary(
+              form.productPickupLocations,
+              form.productPickupAddress,
+            ) || "—",
       stepIndex: 4,
       multiline: true,
     },
@@ -2329,15 +2435,16 @@ const useStyles = createThemedStyles((theme) => ({
     fontSize: 13,
     fontWeight: "600",
   },
+  // Паритет с web `.create-product-wizard__draft-save`: иконка 44×44.
   draftSaveButton: {
-    flexBasis: "100%",
-    minHeight: 40,
+    alignSelf: "stretch",
+    minWidth: 44,
+    minHeight: 44,
+    padding: 0,
+    borderWidth: 1,
+    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
-  },
-  draftSaveButtonText: {
-    fontSize: 13,
-    fontWeight: "600",
   },
   errorBox: {
     borderWidth: 1,

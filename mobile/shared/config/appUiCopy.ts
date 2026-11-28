@@ -1403,10 +1403,10 @@ export const CHECKOUT_FORM_UI = {
 export const PRODUCT_PICKUP_UI = {
   SAVED_ADDRESSES_LABEL: "Точки самовывоза из ваших адресов",
   SAVED_ADDRESS_OTHER: "Указать другой на карте",
-  ADD_LOCATION: "Добавить точку",
+  ADD_LOCATION: "Добавить точку на карте",
   REMOVE_LOCATION: "Убрать точку",
   ERROR_ADDRESS_NOT_ADDED:
-    "Адрес в поле не добавлен в точки — нажмите «Добавить точку» или очистите поле",
+    "Адрес в поле не добавлен в точки — нажмите «Добавить точку на карте» или очистите поле",
   PICKUP_MULTI_HINT: "Отметьте адреса, откуда покупатель сможет забрать товар",
   LOCATION_DEFAULT: "Основная точка",
   SET_DEFAULT_LOCATION: "Сделать основной",
@@ -1439,6 +1439,7 @@ export const PRODUCT_PICKUP_UI = {
   /** Перевозчик в панели «Получение» — паритет web `PRODUCT_PICKUP_UI`. */
   FULFILLMENT_DELIVERY_ANY: "Доставка",
   FULFILLMENT_COURIER: "Курьеры Gitorg",
+  CDEK_NEEDS_KEYS: " · подключите ключи в «Доставка и оплата»",
   DETAILS_LOBO_HINT:
     "Курьер до двери по Чеченской Республике. Доставку оплатите курьеру наличными — цену покажем при оформлении",
   // Объявления без корзины: адрес — место встречи, а не точка выдачи.
@@ -1459,10 +1460,11 @@ export const PRODUCT_PICKUP_UI = {
 
 export const ADDRESS_DELIVERY_UI = {
   LABEL_LINE: "Адрес (город, улица, дом)",
-  PLACEHOLDER_LINE: "Начните вводить адрес",
+  PLACEHOLDER_LINE: "Начните вводить и выберите из списка",
   HINT_LINE: "Выберите вариант из подсказок DaData",
   LABEL_FLAT: "Квартира / офис",
   SUGGESTIONS_LOADING: "Загрузка подсказок…",
+  SUGGEST_ERROR: "Подсказки недоступны",
   NO_SUGGESTIONS: "Ничего не найдено",
   CLEAR_LINE_ARIA: "Очистить адрес",
   SERVICE_UNAVAILABLE:
@@ -1649,6 +1651,7 @@ export const MY_ORDERS_PAGE_UI = {
 } as const;
 
 export const EMAIL_VERIFICATION_UI = {
+  /** Баннер только в «Уведомлениях», пока email не подтверждён. */
   BANNER: "Подтвердите email, чтобы оформлять заказы",
   OPEN_BUTTON: "Подтвердить email",
   MODAL_TITLE: "Подтверждение email",
@@ -3943,6 +3946,26 @@ export const SELLER_COMMERCE_DEFAULTS_UI = {
     "Настройки ещё не заданы. Пока их нет, каждый товар просит адрес отдельно.",
 } as const;
 
+/** Переключатель «как в профиле / свои настройки» в форме товара. */
+export const PRODUCT_FULFILLMENT_SOURCE_UI = {
+  LEGEND: "Адрес и доставка",
+  LEGEND_ADDRESS_ONLY: "Адрес",
+  PROFILE_HINT_ADDRESS_ONLY:
+    "Адрес берётся из профиля. Поменяете там — изменится и здесь.",
+  OPTION_PROFILE: "Как в профиле",
+  OPTION_CUSTOM: "Задать для этого товара",
+  PROFILE_HINT:
+    "Товар берёт адрес и службу доставки из профиля. Поменяете там — изменится и здесь.",
+  CUSTOM_HINT: "Товар живёт своими настройками: изменения в профиле его не затронут.",
+  PROFILE_MISSING:
+    "В профиле пока нет настроек доставки — заполните их в разделе «Доставка и оплата» или задайте адрес для этого товара.",
+  PROFILE_LINK: "Открыть настройки профиля",
+  SUMMARY_PICKUP_ON: "Самовывоз доступен",
+  SUMMARY_PICKUP_OFF: "Только доставка",
+  SUMMARY_NO_DELIVERY: "Доставки нет",
+  REVIEW_PROFILE: "Как в профиле",
+} as const;
+
 /** Подключение СДЭК в настройках продавца. */
 export const CDEK_CONNECTION_UI = {
   TITLE: "Доставка СДЭК",
@@ -4227,7 +4250,6 @@ export const LUCKY_BOX_SECTION_UI = {
       : "Откройте коробку — среди шести есть коробки со скидкой";
   },
   ATTEMPT_HINT: "Две попытки в день: вторая — если первая оказалась пустой",
-  BUTTON_HINT: "Выиграй приз",
   SECOND_ATTEMPT_HINT: "Пусто — но у вас есть ещё одна попытка!",
   LOGIN_TEASER: "Войдите, чтобы открыть коробку и выиграть скидку у этого продавца",
   LOGIN_BUTTON: "Войти",
@@ -4266,7 +4288,6 @@ export const FORTUNE_WHEEL_SECTION_UI = {
   TITLE: "Колесо фортуны",
   CART_LINE_LABEL: "Колесо фортуны · на этот товар",
   SUBTITLE: "Один спин в день — какая скидка выпадет сегодня?",
-  BUTTON_HINT: "Испытайте удачу",
   SPIN: "Крутить",
   SPINNING: "Крутим…",
   SPIN_ARIA: "Крутить колесо фортуны",

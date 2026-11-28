@@ -29,35 +29,49 @@ const resolveAllowCleartextTraffic = () => {
   return apiUrl === "" || isPlainHttpUrl(apiUrl);
 };
 
+/** Dev-client plugin: EAS development* или EXPO_DEV_CLIENT=1 (не для Expo Go). */
+const resolveIncludeDevClientPlugin = () => {
+  if (process.env.EXPO_DEV_CLIENT === "1") {
+    return true;
+  }
+  const profile = String(process.env.EAS_BUILD_PROFILE ?? "");
+  return profile === "development" || profile.startsWith("development-");
+};
+
 /**
  * @param {{ config: import('expo/config').ExpoConfig }} params
  * @returns {import('expo/config').ExpoConfig}
  */
 module.exports = ({ config }) => {
   const allowCleartextTraffic = resolveAllowCleartextTraffic();
+  const includeDevClient = resolveIncludeDevClientPlugin();
 
-  if (!allowCleartextTraffic) {
+  if (!allowCleartextTraffic && !includeDevClient) {
     return config;
   }
 
   return {
     ...config,
-    // Dev-launcher только в дев-сборках: в релизе плагин ничего полезного не
-    // даёт, а активность лаунчера остаётся в манифесте.
-    plugins: ["expo-dev-client", ...(config.plugins ?? [])],
-    ios: {
-      ...config.ios,
-      infoPlist: {
-        ...config.ios?.infoPlist,
-        NSAppTransportSecurity: {
-          ...config.ios?.infoPlist?.NSAppTransportSecurity,
-          NSAllowsLocalNetworking: true,
-        },
-      },
-    },
-    android: {
-      ...config.android,
-      usesCleartextTraffic: true,
-    },
+    plugins: includeDevClient
+      ? ["expo-dev-client", ...(config.plugins ?? [])]
+      : config.plugins,
+    ios: allowCleartextTraffic
+      ? {
+          ...config.ios,
+          infoPlist: {
+            ...config.ios?.infoPlist,
+            NSAppTransportSecurity: {
+              ...config.ios?.infoPlist?.NSAppTransportSecurity,
+              NSAllowsLocalNetworking: true,
+            },
+          },
+        }
+      : config.ios,
+    android: allowCleartextTraffic
+      ? {
+          ...config.android,
+          usesCleartextTraffic: true,
+        }
+      : config.android,
   };
 };

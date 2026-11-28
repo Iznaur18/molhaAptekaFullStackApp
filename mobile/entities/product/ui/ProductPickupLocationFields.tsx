@@ -1,14 +1,26 @@
 import {
+  buildLegacyDeliveryFlags,
+  listDeliveryCarriersForRegion,
+  PRODUCT_DELIVERY_CARRIER_GITORG,
+  PRODUCT_DELIVERY_CARRIER_LABEL_RU,
+  PRODUCT_DELIVERY_CARRIER_LOBO,
+  PRODUCT_DELIVERY_CARRIER_SELLER,
   PRODUCT_DELIVERY_FULFILLMENT_ENABLED,
   PRODUCT_PICKUP_ADDRESS_MAX_LENGTH,
+  productShipsToBuyer,
+  resolveProductDeliveryCarrier,
+  SHIPPING_PROVIDER_CDEK,
   SHIPPING_PROVIDER_LABEL_RU,
   SHIPPING_PROVIDERS,
 } from "@molha/api-contract";
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { createUserSavedAddressId } from "@/entities/address/lib/createUserSavedAddressId";
-import { AddressSuggestInput } from "@/entities/address/ui/AddressSuggestInput";
+import {
+  AddressSuggestInput,
+  type AddressSuggestInputHandle,
+} from "@/entities/address/ui/AddressSuggestInput";
 import {
   SavedAddressPicker,
   type SavedAddressPickerItem,
@@ -24,6 +36,7 @@ import {
   type ProductPickupLocationValue as PickupPointValue,
 } from "@/entities/product/lib/productPickupLocationsFromSavedAddresses";
 import { resolvePickupGeoForSavedAddress } from "@/entities/product/lib/resolvePickupGeoForSavedAddress";
+import { useShippingCarriersQuery } from "@/entities/shipping/model/useShippingCarriersQuery";
 import { PRODUCT_PICKUP_UI } from "@/shared/config";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
 import { useFormFieldStyles } from "@/shared/theme/formChromeStyles";
@@ -36,8 +49,17 @@ export type ProductPickupLocationValue = {
   productPickupLon: number | null;
   productPickupEnabled: boolean;
   productDeliveryEnabled: boolean;
+  productCourierDeliveryEnabled?: boolean;
+  productDeliveryCarrier?: string;
   productRegionCode?: string | null;
   productPickupSelectedFromSuggest?: boolean;
+};
+
+type CdekControl = {
+  connected: boolean;
+  enabled: boolean;
+  pending: boolean;
+  onToggle: (enabled: boolean) => void;
 };
 
 type ProductPickupLocationFieldsProps = {
@@ -46,6 +68,10 @@ type ProductPickupLocationFieldsProps = {
   lon: number | null;
   pickupEnabled?: boolean;
   deliveryEnabled?: boolean;
+  courierDeliveryEnabled?: boolean;
+  productDeliveryCarrier?: string;
+  productRegionCode?: string;
+  sellerRegionCode?: string;
   disabled?: boolean;
   selectedFromSuggest?: boolean;
   addressLineDisplayOnly?: boolean;
@@ -54,6 +80,7 @@ type ProductPickupLocationFieldsProps = {
   savedAddresses?: SavedAddressPickerItem[];
   pickupLocations?: PickupPointValue[];
   onPickupLocationsChange?: (next: PickupPointValue[]) => void;
+  cdekControl?: CdekControl | null;
 };
 
 const toAddressValue = (
@@ -75,6 +102,10 @@ export const ProductPickupLocationFields = ({
   lon,
   pickupEnabled = true,
   deliveryEnabled = false,
+  courierDeliveryEnabled = false,
+  productDeliveryCarrier = "",
+  productRegionCode = "",
+  sellerRegionCode = "",
   disabled = false,
   selectedFromSuggest = false,
   addressLineDisplayOnly = false,
@@ -82,9 +113,12 @@ export const ProductPickupLocationFields = ({
   savedAddresses = [],
   pickupLocations = [],
   onPickupLocationsChange,
+  cdekControl = null,
 }: ProductPickupLocationFieldsProps) => {
   const theme = useAppTheme();
   const fieldStyles = useFormFieldStyles();
+  const carriersQuery = useShippingCarriersQuery(!disabled);
+  const addressInputRef = useRef<AddressSuggestInputHandle>(null);
 
   /** Координаты, догеокодированные по строке адреса, — книгу они не меняют. */
   const [resolvedGeo, setResolvedGeo] = useState<
@@ -99,8 +133,19 @@ export const ProductPickupLocationFields = ({
     return geo ? { ...item, geo } : item;
   });
 
+  const shipsToBuyer = productShipsToBuyer({
+    productDeliveryCarrier,
+    productDeliveryEnabled: deliveryEnabled,
+    productCourierDeliveryEnabled: courierDeliveryEnabled,
+  });
+  const currentCarrier = resolveProductDeliveryCarrier({
+    productDeliveryCarrier,
+    productDeliveryEnabled: deliveryEnabled,
+    productCourierDeliveryEnabled: courierDeliveryEnabled,
+  });
+
   /** Склад без самовывоза отгружает с одной точки — как в вебе. */
-  const locationsLimit = pickupLocationsLimit(pickupEnabled);
+  const locationsLimit = pickupLocationsLimit(pickupEnabled || courierDeliveryEnabled);
 
   const showSavedAddresses =
     typeof onPickupLocationsChange === "function" && bookAddresses.length > 0;
@@ -211,6 +256,8 @@ export const ProductPickupLocationFields = ({
       productPickupLon: lon,
       productPickupEnabled: pickupEnabled,
       productDeliveryEnabled: deliveryEnabled,
+      productCourierDeliveryEnabled: courierDeliveryEnabled,
+      productDeliveryCarrier,
       productPickupSelectedFromSuggest: selectedFromSuggest,
       ...patch,
     });
@@ -218,24 +265,71 @@ export const ProductPickupLocationFields = ({
 
   const deliverySelectable = PRODUCT_DELIVERY_FULFILLMENT_ENABLED && !disabled;
 
+  const carrierRegionCode = productRegionCode || sellerRegionCode;
+  const enabledCarrierIds = useMemo(
+    () =>
+      new Set(
+        (carriersQuery.data ?? [])
+          .filter((row) => row.available)
+          .map((row) => row.carrierId),
+      ),
+    [carriersQuery.data],
+  );
+  const availableCarriers = useMemo(
+    () =>
+      listDeliveryCarriersForRegion(carrierRegionCode).filter((carrier) =>
+        enabledCarrierIds.has(carrier),
+      ),
+    [carrierRegionCode, enabledCarrierIds],
+  );
+
   const togglePickup = () => {
     if (disabled) {
       return;
     }
-    if (pickupEnabled && !deliveryEnabled) {
+    if (pickupEnabled && !shipsToBuyer) {
       return;
     }
     emit({ productPickupEnabled: !pickupEnabled });
   };
 
-  const toggleDelivery = () => {
-    if (!deliverySelectable) {
+  /** Доставка целиком: вкл — сразу рабочая служба; выкл — гасим всё. */
+  const toggleDeliveryMode = () => {
+    if (disabled) {
       return;
     }
-    if (deliveryEnabled && !pickupEnabled) {
+    if (shipsToBuyer && !pickupEnabled) {
       return;
     }
-    emit({ productDeliveryEnabled: !deliveryEnabled });
+    emit(
+      shipsToBuyer
+        ? {
+            productDeliveryEnabled: false,
+            productCourierDeliveryEnabled: false,
+            productDeliveryCarrier: "",
+          }
+        : {
+            productDeliveryEnabled: false,
+            productCourierDeliveryEnabled: true,
+            productDeliveryCarrier: PRODUCT_DELIVERY_CARRIER_GITORG,
+          },
+    );
+  };
+
+  const chooseCarrier = (carrier: string) => {
+    if (disabled) {
+      return;
+    }
+    if (
+      carrier === PRODUCT_DELIVERY_CARRIER_SELLER &&
+      !PRODUCT_DELIVERY_FULFILLMENT_ENABLED
+    ) {
+      return;
+    }
+    emit({
+      productDeliveryCarrier: carrier,
+      ...buildLegacyDeliveryFlags(carrier),
+    });
   };
 
   return (
@@ -272,6 +366,7 @@ export const ProductPickupLocationFields = ({
       ) : null}
 
       <AddressSuggestInput
+        ref={addressInputRef}
         value={toAddressValue(address, lat, lon, selectedFromSuggest)}
         onChange={(next) => {
           emit({
@@ -284,6 +379,12 @@ export const ProductPickupLocationFields = ({
         }}
         disabled={disabled}
         displayOnly={addressLineDisplayOnly}
+        // Паритет web: без отдельной кнопки «Указать на карте»; карта — через
+        // «Добавить точку на карте» или тап по пустому displayOnly-полю.
+        lineOpensMap={!addressLineDisplayOnly}
+        hideMapOpenButton
+        // gap секции 12 = web 0.75rem; лишний marginBottom у suggest ломал отступ.
+        containerStyle={styles.addressField}
         label={
           pickupEnabled
             ? PRODUCT_PICKUP_UI.ADDRESS_LABEL
@@ -296,16 +397,26 @@ export const ProductPickupLocationFields = ({
         <View style={styles.savedBlock}>
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ disabled: !canAddTypedAddress }}
-            disabled={!canAddTypedAddress}
-            onPress={addTypedAddressAsPoint}
+            accessibilityState={{ disabled }}
+            disabled={disabled}
+            onPress={() => {
+              // Как на вебе: кнопка ведёт на карту, если точки ещё нет;
+              // если адрес с координатами уже набран — добавляем точку.
+              if (canAddTypedAddress) {
+                addTypedAddressAsPoint();
+                return;
+              }
+              addressInputRef.current?.openMap();
+            }}
             style={[
               styles.addPointButton,
-              { borderColor: theme.colors.action },
-              !canAddTypedAddress && styles.addPointDisabled,
+              {
+                backgroundColor: theme.colors.action,
+                opacity: disabled ? 0.5 : 1,
+              },
             ]}
           >
-            <Text style={[styles.addPointText, { color: theme.colors.action }]}>
+            <Text style={[styles.addPointText, { color: "#ffffff" }]}>
               {PRODUCT_PICKUP_UI.ADD_LOCATION}
             </Text>
           </Pressable>
@@ -385,42 +496,97 @@ export const ProductPickupLocationFields = ({
         <MethodCheckRow
           label={PRODUCT_PICKUP_UI.FULFILLMENT_PICKUP}
           checked={pickupEnabled}
-          disabled={disabled || (pickupEnabled && !deliveryEnabled)}
+          disabled={disabled || (pickupEnabled && !shipsToBuyer)}
           onPress={togglePickup}
           theme={theme}
         />
         <MethodCheckRow
-          label={
-            PRODUCT_PICKUP_UI.FULFILLMENT_DELIVERY +
-            (!PRODUCT_DELIVERY_FULFILLMENT_ENABLED ? PRODUCT_PICKUP_UI.SOON_BADGE : "")
-          }
-          checked={deliveryEnabled}
-          disabled={!deliverySelectable || (deliveryEnabled && !pickupEnabled)}
-          soon={!PRODUCT_DELIVERY_FULFILLMENT_ENABLED}
-          onPress={toggleDelivery}
+          label={PRODUCT_PICKUP_UI.FULFILLMENT_DELIVERY_ANY}
+          checked={shipsToBuyer}
+          disabled={disabled || (shipsToBuyer && !pickupEnabled)}
+          onPress={toggleDeliveryMode}
           theme={theme}
         />
       </View>
 
-      <Text style={[styles.sublegend, { color: theme.colors.textSecondary }]}>
-        {PRODUCT_PICKUP_UI.CARRIERS_LEGEND}
-      </Text>
-      <View style={styles.methods}>
-        {SHIPPING_PROVIDERS.map((providerId) => (
-          <MethodCheckRow
-            key={providerId}
-            label={
-              (SHIPPING_PROVIDER_LABEL_RU[providerId] ?? providerId) +
-              PRODUCT_PICKUP_UI.SOON_BADGE
-            }
-            checked={false}
-            disabled
-            soon
-            onPress={() => {}}
-            theme={theme}
-          />
-        ))}
-      </View>
+      {shipsToBuyer ? (
+        <>
+          <Text style={[styles.sublegend, { color: theme.colors.textSecondary }]}>
+            {PRODUCT_PICKUP_UI.CARRIERS_LEGEND}
+          </Text>
+          <View style={styles.methods} accessibilityRole="radiogroup">
+            {availableCarriers.includes(PRODUCT_DELIVERY_CARRIER_GITORG) ? (
+              <MethodCheckRow
+                label={PRODUCT_PICKUP_UI.FULFILLMENT_COURIER}
+                checked={currentCarrier === PRODUCT_DELIVERY_CARRIER_GITORG}
+                disabled={disabled}
+                onPress={() => chooseCarrier(PRODUCT_DELIVERY_CARRIER_GITORG)}
+                theme={theme}
+              />
+            ) : null}
+
+            {availableCarriers.includes(PRODUCT_DELIVERY_CARRIER_SELLER) ? (
+              <MethodCheckRow
+                label={
+                  PRODUCT_PICKUP_UI.FULFILLMENT_DELIVERY +
+                  (!PRODUCT_DELIVERY_FULFILLMENT_ENABLED
+                    ? PRODUCT_PICKUP_UI.SOON_BADGE
+                    : "")
+                }
+                checked={currentCarrier === PRODUCT_DELIVERY_CARRIER_SELLER}
+                disabled={!deliverySelectable}
+                soon={!PRODUCT_DELIVERY_FULFILLMENT_ENABLED}
+                onPress={() => chooseCarrier(PRODUCT_DELIVERY_CARRIER_SELLER)}
+                theme={theme}
+              />
+            ) : null}
+
+            {availableCarriers.includes(PRODUCT_DELIVERY_CARRIER_LOBO) ? (
+              <MethodCheckRow
+                label={PRODUCT_DELIVERY_CARRIER_LABEL_RU[PRODUCT_DELIVERY_CARRIER_LOBO]}
+                checked={currentCarrier === PRODUCT_DELIVERY_CARRIER_LOBO}
+                disabled={disabled}
+                onPress={() => chooseCarrier(PRODUCT_DELIVERY_CARRIER_LOBO)}
+                theme={theme}
+              />
+            ) : null}
+
+            {cdekControl ? (
+              <MethodCheckRow
+                label={
+                  (SHIPPING_PROVIDER_LABEL_RU[SHIPPING_PROVIDER_CDEK] ?? "СДЭК") +
+                  (cdekControl.connected ? "" : PRODUCT_PICKUP_UI.CDEK_NEEDS_KEYS)
+                }
+                checked={cdekControl.connected && cdekControl.enabled}
+                disabled={!cdekControl.connected || disabled || cdekControl.pending}
+                onPress={() =>
+                  cdekControl.onToggle(!(cdekControl.connected && cdekControl.enabled))
+                }
+                theme={theme}
+              />
+            ) : null}
+
+            {SHIPPING_PROVIDERS.filter(
+              (providerId) =>
+                providerId !== PRODUCT_DELIVERY_CARRIER_LOBO &&
+                !(cdekControl && providerId === SHIPPING_PROVIDER_CDEK),
+            ).map((providerId) => (
+              <MethodCheckRow
+                key={providerId}
+                label={
+                  (SHIPPING_PROVIDER_LABEL_RU[providerId] ?? providerId) +
+                  PRODUCT_PICKUP_UI.SOON_BADGE
+                }
+                checked={false}
+                disabled
+                soon
+                onPress={() => {}}
+                theme={theme}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
 
       <Text style={fieldStyles.hint}>{PRODUCT_PICKUP_UI.METHODS_REQUIRED_HINT}</Text>
     </View>
@@ -484,21 +650,24 @@ function MethodCheckRow({
 
 const styles = StyleSheet.create({
   wrap: {
+    // Паритет web `.product-pickup-location-fields { gap: 0.75rem }`.
     gap: 12,
+  },
+  addressField: {
+    marginBottom: 0,
   },
   savedBlock: {
     gap: 6,
   },
+  // Паритет web `.product-pickup-location-fields__add`: на всю ширину, action.
   addPointButton: {
-    alignSelf: "flex-start",
+    alignSelf: "stretch",
     minHeight: 40,
+    alignItems: "center",
     justifyContent: "center",
+    paddingVertical: 10,
     paddingHorizontal: 14,
-    borderWidth: 1,
     borderRadius: 10,
-  },
-  addPointDisabled: {
-    opacity: 0.5,
   },
   addPointText: {
     fontSize: 15,

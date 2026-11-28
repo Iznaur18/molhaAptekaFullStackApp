@@ -81,13 +81,11 @@ import {
 } from "@/shared/config";
 import { confirmDestructiveAction } from "@/shared/lib/confirmDestructiveAction";
 import { formatApiErrorMessage } from "@/shared/lib";
-import { resolveMobileBottomNavLayoutHeight } from "@/shared/lib/mobileBottomNavLayout";
 import { useVisualViewportKeyboardBottomInset } from "@/shared/lib/useVisualViewportKeyboardBottomInset";
 import { useProductDetailPageLayout } from "@/shared/model/useProductDetailPageLayout";
 import { useScreenLayout } from "@/shared/model/useScreenLayout";
 import { useProductDetailScreenStyles } from "@/shared/theme/catalogProductStyles";
 import { AppButton } from "@/shared/ui/AppButton";
-import { MobileBottomNavOverlay } from "@/shared/ui/MobileBottomNavOverlay";
 import { ScreenErrorState } from "@/shared/ui/ScreenStates";
 
 export default function ProductDetailScreen() {
@@ -302,7 +300,6 @@ export default function ProductDetailScreen() {
     return (
       <View style={{ flex: 1 }}>
         <ProductDetailsSkeleton />
-        <MobileBottomNavOverlay />
       </View>
     );
   }
@@ -317,7 +314,6 @@ export default function ProductDetailScreen() {
           )}
           onRetry={() => productQuery.refetch()}
         />
-        <MobileBottomNavOverlay />
       </View>
     );
   }
@@ -386,8 +382,7 @@ export default function ProductDetailScreen() {
     !pageLayout.isPageSplit && activeTab === "installment" && installmentDock != null;
   const showAuctionDock =
     !pageLayout.isPageSplit && activeTab === "auction" && auctionDock != null;
-  /** Bottom nav поверх stack `/product/:id` — как overlay на `/user/:id`. */
-  const navOverlayInset = resolveMobileBottomNavLayoutHeight(insets.bottom);
+  /** Без bottom nav: dock «Назад» + CTA у нижнего края (safe-area в padding). */
   const showAnyMobileDock =
     showMobilePurchaseDock ||
     showMobileDealDock ||
@@ -396,11 +391,18 @@ export default function ProductDetailScreen() {
   const scrollPaddingBottom = pageLayout.resolveScrollPaddingBottom(
     insets.bottom,
     showAnyMobileDock,
-    navOverlayInset,
+    0,
   );
+  const handleDockBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/(tabs)");
+    }
+  };
   const dockBottomStyle = {
-    bottom: navOverlayInset,
-    paddingBottom: 10.4,
+    bottom: 0,
+    paddingBottom: Math.max(10.4, insets.bottom),
   };
   const isAltTab =
     activeTab === "reviews" ||
@@ -1007,13 +1009,7 @@ export default function ProductDetailScreen() {
                 showOwnProductPurchaseButton={showOwnProductPurchaseButton}
                 sellerClosedPurchaseLabel={sellerClosedLabel}
                 variant="dock"
-                onBack={() => {
-                  if (router.canGoBack()) {
-                    router.back();
-                  } else {
-                    router.replace("/(tabs)");
-                  }
-                }}
+                onBack={handleDockBack}
               />
             </View>
           ) : null}
@@ -1022,11 +1018,19 @@ export default function ProductDetailScreen() {
             <View
               style={[styles.purchaseDock, styles.purchaseDockInner, dockBottomStyle]}
             >
-              <ProductDealActions
+              <ProductDetailPurchaseActions
+                productId={productId}
                 product={productRecord}
-                isOwnProduct={false}
+                canShowAddToCart={false}
                 variant="dock"
-              />
+                onBack={handleDockBack}
+              >
+                <ProductDealActions
+                  product={productRecord}
+                  isOwnProduct={false}
+                  variant="dock"
+                />
+              </ProductDetailPurchaseActions>
             </View>
           ) : null}
 
@@ -1056,8 +1060,6 @@ export default function ProductDetailScreen() {
             </View>
           ) : null}
         </View>
-
-        <MobileBottomNavOverlay />
 
         <ReportProductModal
           visible={reportModalVisible}

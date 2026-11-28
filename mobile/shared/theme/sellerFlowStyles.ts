@@ -868,7 +868,7 @@ export const useSellerProfileQuickStatsStyles = createThemedStyles((theme, layou
     fontSize: L.statsValueFontSize,
     fontWeight: theme.typography.fontWeightBold,
     lineHeight: theme.typography.leadingSm,
-    color: theme.colors.ink,
+    color: theme.colors.text,
     textAlign: "center",
   },
   valuePhone: {
@@ -883,7 +883,7 @@ export const useSellerProfileQuickStatsStyles = createThemedStyles((theme, layou
     textAlign: "center",
   },
   link: {
-    color: theme.colors.ink,
+    color: theme.colors.text,
   },
   reveal: {
     padding: 0,

@@ -74,7 +74,7 @@ export const useWholesalePriceSheetStyles = createThemedStyles((theme) => ({
   label: {
     fontSize: WS.labelFontSize,
     fontWeight: theme.typography.fontWeightSemibold,
-    color: theme.colors.ink,
+    color: theme.colors.text,
   },
   input: {
     width: "100%",
