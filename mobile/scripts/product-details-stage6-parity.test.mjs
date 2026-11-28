@@ -59,7 +59,7 @@ test("product details page enter/exit timings match web CSS vars", () => {
   assert.match(screen, /ProductDetailsPageEnterShell/);
 });
 
-test("product details tabs + blocked purchase + stack shows bottom nav overlay", () => {
+test("product details tabs + blocked purchase + dock back without bottom nav", () => {
   const tabs = readMobile("entities/product/model/useProductDetailTabs.ts");
   const purchase = readMobile(
     "features/product-detail/ui/ProductDetailPurchaseActions.tsx",
@@ -78,12 +78,15 @@ test("product details tabs + blocked purchase + stack shows bottom nav overlay",
   assert.match(tabs, /"auction"/);
   assert.match(tabs, /"installment"/);
   assert.match(purchase, /BlockedPurchaseButton/);
+  assert.match(purchase, /onBack\?:/);
   assert.match(layout, /name="product\/\[id\]"/);
   assert.match(tabsLayout, /MobileBottomTabBar/);
-  assert.match(screen, /MobileBottomNavOverlay/);
-  assert.match(screen, /resolveMobileBottomNavLayoutHeight/);
+  assert.doesNotMatch(screen, /MobileBottomNavOverlay/);
+  assert.doesNotMatch(screen, /resolveMobileBottomNavLayoutHeight/);
   assert.match(screen, /dockBottomStyle/);
-  assert.match(skeleton, /resolveMobileBottomNavLayoutHeight/);
+  assert.match(screen, /handleDockBack/);
+  assert.match(screen, /onBack=\{handleDockBack\}/);
+  assert.doesNotMatch(skeleton, /resolveMobileBottomNavLayoutHeight/);
   assert.match(screenLayout, /navOverlayInset/);
   assert.match(screenLayout, /dockSafe/);
 });

@@ -5,7 +5,6 @@
 export const FORTUNE_WHEEL_SECTION_UI = {
   TITLE: "Колесо фортуны",
   SUBTITLE: "Один спин в день — какая скидка выпадет сегодня?",
-  BUTTON_HINT: "Испытайте удачу",
   SPIN: "Крутить",
   SPINNING: "Крутим…",
   SPIN_ARIA: "Крутить колесо фортуны",

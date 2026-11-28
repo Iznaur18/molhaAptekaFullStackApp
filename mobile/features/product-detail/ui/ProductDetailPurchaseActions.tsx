@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { isProductOutOfStock } from "@/entities/product/lib/isProductOutOfStock";
@@ -21,6 +22,8 @@ type ProductDetailPurchaseActionsProps = {
   variant?: "inline" | "dock";
   /** Паритет web dock `onBack` → кнопка «Назад». */
   onBack?: () => void;
+  /** Паритет web: deal/заявка вместо корзины. */
+  children?: ReactNode;
 };
 
 export const ProductDetailPurchaseActions = ({
@@ -35,6 +38,7 @@ export const ProductDetailPurchaseActions = ({
   sellerClosedPurchaseLabel = ADD_TO_CART_UI.SELLER_CLOSED,
   variant = "inline",
   onBack,
+  children = null,
 }: ProductDetailPurchaseActionsProps) => {
   const styles = useProductDetailPurchaseActionsStyles();
   const outOfStock =
@@ -43,8 +47,10 @@ export const ProductDetailPurchaseActions = ({
   const buttonVariant = variant === "dock" ? "detailDock" : "default";
   const isDock = variant === "dock";
   const showDockBack = isDock && typeof onBack === "function";
+  const hasChildren = children != null;
 
   if (
+    !hasChildren &&
     !canShowAddToCart &&
     !showOutOfStockPurchaseButton &&
     !showBlockedPurchaseButton &&
@@ -56,6 +62,9 @@ export const ProductDetailPurchaseActions = ({
   }
 
   const renderCart = () => {
+    if (hasChildren) {
+      return children;
+    }
     // Первым, как в web `ProductPurchaseCartButton`: своё — даже если нет в наличии.
     if (showOwnProductPurchaseButton) {
       return (

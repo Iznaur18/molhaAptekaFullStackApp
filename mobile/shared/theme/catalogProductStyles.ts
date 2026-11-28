@@ -1495,7 +1495,7 @@ export const useProductDetailFieldStyles = createThemedStyles((theme, layout) =>
     fontSize: MG.valueFontSize,
     fontWeight: MG.valueFontWeight,
     lineHeight: MG.valueLineHeight,
-    color: theme.colors.textSecondary,
+    color: theme.colors.text,
   },
   metaGrid: {
     width: "100%",
@@ -1610,7 +1610,7 @@ export const useProductDetailsSellerPreviewStyles = createThemedStyles(
     nameText: {
       fontSize: SP.nameFontSize,
       fontWeight: SP.nameFontWeight,
-      color: theme.colors.ink,
+      color: theme.colors.text,
       lineHeight: SP.nameLineHeight,
     },
     chevron: {
@@ -1663,7 +1663,7 @@ export const useProductDetailsSellerPreviewStyles = createThemedStyles(
     metricValue: {
       fontSize: SP.metricValueFontSize,
       fontWeight: SP.metricValueFontWeight,
-      color: theme.colors.ink,
+      color: theme.colors.text,
       lineHeight: SP.metricValueLineHeight,
     },
     metricKey: {
@@ -1726,7 +1726,7 @@ export const useProductDetailsSellerStorefrontButtonStyles = createThemedStyles(
     title: {
       fontSize: 15,
       fontWeight: "700",
-      color: theme.colors.ink,
+      color: theme.colors.text,
       lineHeight: 19,
     },
     hint: {
@@ -1950,7 +1950,7 @@ export const useProductMediaGalleryStyles = createThemedStyles((theme, layout) =
     ...(Platform.OS === "ios" ? { borderCurve: "continuous" as const } : null),
   },
   thumbActive: {
-    borderColor: theme.colors.nearBlack,
+    borderColor: theme.colors.text,
     borderWidth: 2,
   },
   thumbImage: {
@@ -2321,7 +2321,7 @@ export const useProductDetailScreenStyles = createThemedStyles((theme, layout) =
   buyNFreeTitle: {
     fontSize: 15,
     fontWeight: "800",
-    color: theme.colors.ink,
+    color: theme.colors.text,
   },
   buyNFreeStatus: {
     marginTop: 2,
@@ -2450,7 +2450,7 @@ export const useProductDetailScreenStyles = createThemedStyles((theme, layout) =
   buyNFreeMeterLabel: {
     fontSize: 11,
     fontWeight: "700",
-    color: theme.colors.ink,
+    color: theme.colors.text,
   },
   featureCard: {
     flexDirection: "row",
@@ -2481,7 +2481,7 @@ export const useProductDetailScreenStyles = createThemedStyles((theme, layout) =
   featureCardTitle: {
     fontSize: FC.titleFontSize,
     fontWeight: FC.titleFontWeight,
-    color: theme.colors.ink,
+    color: theme.colors.text,
     lineHeight: FC.titleLineHeight,
   },
   featureCardSubtitle: {
@@ -2661,8 +2661,9 @@ export const useProductDetailScreenStyles = createThemedStyles((theme, layout) =
     fontWeight: CS.tabFontWeight,
     color: theme.colors.textSecondary,
   },
+  /** Dark: onContrast тёмный на ink — бери text (светлый). Паритет web #fff override. */
   contentSwitcherTabTextActive: {
-    color: theme.colors.onContrast,
+    color: layout.isDim ? theme.colors.text : theme.colors.onContrast,
     fontWeight: CS.tabFontWeight,
   },
   /** Паритет с web `product-details-content-switcher__panel`. */
@@ -2874,7 +2875,7 @@ export const useProductPriceOfferStyles = createThemedStyles((theme, layout) => 
     fontWeight: "800",
     lineHeight: 24,
     letterSpacing: -0.4,
-    color: theme.colors.ink,
+    color: theme.colors.text,
   },
   sectionLabel: {
     fontSize: 13,
@@ -2887,7 +2888,7 @@ export const useProductPriceOfferStyles = createThemedStyles((theme, layout) => 
     fontSize: 15,
     fontWeight: "700",
     lineHeight: 19,
-    color: theme.colors.ink,
+    color: theme.colors.text,
   },
   topList: {
     gap: 8,
@@ -2932,7 +2933,7 @@ export const useProductPriceOfferStyles = createThemedStyles((theme, layout) => 
     flexShrink: 0,
     fontSize: 15,
     fontWeight: "700",
-    color: theme.colors.ink,
+    color: theme.colors.text,
   },
   topPriceMine: {
     color: theme.colors.action,
@@ -3666,15 +3667,15 @@ export const useProductDetailTabStyles = createThemedStyles((theme, layout) => (
     backgroundColor: theme.colors.surface,
   },
   methodChipActive: {
-    backgroundColor: theme.colors.nearBlack,
-    borderColor: theme.colors.nearBlack,
+    backgroundColor: theme.colors.ink,
+    borderColor: theme.colors.ink,
   },
   methodText: {
     fontSize: 13,
     color: theme.colors.textSecondary,
   },
   methodTextActive: {
-    color: theme.colors.onContrast,
+    color: layout.isDim ? theme.colors.text : theme.colors.onContrast,
     fontWeight: "600",
   },
   paymentSelect: {
@@ -3758,7 +3759,7 @@ export const useProductDetailTabStyles = createThemedStyles((theme, layout) => (
   summaryScore: {
     fontSize: 37.6,
     fontWeight: "800",
-    color: theme.colors.ink,
+    color: theme.colors.text,
     lineHeight: 37.6,
     letterSpacing: -1.5,
     minWidth: 52,
@@ -4270,7 +4271,7 @@ export const useCatalogSubcategoryPickerStyles = createThemedStyles(
       minWidth: 120,
       fontSize: 18,
       fontWeight: "700",
-      color: theme.colors.ink,
+      color: theme.colors.text,
     },
     error: {
       fontSize: 14,
@@ -4319,7 +4320,7 @@ export const useCatalogBrowserSectionStyles = createThemedStyles((theme, layout)
     fontWeight: CATALOG_BROWSER_DISPLAY_TITLE.fontWeight,
     letterSpacing: CATALOG_BROWSER_DISPLAY_TITLE.letterSpacing,
     lineHeight: CATALOG_BROWSER_DISPLAY_TITLE.lineHeight,
-    color: theme.colors.ink,
+    color: theme.colors.text,
   },
   sectionTitleCategories: {
     // Web `.catalog-browser-landing__categories-title` clamp mid ≈ 18–20.
@@ -4336,26 +4337,33 @@ export const useCatalogBrowserTileStyles = createThemedStyles((theme, layout) =>
   wrap: {
     position: "relative",
   },
+  // Общая рамка; квадрат / текст — отдельные стили: в RN `aspectRatio: undefined`
+  // не сбрасывает предыдущий `aspectRatio: 1` в массиве стилей.
   card: {
-    width: "100%",
-    aspectRatio: 1,
     overflow: "hidden",
     borderRadius: 12,
     borderWidth: 1,
     borderColor: theme.colors.border,
     backgroundColor: theme.colors.surfaceElevated,
   },
+  cardImage: {
+    width: "100%",
+    aspectRatio: 1,
+  },
   cardPending: {
     opacity: 0.55,
   },
   // Плитка без картинки (админ выключил картинки): название по центру.
-  // Ширина и высота — от текста, поэтому ни ячейки сетки, ни квадрата.
+  // Ширина и высота — от текста, как web `.catalog-categories-grid__card_text`.
   wrapText: {
     maxWidth: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
   },
   cardText: {
     width: "auto",
-    aspectRatio: undefined,
+    maxWidth: "100%",
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 8,
@@ -4363,7 +4371,7 @@ export const useCatalogBrowserTileStyles = createThemedStyles((theme, layout) =>
   },
   // Место под карандаш админа, чтобы он не закрывал название.
   cardTextWithEdit: {
-    paddingRight: 40,
+    paddingRight: 14,
   },
   labelSlotText: {
     maxWidth: "100%",
@@ -4392,7 +4400,7 @@ export const useCatalogBrowserTileStyles = createThemedStyles((theme, layout) =>
     lineHeight: 14,
     fontWeight: "600",
     textAlign: "left",
-    color: theme.colors.ink,
+    color: theme.colors.text,
   },
   editButton: {
     position: "absolute",
@@ -4409,5 +4417,12 @@ export const useCatalogBrowserTileStyles = createThemedStyles((theme, layout) =>
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
+  },
+  // Карандаш рядом с текстовой плиткой, не поверх (паритет с web).
+  editButtonText: {
+    position: "relative",
+    top: 0,
+    right: 0,
+    flexShrink: 0,
   },
 }));

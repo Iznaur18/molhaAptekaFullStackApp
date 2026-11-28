@@ -153,9 +153,6 @@ export function SellerLuckyBoxSection({
           <Gift className="lucky-box__toggle-svg" aria-hidden="true" />
           <span className="lucky-box__head">
             <span className="lucky-box__title">{LUCKY_BOX_SECTION_UI.TITLE}</span>
-            <span className="lucky-box__subtitle">
-              {LUCKY_BOX_SECTION_UI.BUTTON_HINT}
-            </span>
           </span>
           <span className="lucky-box__toggle-icon" aria-hidden="true">
             ›

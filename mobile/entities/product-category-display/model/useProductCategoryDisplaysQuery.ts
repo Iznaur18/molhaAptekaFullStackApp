@@ -14,18 +14,30 @@ export const useProductCategoryDisplaysQuery = () => {
   });
 };
 
+/** Паритет с web `useCategoryTileImagesMode`. */
+export type CategoryTileImagesMode = "pending" | "on" | "off";
+
 /**
- * Показывать ли картинки на плитках ВЛОЖЕННЫХ категорий — общий переключатель
- * админа; плитки первого уровня показываются с картинками всегда
- * (включается на сайте). Приезжает тем же запросом, что и сами плитки.
- * Пока ответа нет — показываем, как раньше.
+ * Картинки на плитках ВЛОЖЕННЫХ категорий — общий переключатель админа;
+ * первый уровень каталога всегда с картинками.
+ * `pending` — ответа ещё нет: картинку не рисуем (как на web), чтобы при
+ * выключенных картинках она не мелькала.
  */
-export const useCategoryTileImagesEnabled = (): boolean => {
+export const useCategoryTileImagesMode = (): CategoryTileImagesMode => {
   const query = useQuery({
     queryKey: categoryDisplayQueryKeys.all,
     queryFn: fetchProductCategoryDisplays,
     staleTime: DEFAULT_QUERY_STALE_TIME_MS,
     select: (data) => data.tileImagesEnabled,
   });
-  return query.data !== false;
+
+  if (query.data === undefined) {
+    return query.isError ? "on" : "pending";
+  }
+  return query.data ? "on" : "off";
+};
+
+/** `true` только когда админ явно включил картинки на вложенных плитках. */
+export const useCategoryTileImagesEnabled = (): boolean => {
+  return useCategoryTileImagesMode() === "on";
 };

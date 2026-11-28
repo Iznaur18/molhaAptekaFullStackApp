@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -53,23 +53,39 @@ type AddressSuggestInputProps = {
   labelStyle?: StyleProp<TextStyle>;
   inputStyle?: StyleProp<TextStyle>;
   showMap?: boolean;
+  /** Паритет web `lineOpensMap`: тап по полю открывает карту. */
+  lineOpensMap?: boolean;
+  /** Паритет web `hideMapOpenButton`: без отдельной кнопки «Указать на карте». */
+  hideMapOpenButton?: boolean;
   autoFocus?: boolean;
 };
 
-export const AddressSuggestInput = ({
-  value,
-  onChange,
-  disabled = false,
-  displayOnly = false,
-  placeholder,
-  label,
-  maxLength,
-  containerStyle,
-  labelStyle,
-  inputStyle,
-  showMap = true,
-  autoFocus = false,
-}: AddressSuggestInputProps) => {
+export type AddressSuggestInputHandle = {
+  openMap: () => void;
+};
+
+export const AddressSuggestInput = forwardRef<
+  AddressSuggestInputHandle,
+  AddressSuggestInputProps
+>(function AddressSuggestInput(
+  {
+    value,
+    onChange,
+    disabled = false,
+    displayOnly = false,
+    placeholder,
+    label,
+    maxLength,
+    containerStyle,
+    labelStyle,
+    inputStyle,
+    showMap = true,
+    lineOpensMap = false,
+    hideMapOpenButton = false,
+    autoFocus = false,
+  },
+  ref,
+) {
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const fieldStyles = useFormFieldStyles();
@@ -77,8 +93,10 @@ export const AddressSuggestInput = ({
   const valueRef = useRef(value);
   valueRef.current = value;
   const geolocateSeqRef = useRef(0);
+  const mapInputRef = useRef<TextInput>(null);
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [mapOpen, setMapOpen] = useState(false);
+  const [mapSuggestPanelOpen, setMapSuggestPanelOpen] = useState(true);
   const [serviceDown, setServiceDown] = useState(() => isAddressServiceUnavailable());
   const [mapStatus, setMapStatus] = useState<"idle" | "loading" | "error">("idle");
   const [mapError, setMapError] = useState<string | null>(null);
@@ -97,6 +115,7 @@ export const AddressSuggestInput = ({
 
   useEffect(() => {
     if (!suggestEnabled) {
+      setDebouncedQuery("");
       return undefined;
     }
 
@@ -107,6 +126,17 @@ export const AddressSuggestInput = ({
     return () => clearTimeout(timer);
   }, [suggestEnabled, trimmedLine]);
 
+  useEffect(() => {
+    if (!mapOpen) {
+      return undefined;
+    }
+    setMapSuggestPanelOpen(true);
+    const focusTimer = setTimeout(() => {
+      mapInputRef.current?.focus();
+    }, 40);
+    return () => clearTimeout(focusTimer);
+  }, [mapOpen]);
+
   const activeQuery = suggestEnabled ? debouncedQuery : "";
 
   const suggestionsQuery = useAddressSuggestionsQuery({
@@ -115,12 +145,16 @@ export const AddressSuggestInput = ({
   });
 
   const suggestions = suggestEnabled ? (suggestionsQuery.data ?? []) : [];
+  const isSuggestFetching = suggestionsQuery.fetchStatus === "fetching";
 
   const patch = (patchValue: Partial<RuDeliveryAddressValue>) => {
     onChange({ ...valueRef.current, ...patchValue });
   };
 
   const handleLineChange = (text: string) => {
+    if (mapOpen) {
+      setMapSuggestPanelOpen(true);
+    }
     setMapError(null);
     setMapStatus("idle");
     patch({
@@ -165,6 +199,9 @@ export const AddressSuggestInput = ({
       selectedFromSuggest: isHouse,
     });
     setDebouncedQuery(isHouse ? "" : mapped.line);
+    if (mapOpen) {
+      setMapSuggestPanelOpen(!isHouse);
+    }
   };
 
   const handleMapPointChange = ({ lat, lon }: { lat: number; lon: number }) => {
@@ -172,6 +209,7 @@ export const AddressSuggestInput = ({
       return;
     }
 
+    setMapSuggestPanelOpen(false);
     const seq = ++geolocateSeqRef.current;
     patch({
       geo: { lat, lon },
@@ -227,15 +265,49 @@ export const AddressSuggestInput = ({
   };
 
   const mapOpensFromLine = displayOnly && showMap;
+  const lineMapTrigger = lineOpensMap && showMap && !displayOnly;
+  /** Тап по строке открывает карту (displayOnly или lineOpensMap — паритет web). */
+  const lineOpensMapUi = mapOpensFromLine || lineMapTrigger;
   const openMapFromLine = () => {
-    if (!mapOpensFromLine || disabled) {
+    if (disabled) {
       return;
     }
-    setMapOpen(true);
+    if (lineOpensMapUi) {
+      setMapOpen(true);
+    }
   };
+  useImperativeHandle(ref, () => ({
+    openMap: () => {
+      if (!disabled && showMap) {
+        setMapOpen(true);
+      }
+    },
+  }));
+  const showStandaloneMapButton =
+    showMap && !displayOnly && !hideMapOpenButton && !lineOpensMap;
 
   const showMapStatusHints =
     showMap && !mapOpen && (mapStatus === "loading" || Boolean(mapError));
+
+  const showInlineSuggestList =
+    !displayOnly &&
+    !lineMapTrigger &&
+    !mapOpen &&
+    suggestEnabled &&
+    suggestions.length > 0;
+
+  const showMapSearchList =
+    mapOpen &&
+    mapSuggestPanelOpen &&
+    !disabled &&
+    suggestions.length > 0 &&
+    !value.selectedFromSuggest &&
+    trimmedLine.length >= ADDRESS_SUGGEST_MIN_QUERY_LENGTH;
+
+  const showMapSuggestNotes =
+    mapOpen &&
+    mapSuggestPanelOpen &&
+    debouncedQuery.length >= ADDRESS_SUGGEST_MIN_QUERY_LENGTH;
 
   return (
     <View style={[suggestStyles.wrap, containerStyle]}>
@@ -243,7 +315,7 @@ export const AddressSuggestInput = ({
         {label ?? ADDRESS_DELIVERY_UI.LABEL_LINE}
       </Text>
       <View style={styles.inputRow}>
-        {mapOpensFromLine ? (
+        {lineOpensMapUi ? (
           <Pressable
             style={[
               fieldStyles.input,
@@ -267,7 +339,7 @@ export const AddressSuggestInput = ({
               ]}
               numberOfLines={3}
             >
-              {value.line || placeholder || ADDRESS_DELIVERY_UI.MAP_OPEN}
+              {value.line || placeholder || ADDRESS_DELIVERY_UI.PLACEHOLDER_LINE}
             </Text>
           </Pressable>
         ) : (
@@ -280,7 +352,7 @@ export const AddressSuggestInput = ({
             ]}
             value={value.line}
             onChangeText={displayOnly ? undefined : handleLineChange}
-            placeholder={placeholder}
+            placeholder={placeholder ?? ADDRESS_DELIVERY_UI.PLACEHOLDER_LINE}
             placeholderTextColor={theme.colors.textMuted}
             editable={!disabled && !displayOnly}
             autoCorrect={false}
@@ -358,11 +430,15 @@ export const AddressSuggestInput = ({
         </View>
       ) : null}
 
-      {!displayOnly && suggestEnabled && suggestionsQuery.isPending ? (
+      {!displayOnly &&
+      !lineMapTrigger &&
+      !mapOpen &&
+      suggestEnabled &&
+      isSuggestFetching ? (
         <ActivityIndicator style={suggestStyles.loader} color={theme.colors.action} />
       ) : null}
 
-      {!displayOnly && suggestEnabled && suggestions.length > 0 ? (
+      {showInlineSuggestList ? (
         <ScrollView
           style={suggestStyles.suggestions}
           keyboardShouldPersistTaps="handled"
@@ -381,14 +457,16 @@ export const AddressSuggestInput = ({
       ) : null}
 
       {!displayOnly &&
+      !lineMapTrigger &&
+      !mapOpen &&
       suggestEnabled &&
-      !suggestionsQuery.isPending &&
+      !isSuggestFetching &&
       activeQuery.length >= ADDRESS_SUGGEST_MIN_QUERY_LENGTH &&
       suggestions.length === 0 ? (
         <Text style={fieldStyles.hint}>{ADDRESS_DELIVERY_UI.NO_SUGGESTIONS}</Text>
       ) : null}
 
-      {showMap && !displayOnly ? (
+      {showStandaloneMapButton ? (
         <View style={styles.mapBlock}>
           <Text style={fieldStyles.hint}>{ADDRESS_DELIVERY_UI.MAP_PICK_HINT}</Text>
           <Pressable
@@ -426,6 +504,21 @@ export const AddressSuggestInput = ({
         </View>
       ) : null}
 
+      {showMap && !displayOnly && !showStandaloneMapButton && showMapStatusHints ? (
+        <View style={styles.mapBlock}>
+          {mapStatus === "loading" ? (
+            <Text style={fieldStyles.hint}>
+              {ADDRESS_DELIVERY_UI.MAP_GEOLOCATE_LOADING}
+            </Text>
+          ) : null}
+          {mapError ? (
+            <Text style={[fieldStyles.hint, { color: theme.colors.danger }]}>
+              {mapError}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+
       {showMap && displayOnly && showMapStatusHints ? (
         <View style={styles.mapBlock}>
           {mapStatus === "loading" ? (
@@ -458,6 +551,116 @@ export const AddressSuggestInput = ({
 
           <View
             pointerEvents="box-none"
+            style={[styles.mapTopOverlay, { paddingTop: Math.max(insets.top, 12) }]}
+          >
+            <View
+              style={[
+                styles.mapSearchCard,
+                {
+                  borderColor: theme.colors.border,
+                  backgroundColor: theme.colors.surface,
+                },
+              ]}
+            >
+              <TextInput
+                ref={mapInputRef}
+                style={[
+                  styles.mapSearchInput,
+                  { color: theme.colors.text },
+                  value.line && !disabled ? styles.inputWithClear : null,
+                ]}
+                value={value.line}
+                onChangeText={disabled ? undefined : handleLineChange}
+                onFocus={() => setMapSuggestPanelOpen(true)}
+                placeholder={placeholder ?? ADDRESS_DELIVERY_UI.PLACEHOLDER_LINE}
+                placeholderTextColor={theme.colors.textMuted}
+                editable={!disabled}
+                autoCorrect={false}
+                maxLength={maxLength}
+                returnKeyType="search"
+                accessibilityLabel={label ?? ADDRESS_DELIVERY_UI.LABEL_LINE}
+              />
+              {value.line && !disabled ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={ADDRESS_DELIVERY_UI.CLEAR_LINE_ARIA}
+                  onPress={handleClearLine}
+                  hitSlop={8}
+                  style={styles.mapSearchClear}
+                >
+                  <View
+                    style={[
+                      styles.clearBtnCircle,
+                      { backgroundColor: `${theme.colors.ink}14` },
+                    ]}
+                  >
+                    <Svg width={11} height={11} viewBox="0 0 12 12">
+                      <Path
+                        d="M2.2 2.2l7.6 7.6M9.8 2.2L2.2 9.8"
+                        stroke={theme.colors.textSecondary}
+                        strokeWidth={1.6}
+                        strokeLinecap="round"
+                        fill="none"
+                      />
+                    </Svg>
+                  </View>
+                </Pressable>
+              ) : null}
+            </View>
+
+            {showMapSearchList ? (
+              <ScrollView
+                style={[
+                  styles.mapSuggestions,
+                  {
+                    borderColor: theme.colors.border,
+                    backgroundColor: theme.colors.surface,
+                  },
+                ]}
+                keyboardShouldPersistTaps="handled"
+                nestedScrollEnabled
+              >
+                {suggestions.map((item, index) => (
+                  <Pressable
+                    key={`${item.value}-${index}`}
+                    style={[
+                      styles.mapSuggestionRow,
+                      { borderBottomColor: theme.colors.border },
+                    ]}
+                    onPress={() => handlePickSuggestion(item)}
+                  >
+                    <Text
+                      style={[styles.mapSuggestionText, { color: theme.colors.text }]}
+                    >
+                      {item.value}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            ) : null}
+
+            {showMapSuggestNotes && isSuggestFetching ? (
+              <Text style={[styles.mapNote, { color: theme.colors.textSecondary }]}>
+                {ADDRESS_DELIVERY_UI.SUGGESTIONS_LOADING}
+              </Text>
+            ) : null}
+            {showMapSuggestNotes && suggestionsQuery.isError ? (
+              <Text style={[styles.mapNote, { color: theme.colors.danger }]}>
+                {ADDRESS_DELIVERY_UI.SUGGEST_ERROR}
+              </Text>
+            ) : null}
+            {showMapSuggestNotes &&
+            !isSuggestFetching &&
+            !suggestionsQuery.isError &&
+            suggestions.length === 0 ? (
+              <Text style={[styles.mapNote, { color: theme.colors.textSecondary }]}>
+                {ADDRESS_DELIVERY_UI.NO_SUGGESTIONS}
+              </Text>
+            ) : null}
+          </View>
+
+          <View
+            pointerEvents="box-none"
             style={{
               position: "absolute",
               left: 0,
@@ -485,7 +688,7 @@ export const AddressSuggestInput = ({
                 {mapError}
               </Text>
             ) : null}
-            {value.line ? (
+            {!mapSuggestPanelOpen && value.line ? (
               <Text
                 style={[styles.overlayCard, { color: theme.colors.ink }]}
                 numberOfLines={2}
@@ -522,7 +725,7 @@ export const AddressSuggestInput = ({
       </Modal>
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   inputRow: {
@@ -554,6 +757,70 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     alignItems: "center",
     justifyContent: "center",
+  },
+  mapTopOverlay: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 0,
+    zIndex: 2,
+    gap: 8,
+    paddingHorizontal: 16,
+  },
+  mapSearchCard: {
+    position: "relative",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 12,
+    shadowColor: "#0f172a",
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  mapSearchInput: {
+    minHeight: 48,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  mapSearchClear: {
+    position: "absolute",
+    right: 8,
+    top: 0,
+    bottom: 0,
+    width: 26,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  mapSuggestions: {
+    maxHeight: 220,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 12,
+    overflow: "hidden",
+    shadowColor: "#0f172a",
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  mapSuggestionRow: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  mapSuggestionText: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  mapNote: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: "rgba(255,255,255,0.94)",
+    fontSize: 13,
+    lineHeight: 17,
+    overflow: "hidden",
   },
   mapBlock: {
     gap: 6,

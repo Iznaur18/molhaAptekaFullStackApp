@@ -103,9 +103,6 @@ export function SellerFortuneWheelSection({
             <span className="fortune-wheel__title">
               {FORTUNE_WHEEL_SECTION_UI.TITLE}
             </span>
-            <span className="fortune-wheel__subtitle">
-              {FORTUNE_WHEEL_SECTION_UI.BUTTON_HINT}
-            </span>
           </span>
           <span className="fortune-wheel__toggle-icon" aria-hidden="true">
             ›

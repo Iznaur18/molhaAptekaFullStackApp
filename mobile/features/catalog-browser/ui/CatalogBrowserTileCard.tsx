@@ -86,8 +86,8 @@ export const CatalogBrowserTileCard = ({
       <Pressable
         style={[
           styles.card,
+          hideImage ? styles.cardText : styles.cardImage,
           darkCategoryBackground,
-          hideImage && styles.cardText,
           hideImage && onEditPress ? styles.cardTextWithEdit : null,
           hideImage && { backgroundColor: textTileBackground },
           (disabled || pending) && styles.cardPending,
@@ -119,7 +119,7 @@ export const CatalogBrowserTileCard = ({
       </Pressable>
       {onEditPress ? (
         <Pressable
-          style={styles.editButton}
+          style={[styles.editButton, hideImage && styles.editButtonText]}
           onPress={onEditPress}
           accessibilityLabel={editAriaLabel}
         >

@@ -7,10 +7,10 @@ Roadmap: [`docs/clients/mobile-development.md`](../docs/clients/mobile-developme
 ## Требования
 
 - Node.js 20+
-- Dev UI: **web** (`w` в Metro)
-- Dev native: **Samsung Android** — [`docs/SAMSUNG-ANDROID-DEV.md`](docs/SAMSUNG-ANDROID-DEV.md) (APK или USB + `npm run android:install`)
-- Expo Go на Samsung **не используем** (SDK 54)
+- Dev UI: **web** (`npm run web`) или **Expo Go** SDK 54 на телефоне в той же LAN
+- Dev client (полный native): [`docs/SAMSUNG-ANDROID-DEV.md`](docs/SAMSUNG-ANDROID-DEV.md)
 - Запущенный `server/` на порту **4444**
+- Шпаргалка: [`QUICKSTART.md`](QUICKSTART.md)
 
 ## Установка
 
@@ -25,24 +25,28 @@ cp .env.example .env
 
 ```powershell
 ipconfig
-# IPv4 твоей Wi‑Fi сети, напр. 192.168.1.10
+# IPv4 Ethernet/Wi‑Fi, напр. 192.168.100.164
 ```
 
-## Запуск
+## Запуск (Expo Go — рабочий путь)
 
 ```bash
 npm start
+# = node ./scripts/start-expo-go.mjs → expo start --go --offline
 ```
 
-Для быстрой проверки: `w` → `http://localhost:8081`. Нативный smoke — **EAS dev build** → [`docs/EAS-DEV-BUILD.md`](docs/EAS-DEV-BUILD.md).
+1. В `.env`: `EXPO_PUBLIC_API_URL=http://<LAN-IP>:4444`
+2. Телефон и ПК в одной Wi‑Fi
+3. Expo Go 54 → QR из `expo-lan-qr.png` / URL `exp://<LAN-IP>:8081`
 
-PowerShell с env без `.env`:
+Нельзя одновременно `--offline` и `--lan`/`--tunnel`. Tunnel — только запас: `npm run start:go:tunnel`.
+
+PowerShell без `.env`:
 
 ```powershell
-$env:EXPO_PUBLIC_API_URL="http://192.168.1.10:4444"
+$env:EXPO_PUBLIC_API_URL="http://192.168.100.164:4444"
 npm start
 ```
-
 ## Структура (FSD-lite)
 
 | Папка                      | Назначение                                                                |
@@ -126,7 +130,9 @@ Legacy in-app не расширять; баги — P3, фикс только е
 
 | Команда                     | Описание                                                   |
 | --------------------------- | ---------------------------------------------------------- |
-| `npm start`                 | Metro (Expo Go / web)                                      |
+| `npm start` / `start:go`    | Expo Go LAN offline (`scripts/start-expo-go.mjs`)          |
+| `npm run start:go:clear`    | то же + `--clear`                                          |
+| `npm run start:go:tunnel`   | Expo Go через tunnel                                       |
 | `npm run start:dev`         | Metro для **dev client** после EAS build                   |
 | `npm run android:install`   | Сборка + установка на Samsung по USB (Android Studio)      |
 | `npm run build:dev:android` | EAS APK → sideload на Samsung                              |

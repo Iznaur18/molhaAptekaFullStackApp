@@ -4,8 +4,8 @@ import { PROFILE_OVERVIEW_LAYOUT as O } from "@/shared/lib/guestProfileLayout";
 import { createThemedStyles } from "@/shared/theme/createThemedStyles";
 import { resolveProfileSectionHeaderChrome } from "@/shared/theme/profileChromeStyles";
 
-export const useUserProfileInfoPanelStyles = createThemedStyles((theme) => {
-  const sectionHeader = resolveProfileSectionHeaderChrome(theme);
+export const useUserProfileInfoPanelStyles = createThemedStyles((theme, layout) => {
+  const sectionHeader = resolveProfileSectionHeaderChrome(theme, layout.isDim);
 
   return {
     root: {

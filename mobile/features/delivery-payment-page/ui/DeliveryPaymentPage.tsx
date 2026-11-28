@@ -1,5 +1,6 @@
 import {
   FREE_SELLER_DELIVERY_TARIFF,
+  PRODUCT_DELIVERY_CARRIER_GITORG,
   PRODUCT_DELIVERY_CARRIER_SELLER,
   SELLER_DELIVERY_REGION_LIMITED_CARRIERS,
   SELLER_PAYOUT_REQUISITES_MAX_LENGTH,
@@ -416,6 +417,11 @@ export const DeliveryPaymentPage = () => {
                   deliveryEnabled={
                     form.productDeliveryCarrier === PRODUCT_DELIVERY_CARRIER_SELLER
                   }
+                  courierDeliveryEnabled={
+                    form.productDeliveryCarrier === PRODUCT_DELIVERY_CARRIER_GITORG
+                  }
+                  productDeliveryCarrier={form.productDeliveryCarrier}
+                  productRegionCode={form.productRegionCode}
                   selectedFromSuggest={form.productPickupSelectedFromSuggest}
                   disabled={isSubmitting}
                   addressLineDisplayOnly
@@ -429,10 +435,9 @@ export const DeliveryPaymentPage = () => {
                       productPickupEnabled: next.productPickupEnabled !== false,
                       productPickupSelectedFromSuggest:
                         next.productPickupSelectedFromSuggest === true,
-                      productDeliveryCarrier:
-                        next.productDeliveryEnabled === true
-                          ? PRODUCT_DELIVERY_CARRIER_SELLER
-                          : "",
+                      productDeliveryCarrier: String(
+                        next.productDeliveryCarrier ?? "",
+                      ),
                       ...(next.productRegionCode
                         ? { productRegionCode: next.productRegionCode }
                         : {}),

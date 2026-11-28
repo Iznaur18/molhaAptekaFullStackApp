@@ -60,10 +60,6 @@ export const useSellerGamesStyles = createThemedStyles((theme) => ({
     letterSpacing: -0.1,
     color: "#ffffff",
   },
-  toggleSubtitle: {
-    fontSize: 12.5,
-    color: "rgba(255, 255, 255, 0.82)",
-  },
 
   sheetSubtitle: {
     fontSize: 13.6,

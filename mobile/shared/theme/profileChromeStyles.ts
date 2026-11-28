@@ -44,12 +44,14 @@ export const USER_DETAILS_SCREEN_GAP = MY_PROFILE_SECTION_GAP;
  * web `--iz-color-ink` / `--iz-color-on-contrast` —
  * заголовки «Список товаров», «ОСНОВНОЕ», «КОНТАКТЫ», …
  */
-export const resolveProfileSectionHeaderChrome = (theme: {
-  colors: { ink: string; onContrast: string };
-}) => ({
+/** Dark: ink+onContrast оба тёмные — цвет заголовка = text. */
+export const resolveProfileSectionHeaderChrome = (
+  theme: { colors: { ink: string; onContrast: string; text: string } },
+  isDim = false,
+) => ({
   backgroundColor: theme.colors.ink,
   borderBottomColor: theme.colors.ink,
-  color: theme.colors.onContrast,
+  color: isDim ? theme.colors.text : theme.colors.onContrast,
 });
 
 export const useProfileScreenStyles = createThemedStyles((theme, layout) => ({
@@ -174,23 +176,6 @@ export const useProfileScreenStyles = createThemedStyles((theme, layout) => ({
     lineHeight: Math.round(G.subtitleFontSize * 1.35),
     textAlign: "center",
     color: theme.colors.textMuted,
-  },
-  emailBanner: {
-    width: "100%",
-    padding: 14,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.warningSurface,
-    borderWidth: 1,
-    borderColor: theme.colors.warningBorder,
-  },
-  emailBannerText: {
-    fontSize: theme.typography.fontBase,
-    color: theme.colors.warningText,
-    textAlign: "center",
-  },
-  emailBannerButton: {
-    marginTop: 10,
-    alignSelf: "center",
   },
   actions: {
     marginTop: 0,
@@ -710,7 +695,7 @@ export const resolveUserProfileThumbColumns = (contentWidth: number): number => 
 };
 
 export const useUserProfileThumbListStyles = createThemedStyles((theme, layout) => {
-  const sectionHeader = resolveProfileSectionHeaderChrome(theme);
+  const sectionHeader = resolveProfileSectionHeaderChrome(theme, layout.isDim);
 
   return {
     root: {
@@ -785,7 +770,7 @@ export const useUserProfileThumbListStyles = createThemedStyles((theme, layout) 
       fontSize: theme.typography.font2xs,
       fontWeight: theme.typography.fontWeightBold,
       letterSpacing: 0.4,
-      color: theme.colors.onContrast,
+      color: sectionHeader.color,
       opacity: 0.82,
     },
     body: {

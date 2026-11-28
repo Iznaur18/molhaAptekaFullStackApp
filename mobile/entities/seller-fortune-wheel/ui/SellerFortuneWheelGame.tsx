@@ -259,7 +259,6 @@ export const SellerFortuneWheelGame = ({
           <FortuneWheelToggleIcon />
           <View style={styles.toggleHead}>
             <Text style={styles.toggleTitle}>{UI.TITLE}</Text>
-            <Text style={styles.toggleSubtitle}>{UI.BUTTON_HINT}</Text>
           </View>
           <ChevronRight size={20} color="rgba(255, 255, 255, 0.85)" />
         </View>

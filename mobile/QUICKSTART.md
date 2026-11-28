@@ -34,78 +34,75 @@ npm run start:dev
 
 ---
 
-## Терминал 2 — Metro
+## Терминал 2 — Metro + Expo Go (рабочий способ)
 
 ```powershell
 cd mobile
 npm start
+# кэш сломан → npm run start:go:clear
 ```
+
+Скрипт `scripts/start-expo-go.mjs` сам:
+
+1. читает `EXPO_PUBLIC_API_URL` из `.env`;
+2. ставит `REACT_NATIVE_PACKAGER_HOSTNAME` = LAN host;
+3. запускает `expo start --go --offline` (**не** мешать с `--lan`/`--tunnel`);
+4. пишет `expo-connect-url.txt`, `expo-lan-qr.png`, `expo-go-connect.html`.
+
+### Телефон
+
+1. **Expo Go** SDK **54** (та же major, что в `package.json`).
+2. ПК и телефон в **одной Wi‑Fi** (`192.168.100.x` и т.п.).
+3. Скан QR из `mobile/expo-lan-qr.png` / `expo-go-connect.html`  
+   или вручную: `exp://<LAN-IP>:8081` (пример `exp://192.168.100.164:8081`).
+
+Sentry на Go всегда stub (`initMobileSentry.native.ts`).  
+Нативный Sentry только если `EXPO_PUBLIC_SENTRY_NATIVE=1` (dev-client / store).
 
 ---
 
 ## Браузер (быстрый UI)
-
-В терминале Metro нажми **`w`** → `http://localhost:8081`
-
-Или сразу:
 
 ```powershell
 cd mobile
 npm run web
 ```
 
-> Web не заменяет Samsung: нет SecureStore, image-picker, expo-video.
+> Web не заменяет телефон: нет SecureStore, image-picker, expo-video.
 
 ---
 
-## Телефон по QR
+## Dev client (когда Expo Go мало)
 
-**Expo Go не используем** (SDK 54 + dev-модули). Нужен **development build**.
-
-### Один раз — установить dev APK на Samsung
-
-**Путь A — EAS (без Android Studio):**
+Нужны модули вне Expo Go → EAS / USB:
 
 ```powershell
-cd mobile
-npx eas-cli login
-npm run build:dev:android
-# скачать APK → установить на телефон
+npm run build:dev:android   # EAS APK
+# или
+npm run android:install     # USB + Android Studio
+npm run start:dev           # Metro под dev client
 ```
 
-**Путь B — USB + Android Studio:**
-
-```powershell
-cd mobile
-npm run android:install
-```
-
-### Каждый день — Metro + QR
-
-```powershell
-cd mobile
-npm run start:dev
-```
-
-1. Открой на Samsung **iziBuy (dev build)** — не Expo Go.
-2. Отсканируй QR из терминала или введи URL Metro вручную.
-
-| Команда             | Для чего                                 |
-| ------------------- | ---------------------------------------- |
-| `npm start`         | Metro + web (`w`)                        |
-| `npm run start:dev` | Metro для **dev client** + QR на телефон |
-| `npm run web`       | Сразу в браузер                          |
+| Команда                  | Для чего                                      |
+| ------------------------ | --------------------------------------------- |
+| `npm start` / `start:go` | **Expo Go** LAN offline (дефолт)              |
+| `npm run start:go:clear` | то же + `--clear`                             |
+| `npm run start:go:tunnel`| Expo Go через tunnel (медленно, запасной)     |
+| `npm run start:dev`      | Metro для **dev client**                      |
+| `npm run web`            | Браузер                                       |
 
 ---
 
 ## Если не работает
 
-| Симптом                   | Что проверить                                                     |
-| ------------------------- | ----------------------------------------------------------------- |
-| API недоступен с телефона | `.env` → LAN IP; server запущен; та же Wi‑Fi                      |
-| QR не подключается        | `npm run start:dev`, не `npm start`; открыт dev build, не Expo Go |
-| Завис EAS upload          | VPN off; Node 20 LTS; подождать >5 мин после keystore             |
-| `adb` не найден           | `%LOCALAPPDATA%\Android\Sdk\platform-tools` в PATH                |
+| Симптом                      | Что проверить                                                                 |
+| ---------------------------- | ----------------------------------------------------------------------------- |
+| API недоступен с телефона    | `.env` → LAN IP (не 127.0.0.1); server :4444; та же Wi‑Fi; firewall Node.js   |
+| QR / «Something went wrong»  | `npm start` (не `--lan`+`--offline`); Expo Go 54; URL `exp://<LAN>:8081`      |
+| Metro ругается на `--lan`    | Нельзя вместе: `--offline` и `--lan`/`--tunnel`/`--localhost`                 |
+| USB/adb reverse              | Не нужен для LAN QR; reverse только если сознательно `127.0.0.1`              |
+| Завис EAS upload             | VPN off; Node 20 LTS                                                          |
+| `adb` не найден              | `%LOCALAPPDATA%\Android\Sdk\platform-tools` в PATH                            |
 
 ---
 

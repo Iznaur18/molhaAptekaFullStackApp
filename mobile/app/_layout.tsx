@@ -5,7 +5,6 @@ import { isDimColorScheme, resolvePageBackground } from "@izibuy/design-tokens";
 import { DarkTheme, DefaultTheme, ThemeProvider } from "@react-navigation/native";
 import { useFonts } from "expo-font";
 import { Stack, usePathname } from "expo-router";
-import Constants from "expo-constants";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
 import "react-native-reanimated";
@@ -17,6 +16,7 @@ import {
   prepareColdStartSplash,
   releaseColdStartSplash,
 } from "@/shared/model/coldStartSplashGate";
+import { isExpoGoRuntime } from "@/shared/lib/isExpoGo";
 import { useMobilePlausiblePageviews } from "@/shared/lib/useMobilePlausiblePageviews";
 import { AppProviders } from "@/shared/providers/AppProviders";
 import { useAppThemeSettings } from "@/shared/theme/AppThemeProvider";
@@ -24,7 +24,7 @@ import { useAppThemeSettings } from "@/shared/theme/AppThemeProvider";
 export { ErrorBoundary } from "expo-router";
 
 prepareColdStartSplash();
-if (Constants.appOwnership !== "expo") {
+if (!isExpoGoRuntime()) {
   SplashScreen.setOptions({ fade: true, duration: 300 });
 }
 
