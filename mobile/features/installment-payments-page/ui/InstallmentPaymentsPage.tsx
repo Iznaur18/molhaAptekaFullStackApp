@@ -8,12 +8,9 @@ import { ThemedRefreshControl } from "@/shared/ui/ThemedRefreshControl";
 import { contractNeedsBuyerAttention } from "@/entities/installment/lib/contractNeedsBuyerAttention";
 import type { InstallmentContract } from "@/entities/installment/api/installmentApi";
 import { filterInstallmentBuyerContracts } from "@/entities/installment/lib/filterInstallmentBuyerContracts";
-import { summarizeInstallmentBuyerContracts } from "@/entities/installment/lib/summarizeInstallmentBuyerContracts";
 import { InstallmentContractCard } from "@/entities/installment/ui/InstallmentContractCard";
 import { useMyInstallmentContractsQuery } from "@/entities/installment/model/useMyInstallmentContractsQuery";
-import { INSTALLMENT_SALES_LIST_FILTER_IN_PROGRESS } from "@/entities/installment/model/constants";
 import { useIsAuthorized } from "@/entities/session/model/useIsAuthorized";
-import { InstallmentPaymentsOverview } from "@/features/installment-payments-page/ui/InstallmentPaymentsOverview";
 import { InstallmentPaymentsPageToolbar } from "@/features/installment-payments-page/ui/InstallmentPaymentsPageToolbar";
 import { useProfileAccountNestedListScroll } from "@/features/profile-tab/model/ProfileAccountScrollContext";
 import { ProfileAccountList } from "@/features/profile-tab/ui/ProfileAccountList";
@@ -47,10 +44,6 @@ export const InstallmentPaymentsPage = () => {
   });
 
   const allContracts = contractsQuery.data ?? EMPTY_INSTALLMENT_CONTRACTS;
-  const summary = useMemo(
-    () => summarizeInstallmentBuyerContracts(allContracts),
-    [allContracts],
-  );
   const contracts = useMemo(
     () =>
       filterInstallmentBuyerContracts(allContracts, {
@@ -130,11 +123,6 @@ export const InstallmentPaymentsPage = () => {
     setExpandedIds(new Set());
   }, []);
 
-  const handleActiveFilterClick = useCallback(() => {
-    setStatusFilter(INSTALLMENT_SALES_LIST_FILTER_IN_PROGRESS);
-    setAttentionOnly(false);
-  }, []);
-
   const emptyMessage = hasFilters
     ? INSTALLMENT_UI.PAYMENTS_PAGE_EMPTY_BY_FILTER
     : INSTALLMENT_UI.PAYMENTS_PAGE_EMPTY;
@@ -155,14 +143,6 @@ export const InstallmentPaymentsPage = () => {
           }
         }}
         contractsCountLabel={countLabel}
-      />
-      <InstallmentPaymentsOverview
-        activeCount={summary.activeCount}
-        attentionCount={summary.attentionCount}
-        totalRemainingRub={summary.totalRemainingRub}
-        attentionOnly={attentionOnly}
-        onAttentionFilterChange={setAttentionOnly}
-        onActiveFilterClick={handleActiveFilterClick}
       />
       {contracts.length > 0 ? (
         <View style={styles.listActions}>

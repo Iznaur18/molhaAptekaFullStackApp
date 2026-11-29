@@ -9,6 +9,7 @@ import {
   buildLegacyDeliveryFlags,
 } from "@molha/api-contract";
 
+import { shippingDimensionFieldsFromProduct } from "@/entities/product/lib/buildProductShippingFieldsFromForm";
 import { mapProductCharacteristicsToRows } from "@/entities/product/lib/productCharacteristicRows";
 import {
   createProductReturnTermRow,
@@ -58,6 +59,11 @@ export type CopiedProductWizardForm = {
   productOldPrice: string;
   productIsAvailable: boolean;
   productStockQuantity: string;
+  productShippingDimensionsEnabled: boolean;
+  productWeightG: string;
+  productLengthCm: string;
+  productWidthCm: string;
+  productHeightCm: string;
   loyaltyPointsPerUnit: string;
   productReturnEnabled: boolean | null;
   returnTermRows: ProductReturnTermRow[];
@@ -97,6 +103,7 @@ export const createProductWizardFormFromCopiedProduct = (
   const lonRaw = product.productPickupLon;
   const oldPrice = product.productOldPrice;
   const returnPrefill = resolveReturnPolicyPrefill(product);
+  const shippingPrefill = shippingDimensionFieldsFromProduct(product);
 
   return {
     productName: String(product.productName ?? "").trim(),
@@ -159,6 +166,7 @@ export const createProductWizardFormFromCopiedProduct = (
     productIsAvailable: true,
     productStockQuantity:
       Number.isFinite(stockRaw) && stockRaw > 0 ? String(stockRaw) : "1",
+    ...shippingPrefill,
     loyaltyPointsPerUnit: "0",
     productReturnEnabled: returnPrefill.enabled,
     returnTermRows: returnPrefill.rows,

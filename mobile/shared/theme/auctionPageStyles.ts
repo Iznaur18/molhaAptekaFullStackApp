@@ -135,7 +135,7 @@ export const useAuctionPageStyles = createThemedStyles((theme, layout) => ({
     textAlign: "center",
   },
   viewSwitchTabTextActive: {
-    color: theme.colors.onContrast,
+    color: layout.isDim ? theme.colors.text : theme.colors.onContrast,
   },
 }));
 

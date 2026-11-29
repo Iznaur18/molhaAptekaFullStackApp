@@ -28,6 +28,12 @@ test("product promotion modal mirrors web tier and action colors", () => {
   assert.match(modal, /styles\.planCard/);
   assert.match(modal, /styles\.tierCheck/);
   assert.match(modal, /styles\.footer/);
+  assert.match(modal, /payWithPoints/);
+  assert.match(modal, /ProductManageToggleRow/);
+  assert.match(modal, /PAY_WITH_POINTS_LABEL/);
+  assert.match(modal, /loyaltyPointsAvailable/);
+  assert.match(modal, /onTopUpPoints/);
+  assert.match(modal, /SUBMIT_RUB/);
   assert.match(modal, /ProductPromotionModalTabs/);
   assert.match(modal, /ProductPromotionManageTab/);
   assert.match(modal, /onToggleRaffleParticipation/);
@@ -37,6 +43,8 @@ test("product promotion modal mirrors web tier and action colors", () => {
   assert.match(tabs, /variant="segment"/);
   assert.match(tabs, /TAB_MANAGE/);
   assert.match(copy, /MODAL_TITLE: "Управление"/);
+  assert.match(copy, /PAY_WITH_POINTS_LABEL/);
+  assert.match(copy, /SUBMIT_RUB/);
   assert.match(manage, /warningBanner/);
   assert.doesNotMatch(manage, /styles\.title/);
 

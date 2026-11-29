@@ -1,5 +1,6 @@
+import { CATALOG_SEARCH_QUERY_MAX_LENGTH } from "@molha/api-contract";
 import { useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { ThemedRefreshControl } from "@/shared/ui/ThemedRefreshControl";
 
@@ -25,10 +26,12 @@ import { useIsAuthorized } from "@/entities/session/model/useIsAuthorized";
 import { useMyLoyaltyPointsStatusQuery } from "@/entities/user/model/useMyLoyaltyPointsStatusQuery";
 import { buildCatalogGridRows } from "@/features/catalog-grid/lib/buildCatalogGridRows";
 import { resolveCatalogGridListContentStyle } from "@/features/catalog-grid/lib/catalogGridLayout";
+import { AssignProductToSellerShelfModal } from "@/entities/seller-shelf/ui/AssignProductToSellerShelfModal";
 import { MyProductsCatalogToolbar } from "@/features/my-products-catalog-toolbar/ui/MyProductsCatalogToolbar";
 import { useMyProductsPageActions } from "@/features/my-products-page/model/useMyProductsPageActions";
 import { MyProductsCatalogGridRowItem } from "@/features/my-products-page/ui/MyProductsCatalogGridRowItem";
 import { MyProductsShelvesPanel } from "@/features/my-products-page/ui/MyProductsShelvesPanel";
+import { MyProductsSearchBar } from "@/features/my-products-search/ui/MyProductsSearchBar";
 import { usePlaceProductPress } from "@/features/place-product/model/usePlaceProductPress";
 import { ProductPromotionModal } from "@/features/product-promotion/ui/ProductPromotionModal";
 import { useProfileAccountNestedListScroll } from "@/features/profile-tab/model/ProfileAccountScrollContext";
@@ -73,19 +76,43 @@ export const MyProductsPage = () => {
   const { isAdmin } = useUserAccess();
   const placeProduct = usePlaceProductPress();
   const [navSheetVisible, setNavSheetVisible] = useState(false);
+  const [assignShelfProduct, setAssignShelfProduct] = useState<
+    (Record<string, unknown> & { _id: string }) | null
+  >(null);
 
   const [catalogSort, setCatalogSort] =
     useState<MyProductsCatalogSort>(CATALOG_SORT_NEWEST);
   const [moderationFilter, setModerationFilter] =
     useState<MyProductsModerationFilter>("");
+  // Draft / submitted — паритет web useShellUiState: без debounce, только «Найти».
+  const [searchTerm, setSearchTerm] = useState("");
+  const [submittedSearch, setSubmittedSearch] = useState("");
 
   const productsQuery = useMyProductsInfiniteQuery({
     enabled: isAuthorized,
+    search: submittedSearch,
     sort: catalogSort,
     moderationStatus: moderationFilter,
   });
   const myProductsTotalQuery = useMyProductsTotalQuery({ enabled: isAuthorized });
   const loyaltyPointsQuery = useMyLoyaltyPointsStatusQuery(isAuthorized);
+
+  const hasSearchQuery = submittedSearch.trim() !== "";
+  const isSearchPending =
+    hasSearchQuery && productsQuery.isFetching && !productsQuery.isFetchingNextPage;
+
+  const handleSearchTermChange = useCallback((next: string) => {
+    const capped =
+      typeof next === "string" ? next.slice(0, CATALOG_SEARCH_QUERY_MAX_LENGTH) : next;
+    setSearchTerm(capped);
+    if (String(capped).trim() === "") {
+      setSubmittedSearch("");
+    }
+  }, []);
+
+  const handleSearchSubmit = useCallback(() => {
+    setSubmittedSearch(searchTerm);
+  }, [searchTerm]);
 
   useEffect(() => {
     if (!outerScrollOwns) {
@@ -146,8 +173,9 @@ export const MyProductsPage = () => {
     [loyaltyPointsBalance, loyaltyPointsReserved, productsQuery.products],
   );
 
-  const emptyMessage =
-    moderationFilter !== ""
+  const emptyMessage = hasSearchQuery
+    ? MY_PRODUCTS_PAGE_UI.EMPTY_BY_QUERY
+    : moderationFilter !== ""
       ? MY_PRODUCTS_PAGE_UI.EMPTY_BY_FILTER
       : MY_PRODUCTS_PAGE_UI.EMPTY;
 
@@ -167,11 +195,12 @@ export const MyProductsPage = () => {
     );
   }
 
-  if (productsQuery.isPending) {
+  // Поиск не должен сносить бар: full-page loader только до первого списка без query.
+  if (productsQuery.isPending && !hasSearchQuery) {
     return <ScreenLoadingState message={MY_PRODUCTS_PAGE_UI.LOADING} />;
   }
 
-  if (productsQuery.isError) {
+  if (productsQuery.isError && !hasSearchQuery) {
     return (
       <ScreenErrorState
         message={formatApiErrorMessage(
@@ -207,6 +236,13 @@ export const MyProductsPage = () => {
               onPress={() => setNavSheetVisible(true)}
             />
 
+            <MyProductsSearchBar
+              value={searchTerm}
+              onChange={handleSearchTermChange}
+              onSubmit={handleSearchSubmit}
+              isPending={isSearchPending}
+            />
+
             <MyProductsShelvesPanel />
 
             <MyProductsCatalogToolbar
@@ -240,6 +276,17 @@ export const MyProductsPage = () => {
                 {pageActions.catalogError}
               </Text>
             ) : null}
+            {productsQuery.isError && hasSearchQuery ? (
+              <Text
+                style={[styles.banner, styles.errorBanner]}
+                accessibilityRole="alert"
+              >
+                {formatApiErrorMessage(
+                  productsQuery.error,
+                  MY_PRODUCTS_PAGE_UI.FETCH_FALLBACK,
+                )}
+              </Text>
+            ) : null}
           </View>
         }
         refreshControl={
@@ -264,12 +311,16 @@ export const MyProductsPage = () => {
         ListEmptyComponent={
           <View style={styles.centered}>
             <Text style={styles.hint}>{emptyMessage}</Text>
-            <Pressable
-              style={styles.button}
-              onPress={placeProduct.handlePlaceProductPress}
-            >
-              <Text style={styles.buttonText}>{MY_PRODUCTS_PAGE_UI.CREATE_BUTTON}</Text>
-            </Pressable>
+            {!hasSearchQuery ? (
+              <Pressable
+                style={styles.button}
+                onPress={placeProduct.handlePlaceProductPress}
+              >
+                <Text style={styles.buttonText}>
+                  {MY_PRODUCTS_PAGE_UI.CREATE_BUTTON}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
         }
         ListFooterComponent={
@@ -288,6 +339,8 @@ export const MyProductsPage = () => {
             onEditProduct={pageActions.handleEditProduct}
             onCopyProduct={placeProduct.handleCopyProductPress}
             onPromoteProduct={pageActions.handlePromoteProduct}
+            onAssignToShelf={setAssignShelfProduct}
+            onDeleteProduct={pageActions.handleDeleteProduct}
             resolveLoyaltyOvercommitted={resolveLoyaltyOvercommitted}
           />
         )}
@@ -298,6 +351,19 @@ export const MyProductsPage = () => {
         activeSectionId="my-products"
         onClose={() => setNavSheetVisible(false)}
         onOverviewPress={() => router.replace("/(tabs)/me")}
+      />
+
+      <AssignProductToSellerShelfModal
+        product={assignShelfProduct}
+        onClose={() => setAssignShelfProduct(null)}
+        onSuccess={(message) => {
+          pageActions.setCatalogError("");
+          pageActions.setCatalogNotice(message);
+        }}
+        onError={(message) => {
+          pageActions.setCatalogNotice("");
+          pageActions.setCatalogError(message);
+        }}
       />
 
       <ProductPromotionModal
@@ -315,9 +381,14 @@ export const MyProductsPage = () => {
         }
         isSubmitting={pageActions.isPromotionSubmitting}
         errorMessage={pageActions.promotionErrorMessage}
+        loyaltyPointsAvailable={Math.max(
+          0,
+          loyaltyPointsBalance - loyaltyPointsReserved,
+        )}
         onRetryTariffs={() => void promotionTariffsQuery.refetch()}
         onClose={pageActions.handleClosePromotionModal}
         onSubmit={pageActions.handleSubmitPromotion}
+        onTopUpPoints={pageActions.handleTopUpPromotionPoints}
         onSetProductAvailability={pageActions.handleSetMyProductAvailability}
         onSetProductAuction={pageActions.handleSetProductAuction}
         onSetProductOriginality={pageActions.handleSetProductOriginality}

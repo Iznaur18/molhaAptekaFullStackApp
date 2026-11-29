@@ -10,24 +10,19 @@ import { ThemedRefreshControl } from "@/shared/ui/ThemedRefreshControl";
 import { getOrderItemIndex } from "@/entities/order/lib/getOrderItemIndex";
 import { filterMySales } from "@/entities/order/lib/filterMySales";
 import { resolveOrderLineProductId } from "@/entities/order/lib/resolveOrderLineProductId";
-import { summarizeMySales } from "@/entities/order/lib/summarizeMySales";
 import {
   ORDER_STATUS_CANCELLED,
   ORDER_STATUS_DELIVERED,
   ORDER_STATUS_RETURNED,
   ORDER_STATUS_SHIPPED,
 } from "@/entities/order/model/constants";
-import {
-  isMyOrdersListGroupFilter,
-  MY_ORDERS_LIST_FILTER_IN_PROGRESS,
-} from "@/entities/order/model/myOrdersListFilters";
+import { isMyOrdersListGroupFilter } from "@/entities/order/model/myOrdersListFilters";
 import { useMySalesQuery } from "@/entities/order/model/useMySalesQuery";
 import { useOrderMutations } from "@/entities/order/model/useOrderMutations";
 import { OrderCard, orderShipmentActionKey } from "@/entities/order/ui/OrderCard";
 import { useAuthSessionQuery } from "@/entities/session/model/useAuthSessionQuery";
 import { useIsAuthorized } from "@/entities/session/model/useIsAuthorized";
 import { normalizeTotalSalesCount } from "@/entities/user/lib/formatSearchRowTotalSales";
-import { MySalesPageOverview } from "@/features/my-sales-page/ui/MySalesPageOverview";
 import { MySalesPageToolbar } from "@/features/my-sales-page/ui/MySalesPageToolbar";
 import { useProfileAccountNestedListScroll } from "@/features/profile-tab/model/ProfileAccountScrollContext";
 import { ProfileAccountList } from "@/features/profile-tab/ui/ProfileAccountList";
@@ -85,7 +80,6 @@ export const MySalesPage = () => {
     [serverStatusFilter, hasSearchQuery, debouncedSearchTerm],
   );
 
-  const overviewQuery = useMySalesQuery({ enabled: isAuthorized });
   const salesQuery = useMySalesQuery({
     status: salesParams.status,
     search: salesParams.search,
@@ -107,9 +101,7 @@ export const MySalesPage = () => {
     [sessionQuery.data?.user?.totalSalesCount],
   );
 
-  const allOrders = overviewQuery.data?.orders ?? EMPTY_ORDERS;
   const serverOrders = salesQuery.data?.orders ?? EMPTY_ORDERS;
-  const summary = useMemo(() => summarizeMySales(allOrders), [allOrders]);
   const filteredOrders = useMemo(
     () => filterMySales(serverOrders, { statusFilter, attentionOnly }),
     [serverOrders, statusFilter, attentionOnly],
@@ -127,9 +119,8 @@ export const MySalesPage = () => {
     useCallback(() => {
       if (isAuthorized) {
         void salesQuery.refetch();
-        void overviewQuery.refetch();
       }
-    }, [isAuthorized, salesQuery.refetch, overviewQuery.refetch]),
+    }, [isAuthorized, salesQuery.refetch]),
   );
 
   const invalidateSalesQueues = useCallback(async () => {
@@ -139,19 +130,9 @@ export const MySalesPage = () => {
   }, [queryClient]);
 
   const handleRefresh = useCallback(async () => {
-    await Promise.all([salesQuery.refetch(), overviewQuery.refetch()]);
+    await salesQuery.refetch();
     await invalidateSalesQueues();
-  }, [salesQuery, overviewQuery, invalidateSalesQueues]);
-
-  // Повторное нажатие на плитку снимает фильтр (паритет web).
-  const handleInProgressFilterClick = useCallback(() => {
-    setStatusFilter((current) =>
-      current === MY_ORDERS_LIST_FILTER_IN_PROGRESS
-        ? ""
-        : MY_ORDERS_LIST_FILTER_IN_PROGRESS,
-    );
-    setAttentionOnly(false);
-  }, []);
+  }, [salesQuery, invalidateSalesQueues]);
 
   /** «Нужно действие» — отдельно от статуса: включая его, статус сбрасываем. */
   const handleAttentionOnlyChange = useCallback((value: boolean) => {
@@ -403,14 +384,6 @@ export const MySalesPage = () => {
         onSearchTermChange={setSearchTerm}
         isSearchPending={isSearchPending}
       />
-      <MySalesPageOverview
-        inProgressCount={summary.inProgressCount}
-        attentionCount={summary.attentionCount}
-        totalAmountRub={summary.totalAmountRub}
-        attentionOnly={attentionOnly}
-        onInProgressFilterClick={handleInProgressFilterClick}
-        onAttentionFilterChange={handleAttentionOnlyChange}
-      />
       {totalVisible > 0 && attentionOnly ? (
         <Text style={styles.filterHint}>{MY_SALES_PAGE_UI.ATTENTION_FILTER_HINT}</Text>
       ) : null}
@@ -468,7 +441,7 @@ export const MySalesPage = () => {
         ]}
         refreshControl={
           <ThemedRefreshControl
-            refreshing={salesQuery.isRefetching || overviewQuery.isRefetching}
+            refreshing={salesQuery.isRefetching}
             onRefresh={() => {
               void handleRefresh();
             }}

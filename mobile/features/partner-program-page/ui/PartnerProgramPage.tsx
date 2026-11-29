@@ -180,18 +180,18 @@ export const PartnerProgramPage = () => {
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{PARTNER_PROGRAM_PAGE_UI.STATS_TITLE}</Text>
-          <View style={[styles.statsRow, isPhoneLayout ? styles.statsRowPhone : null]}>
-            <View style={[styles.stat, isPhoneLayout ? styles.statPhone : null]}>
+          <View style={styles.statsRow}>
+            <View style={styles.stat}>
               <Text style={styles.statLabel}>
                 {PARTNER_PROGRAM_PAGE_UI.STAT_REFERRALS}
               </Text>
               <Text style={styles.statValue}>{data.totalReferrals}</Text>
             </View>
-            <View style={[styles.stat, isPhoneLayout ? styles.statPhone : null]}>
+            <View style={styles.stat}>
               <Text style={styles.statLabel}>{PARTNER_PROGRAM_PAGE_UI.STAT_SPEND}</Text>
               <Text style={styles.statValue}>{data.totalReferralsSpend}</Text>
             </View>
-            <View style={[styles.stat, isPhoneLayout ? styles.statPhone : null]}>
+            <View style={styles.stat}>
               <Text style={styles.statLabel}>
                 {PARTNER_PROGRAM_PAGE_UI.STAT_EARNED}
               </Text>

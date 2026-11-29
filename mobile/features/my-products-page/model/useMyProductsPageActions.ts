@@ -109,17 +109,19 @@ export const useMyProductsPageActions = () => {
   }, []);
 
   const handleSubmitPromotion = useCallback(
-    async (tier: number, tariffCode: string) => {
+    async (tier: number, tariffCode: string, options?: { payWithPoints?: boolean }) => {
       if (!promotionProduct?._id) {
         return;
       }
 
+      const payWithPoints = options?.payWithPoints === true;
       setPromotionErrorMessage("");
       try {
         const result = await requestPromotionMutation.mutateAsync({
           productId: String(promotionProduct._id),
           tier,
           tariffCode,
+          paymentMethod: payWithPoints ? "points" : "sbp",
         });
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: myProductsQueryKeys.all }),
@@ -127,7 +129,10 @@ export const useMyProductsPageActions = () => {
           queryClient.invalidateQueries({ queryKey: loyaltyPointsQueryKeys.status() }),
           invalidatePromoReturnStreak(queryClient),
         ]);
-        setCatalogNotice(result.message ?? PRODUCT_PROMOTION_UI.SUCCESS_DEFAULT);
+        const fallbackMessage = payWithPoints
+          ? PRODUCT_PROMOTION_UI.SUCCESS_POINTS
+          : PRODUCT_PROMOTION_UI.SUCCESS_DEFAULT;
+        setCatalogNotice(result.message ?? fallbackMessage);
         handleClosePromotionModal();
       } catch (error) {
         setPromotionErrorMessage(
@@ -144,6 +149,11 @@ export const useMyProductsPageActions = () => {
       requestPromotionMutation,
     ],
   );
+
+  const handleTopUpPromotionPoints = useCallback(() => {
+    handleClosePromotionModal();
+    router.push("/hub/loyalty-points" as never);
+  }, [handleClosePromotionModal, router]);
 
   const handleSetMyProductAvailability = useCallback(
     async (productId: string, isAvailable: boolean) => {
@@ -595,6 +605,7 @@ export const useMyProductsPageActions = () => {
     handlePromoteProduct,
     handleClosePromotionModal,
     handleSubmitPromotion,
+    handleTopUpPromotionPoints,
     handleSetMyProductAvailability,
     handleSetProductAuction,
     handleSetProductOriginality,

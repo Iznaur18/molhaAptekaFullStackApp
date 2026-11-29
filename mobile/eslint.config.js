@@ -8,6 +8,7 @@ module.exports = defineConfig([
       "dist/**",
       "node_modules/**",
       ".expo/**",
+      ".expo-export-check*/**",
       ".eas-inspect/**",
       "eas-build-debug.log",
       "components/useClientOnlyValue.web.ts",

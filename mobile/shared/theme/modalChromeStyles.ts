@@ -1090,6 +1090,20 @@ export const useProductPromotionModalStyles = createThemedStyles((theme) => ({
     height: StyleSheet.hairlineWidth,
     backgroundColor: theme.colors.borderStrong,
   },
+  payToggle: {
+    marginTop: 4,
+  },
+  pointsHint: {
+    fontSize: theme.typography.fontSm,
+    lineHeight: theme.typography.leadingSm,
+    color: theme.colors.dangerText,
+  },
+  topUpLink: {
+    fontSize: theme.typography.fontSm,
+    fontWeight: theme.typography.fontWeightBold,
+    color: theme.colors.link,
+    textDecorationLine: "underline",
+  },
   summaryRow: {
     flexDirection: "row",
     justifyContent: "space-between",

@@ -47,15 +47,15 @@ export const usePartnerProgramPageStyles = createThemedStyles((theme, layout) =>
     lineHeight: 19,
     color: theme.colors.textMuted,
   },
+  /** web ≤640: 1 col full-width; desktop 3 cols — на hub drawer всегда колонка. */
   statsRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+    flexDirection: "column",
     gap: 10,
   },
   stat: {
-    flexGrow: 1,
-    flexBasis: "30%",
-    minWidth: 96,
+    alignSelf: "stretch",
+    width: "100%",
+    minWidth: 0,
     gap: 4,
     padding: 12,
     borderRadius: 12,
@@ -191,12 +191,6 @@ export const usePartnerProgramPageStyles = createThemedStyles((theme, layout) =>
     fontSize: 12,
     fontWeight: theme.typography.fontWeightSemibold,
     color: theme.colors.textMuted,
-  },
-  statsRowPhone: {
-    flexDirection: "column",
-  },
-  statPhone: {
-    flexBasis: "100%",
   },
   centered: {
     flex: 1,

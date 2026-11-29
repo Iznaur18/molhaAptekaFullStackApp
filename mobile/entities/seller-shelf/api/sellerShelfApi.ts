@@ -115,3 +115,16 @@ export async function setSellerShelfProducts(shelfId: string, productIds: string
     throw new Error(formatApiErrorMessage(error, "Не удалось сохранить товары полки"));
   }
 }
+
+/** `POST /seller-shelf/:shelfId/assign-product` — паритет web. */
+export async function assignProductToSellerShelf(shelfId: string, productId: string) {
+  try {
+    const { data } = await apiClient.post(
+      `/seller-shelf/${encodeURIComponent(shelfId)}/assign-product`,
+      { productId },
+    );
+    return parseApiContractData(data, sellerShelfSchema);
+  } catch (error) {
+    throw new Error(formatApiErrorMessage(error, "Не удалось добавить товар на полку"));
+  }
+}

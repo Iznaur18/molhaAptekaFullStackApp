@@ -22,3 +22,5 @@ mobile/expo-go-connect.html
 mobile/expo-manifest-now.json
 mobile/ngrok-tunnels.json
 mobile/expo-lan-qr-exp.png
+# Generated Leaflet bundle for offline WebView map
+mobile/entities/maps/ui/leafletInline.ts

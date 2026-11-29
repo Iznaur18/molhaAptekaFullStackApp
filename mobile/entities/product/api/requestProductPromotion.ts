@@ -2,9 +2,12 @@ import { apiClient } from "@/shared/api";
 import { API_CLIENT_UI } from "@/shared/config";
 import { formatApiErrorMessage } from "@/shared/lib";
 
+export type ProductPromotionPaymentMethod = "sbp" | "points";
+
 type RequestProductPromotionBody = {
   tier: number;
   tariffCode: string;
+  paymentMethod?: ProductPromotionPaymentMethod;
   idempotencyKey: string;
 };
 
@@ -23,6 +26,7 @@ export const requestProductPromotion = async (
     const pointsBalance = Number(data.data.loyaltyPointsBalance);
     return {
       promotion: data.data.promotion as Record<string, unknown>,
+      requiresPayment: data.data.requiresPayment !== false,
       loyaltyPointsBalance: Number.isFinite(pointsBalance) ? pointsBalance : null,
       message: typeof data.data.message === "string" ? data.data.message : null,
     };
