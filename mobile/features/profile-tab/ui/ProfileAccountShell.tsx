@@ -159,7 +159,9 @@ export const ProfileAccountShell = ({
 
     return (
       <ProfileAccountScrollProvider outerScrollOwns={false}>
-        {children}
+        <SafeAreaView edges={["top"]} style={styles.safeArea}>
+          {children}
+        </SafeAreaView>
       </ProfileAccountScrollProvider>
     );
   }

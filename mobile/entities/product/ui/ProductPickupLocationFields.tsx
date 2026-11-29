@@ -38,8 +38,12 @@ import {
 import { resolvePickupGeoForSavedAddress } from "@/entities/product/lib/resolvePickupGeoForSavedAddress";
 import { useShippingCarriersQuery } from "@/entities/shipping/model/useShippingCarriersQuery";
 import { PRODUCT_PICKUP_UI } from "@/shared/config";
-import { useAppTheme } from "@/shared/theme/AppThemeProvider";
+import { useAppTheme, useAppThemeSettings } from "@/shared/theme/AppThemeProvider";
 import { useFormFieldStyles } from "@/shared/theme/formChromeStyles";
+
+/** Тёмная тема: action = серебро, на кнопке «Добавить точку» — фиолет как статус доставки. */
+const DARK_ADD_POINT_BG = "#7c3aed";
+const DARK_ADD_POINT_TEXT = "#ffffff";
 
 import type { RuDeliveryAddressValue } from "@/entities/address/model/types";
 
@@ -116,9 +120,13 @@ export const ProductPickupLocationFields = ({
   cdekControl = null,
 }: ProductPickupLocationFieldsProps) => {
   const theme = useAppTheme();
+  const { colorScheme } = useAppThemeSettings();
   const fieldStyles = useFormFieldStyles();
   const carriersQuery = useShippingCarriersQuery(!disabled);
   const addressInputRef = useRef<AddressSuggestInputHandle>(null);
+  const isDark = colorScheme === "dark";
+  const addPointBg = isDark ? DARK_ADD_POINT_BG : theme.colors.action;
+  const addPointText = isDark ? DARK_ADD_POINT_TEXT : theme.colors.onContrast;
 
   /** Координаты, догеокодированные по строке адреса, — книгу они не меняют. */
   const [resolvedGeo, setResolvedGeo] = useState<
@@ -411,12 +419,12 @@ export const ProductPickupLocationFields = ({
             style={[
               styles.addPointButton,
               {
-                backgroundColor: theme.colors.action,
+                backgroundColor: addPointBg,
                 opacity: disabled ? 0.5 : 1,
               },
             ]}
           >
-            <Text style={[styles.addPointText, { color: "#ffffff" }]}>
+            <Text style={[styles.addPointText, { color: addPointText }]}>
               {PRODUCT_PICKUP_UI.ADD_LOCATION}
             </Text>
           </Pressable>

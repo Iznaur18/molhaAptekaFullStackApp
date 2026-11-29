@@ -157,7 +157,7 @@ export const useAdvertisingCardStyles = createThemedStyles((theme, layout) => ({
     flex: 1,
     fontSize: 16.8,
     fontWeight: theme.typography.fontWeightBold,
-    color: theme.colors.ink,
+    color: layout.isDim ? theme.colors.text : theme.colors.ink,
   },
   cardBadge: {
     paddingVertical: 3.2,
@@ -221,7 +221,7 @@ export const useAdvertisingCardStyles = createThemedStyles((theme, layout) => ({
   metaValue: {
     fontSize: 13.12,
     fontWeight: theme.typography.fontWeightBold,
-    color: theme.colors.ink,
+    color: layout.isDim ? theme.colors.text : theme.colors.ink,
     fontVariant: ["tabular-nums"],
     lineHeight: 16.4,
   },
@@ -341,7 +341,7 @@ export const useAdvertisingCardStyles = createThemedStyles((theme, layout) => ({
   tariffTitle: {
     fontSize: 13.12,
     fontWeight: theme.typography.fontWeightBold,
-    color: theme.colors.ink,
+    color: layout.isDim ? theme.colors.text : theme.colors.ink,
   },
   tariffPrice: {
     fontSize: 12.48,

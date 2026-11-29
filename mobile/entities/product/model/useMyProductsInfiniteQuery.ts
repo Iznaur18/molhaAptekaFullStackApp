@@ -37,7 +37,7 @@ export const useMyProductsInfiniteQuery = ({
         moderationStatus:
           queryKeyParams.moderationStatus === ""
             ? undefined
-            : (queryKeyParams.moderationStatus as "pending" | "rejected"),
+            : (queryKeyParams.moderationStatus as MyProductsModerationFilter),
       }),
     initialPageParam: 1,
     enabled,

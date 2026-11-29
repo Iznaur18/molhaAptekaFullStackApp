@@ -119,7 +119,6 @@ export const DealRequestsPage = () => {
             activeLabel={MY_PROFILE_PAGE_UI.TAB_DEAL_REQUESTS}
             onPress={() => setNavSheetVisible(true)}
           />
-          <Text style={styles.lead}>{DEAL_REQUESTS_PAGE_UI.LEAD}</Text>
           <ModalSectionTabs
             tabs={TABS}
             activeTabId={role}

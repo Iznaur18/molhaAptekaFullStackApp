@@ -1,4 +1,3 @@
-import { semanticColors } from "@/shared/theme/semanticColors";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -45,6 +44,7 @@ import {
   isProductPointsSaleActive,
 } from "@molha/api-contract";
 import { ProductOutOfStockLabelModal } from "@/entities/product/ui/ProductOutOfStockLabelModal";
+import { ProductManageToggleRow } from "@/entities/product/ui/ProductManageToggleRow";
 import { ProductPromotionModalTabs } from "@/features/product-promotion/ui/ProductPromotionModalTabs";
 import { PRODUCT_CARD_UI, PRODUCT_PROMOTION_UI } from "@/shared/config";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
@@ -71,9 +71,15 @@ type ProductPromotionModalProps = {
   tariffsError?: Error | null;
   isSubmitting?: boolean;
   errorMessage?: string;
+  loyaltyPointsAvailable?: number;
   onRetryTariffs?: () => void;
   onClose: () => void;
-  onSubmit: (tier: number, tariffCode: string) => void | Promise<void>;
+  onSubmit: (
+    tier: number,
+    tariffCode: string,
+    options?: { payWithPoints?: boolean },
+  ) => void | Promise<void>;
+  onTopUpPoints?: () => void;
   onSetProductAvailability?: (
     productId: string,
     productIsAvailable: boolean,
@@ -158,9 +164,11 @@ export const ProductPromotionModal = ({
   tariffsError = null,
   isSubmitting = false,
   errorMessage = "",
+  loyaltyPointsAvailable = 0,
   onRetryTariffs,
   onClose,
   onSubmit,
+  onTopUpPoints,
   onSetProductAvailability,
   onSetProductAuction,
   onSetProductOriginality,
@@ -219,6 +227,7 @@ export const ProductPromotionModal = ({
   const defaultDuration = durations[0]?.code ?? "";
   const [selectedTier, setSelectedTier] = useState(defaultTier);
   const [selectedDurationCode, setSelectedDurationCode] = useState(defaultDuration);
+  const [payWithPoints, setPayWithPoints] = useState(false);
   const [isInstallmentProgramOpen, setIsInstallmentProgramOpen] = useState(false);
   const [isWholesaleOpen, setIsWholesaleOpen] = useState(false);
   const [isBuyNFreeOpen, setIsBuyNFreeOpen] = useState(false);
@@ -250,6 +259,7 @@ export const ProductPromotionModal = ({
     }
     setSelectedTier(defaultTier);
     setSelectedDurationCode(defaultDuration);
+    setPayWithPoints(false);
   }, [defaultDuration, defaultTier, visible]);
 
   useEffect(() => {
@@ -289,15 +299,24 @@ export const ProductPromotionModal = ({
   );
   const showStreakDiscount =
     streakDiscountPercent > 0 && chargeAmountRub < selectedAmountRub;
+  const selectedAmountPoints = chargeAmountRub;
+  const hasEnoughPoints = loyaltyPointsAvailable >= selectedAmountPoints;
+  const showInsufficientHint =
+    payWithPoints && selectedDuration != null && !hasEnoughPoints;
+  const canSubmit =
+    Boolean(selectedDuration) &&
+    !isSubmitting &&
+    tiers.length > 0 &&
+    !(payWithPoints && !hasEnoughPoints);
 
-  // Баланс баллов продвижение не оплачивает с перехода на СБП: счёт приходит
-  // после заявки. С прежней проверкой продавец без баллов не мог даже её
-  // отправить.
   const handleSubmit = () => {
     if (!selectedDuration || isSubmitting || tiers.length === 0) {
       return;
     }
-    void onSubmit(selectedTier, selectedDuration.code);
+    if (payWithPoints && !hasEnoughPoints) {
+      return;
+    }
+    void onSubmit(selectedTier, selectedDuration.code, { payWithPoints });
   };
 
   const renderPromotionBody = () => {
@@ -333,8 +352,9 @@ export const ProductPromotionModal = ({
               const tierStyle = resolveProductPromotionTierCardStyle(
                 tier.tier,
                 isSelected,
+                theme.colors,
               );
-              const chrome = getProductPromotionTierChrome(tier.tier);
+              const chrome = getProductPromotionTierChrome(tier.tier, theme.colors);
               return (
                 <Pressable
                   key={tier.tier}
@@ -391,6 +411,7 @@ export const ProductPromotionModal = ({
               const durationStyle = resolveProductPromotionDurationChipStyle(
                 isSelected,
                 selectedTier,
+                theme.colors,
               );
               return (
                 <Pressable
@@ -433,11 +454,13 @@ export const ProductPromotionModal = ({
                   style={[
                     styles.summaryTotalValue,
                     selectedTier === PRODUCT_PROMOTION_TIER_BANNER && {
-                      color: semanticColors.danger,
+                      color: theme.colors.danger,
                     },
                   ]}
                 >
-                  {PRODUCT_PROMOTION_UI.TOTAL_RUB(chargeAmountRub)}
+                  {payWithPoints
+                    ? PRODUCT_PROMOTION_UI.TOTAL_POINTS(selectedAmountPoints)
+                    : PRODUCT_PROMOTION_UI.TOTAL_RUB(chargeAmountRub)}
                 </Text>
               </View>
               {showStreakDiscount ? (
@@ -446,11 +469,44 @@ export const ProductPromotionModal = ({
                     {PRODUCT_PROMOTION_UI.STREAK_DISCOUNT_BADGE(streakDiscountPercent)}
                   </Text>
                   <Text style={styles.summaryValueStrong}>
-                    {PRODUCT_PROMOTION_UI.STREAK_LIST_PRICE(selectedAmountRub, "руб.")}
+                    {PRODUCT_PROMOTION_UI.STREAK_LIST_PRICE(
+                      selectedAmountRub,
+                      payWithPoints ? "баллов" : "руб.",
+                    )}
                   </Text>
                 </View>
               ) : null}
             </>
+          ) : null}
+
+          <View style={styles.payToggle}>
+            <ProductManageToggleRow
+              title={PRODUCT_PROMOTION_UI.PAY_WITH_POINTS_LABEL}
+              description={`${PRODUCT_PROMOTION_UI.PAY_WITH_POINTS_HINT}. ${PRODUCT_PROMOTION_UI.POINTS_BALANCE(loyaltyPointsAvailable)}`}
+              checked={payWithPoints}
+              disabled={isSubmitting}
+              onCheckedChange={(next) => {
+                setPayWithPoints(next);
+              }}
+            />
+          </View>
+
+          {showInsufficientHint ? (
+            <Text style={styles.pointsHint} accessibilityRole="text">
+              {PRODUCT_PROMOTION_UI.INSUFFICIENT_POINTS(
+                selectedAmountPoints,
+                loyaltyPointsAvailable,
+              )}{" "}
+              {typeof onTopUpPoints === "function" ? (
+                <Text
+                  style={styles.topUpLink}
+                  onPress={isSubmitting ? undefined : onTopUpPoints}
+                  accessibilityRole="link"
+                >
+                  {PRODUCT_PROMOTION_UI.TOP_UP_POINTS}
+                </Text>
+              ) : null}
+            </Text>
           ) : null}
         </View>
 
@@ -596,27 +652,19 @@ export const ProductPromotionModal = ({
                     styles.primaryButton,
                     styles.primaryButtonFull,
                     pressed && styles.buttonPressed,
-                    (isTariffsLoading ||
-                      Boolean(tariffsError) ||
-                      !selectedDuration ||
-                      isSubmitting ||
-                      tiers.length === 0) &&
+                    (isTariffsLoading || Boolean(tariffsError) || !canSubmit) &&
                       styles.buttonDisabled,
                   ]}
                   onPress={handleSubmit}
-                  disabled={
-                    isTariffsLoading ||
-                    Boolean(tariffsError) ||
-                    !selectedDuration ||
-                    isSubmitting ||
-                    tiers.length === 0
-                  }
+                  disabled={isTariffsLoading || Boolean(tariffsError) || !canSubmit}
                 >
                   {isSubmitting ? (
                     <ActivityIndicator color={theme.colors.onContrast} />
                   ) : (
                     <Text style={styles.primaryButtonText}>
-                      {PRODUCT_PROMOTION_UI.SUBMIT_POINTS}
+                      {payWithPoints
+                        ? PRODUCT_PROMOTION_UI.SUBMIT_POINTS
+                        : PRODUCT_PROMOTION_UI.SUBMIT_RUB}
                     </Text>
                   )}
                 </Pressable>

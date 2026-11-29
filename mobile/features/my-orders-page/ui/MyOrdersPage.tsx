@@ -10,13 +10,10 @@ import { ThemedRefreshControl } from "@/shared/ui/ThemedRefreshControl";
 import { orderMatchesMyOrdersFilters } from "@/entities/order/lib/filterMyOrders";
 import { projectMyOrdersSellerBlocks } from "@/entities/order/lib/projectMyOrdersSellerBlocks";
 import { resolveOrderLineProductId } from "@/entities/order/lib/resolveOrderLineProductId";
-import { summarizeMyOrders } from "@/entities/order/lib/summarizeMyOrders";
-import { MY_ORDERS_LIST_FILTER_IN_PROGRESS } from "@/entities/order/model/myOrdersListFilters";
 import { useMyOrdersQuery } from "@/entities/order/model/useMyOrdersQuery";
 import { OrderCard } from "@/entities/order/ui/OrderCard";
 import { useIsAuthorized } from "@/entities/session/model/useIsAuthorized";
 import { useBuyerOrderCardActions } from "@/features/my-orders-page/model/useBuyerOrderCardActions";
-import { MyOrdersPageOverview } from "@/features/my-orders-page/ui/MyOrdersPageOverview";
 import { MyOrdersPageToolbar } from "@/features/my-orders-page/ui/MyOrdersPageToolbar";
 import { useProfileAccountNestedListScroll } from "@/features/profile-tab/model/ProfileAccountScrollContext";
 import { ProfileAccountList } from "@/features/profile-tab/ui/ProfileAccountList";
@@ -68,10 +65,6 @@ export const MyOrdersPage = () => {
     () => projectMyOrdersSellerBlocks(allOrders),
     [allOrders],
   );
-  const summary = useMemo(
-    () => summarizeMyOrders(sellerBlocks.map((block) => block.order)),
-    [sellerBlocks],
-  );
   const filteredBlocks = useMemo(
     () =>
       sellerBlocks.filter((block) =>
@@ -109,15 +102,6 @@ export const MyOrdersPage = () => {
     });
     return () => subscription.remove();
   }, [isAuthorized, ordersQuery.refetch]);
-
-  const handleInProgressFilterClick = useCallback(() => {
-    setStatusFilter((current) =>
-      current === MY_ORDERS_LIST_FILTER_IN_PROGRESS
-        ? ""
-        : MY_ORDERS_LIST_FILTER_IN_PROGRESS,
-    );
-    setAttentionOnly(false);
-  }, []);
 
   const handleAttentionOnlyChange = useCallback((value: boolean) => {
     setAttentionOnly(value);
@@ -173,14 +157,6 @@ export const MyOrdersPage = () => {
           setAttentionOnly(false);
         }}
         onAttentionOnlyChange={handleAttentionOnlyChange}
-      />
-      <MyOrdersPageOverview
-        inProgressCount={summary.inProgressCount}
-        attentionCount={summary.attentionCount}
-        totalAmountRub={summary.totalAmountRub}
-        attentionOnly={attentionOnly}
-        onInProgressFilterClick={handleInProgressFilterClick}
-        onAttentionFilterChange={handleAttentionOnlyChange}
       />
       {totalVisible > 0 && attentionOnly ? (
         <Text style={styles.filterHint}>{MY_ORDERS_PAGE_UI.ATTENTION_FILTER_HINT}</Text>

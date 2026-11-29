@@ -461,13 +461,19 @@ export default function ProductDetailScreen() {
     setPromotionModalVisible(true);
   };
 
-  const handleSubmitPromotion = async (tier: number, tariffCode: string) => {
+  const handleSubmitPromotion = async (
+    tier: number,
+    tariffCode: string,
+    options?: { payWithPoints?: boolean },
+  ) => {
+    const payWithPoints = options?.payWithPoints === true;
     setPromotionErrorMessage("");
     try {
       const result = await requestPromotionMutation.mutateAsync({
         productId,
         tier,
         tariffCode,
+        paymentMethod: payWithPoints ? "points" : "sbp",
       });
       await Promise.all([
         productQuery.refetch(),
@@ -476,7 +482,10 @@ export default function ProductDetailScreen() {
         invalidatePromoReturnStreak(queryClient),
       ]);
       handleClosePromotionModal();
-      Alert.alert(result.message ?? PRODUCT_PROMOTION_UI.SUCCESS_DEFAULT);
+      const fallbackMessage = payWithPoints
+        ? PRODUCT_PROMOTION_UI.SUCCESS_POINTS
+        : PRODUCT_PROMOTION_UI.SUCCESS_DEFAULT;
+      Alert.alert(result.message ?? fallbackMessage);
     } catch (error) {
       setPromotionErrorMessage(
         error instanceof Error
@@ -484,6 +493,11 @@ export default function ProductDetailScreen() {
           : API_CLIENT_UI.REQUEST_PRODUCT_PROMOTION_FALLBACK,
       );
     }
+  };
+
+  const handleTopUpPromotionPoints = () => {
+    handleClosePromotionModal();
+    router.push("/hub/loyalty-points" as never);
   };
 
   const handleSetMyProductAvailability = async (
@@ -1089,9 +1103,15 @@ export default function ProductDetailScreen() {
           }
           isSubmitting={requestPromotionMutation.isPending}
           errorMessage={promotionErrorMessage}
+          loyaltyPointsAvailable={Math.max(
+            0,
+            loyaltyPointsBalance -
+              (loyaltyPointsQuery.data?.loyaltyPointsReserved ?? 0),
+          )}
           onRetryTariffs={() => void promotionTariffsQuery.refetch()}
           onClose={handleClosePromotionModal}
           onSubmit={handleSubmitPromotion}
+          onTopUpPoints={handleTopUpPromotionPoints}
           onSetProductAvailability={
             isOwnProduct ? handleSetMyProductAvailability : undefined
           }

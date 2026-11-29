@@ -24,7 +24,7 @@ import { resolveMapGeolocatePick } from "@/entities/address/lib/resolveMapGeoloc
 import { MapPointPicker } from "@/entities/maps/ui/MapPointPicker";
 import { ADDRESS_DELIVERY_UI } from "@/shared/config";
 import { textInputFocusScrollProps } from "@/shared/lib/scrollTextInputIntoViewOnFocus";
-import { useAppTheme } from "@/shared/theme/AppThemeProvider";
+import { useAppTheme, useAppThemeSettings } from "@/shared/theme/AppThemeProvider";
 import {
   useAddressSuggestStyles,
   useFormFieldStyles,
@@ -40,6 +40,9 @@ import { useAddressSuggestionsQuery } from "../model/useAddressSuggestionsQuery"
 import type { AddressSuggestionDto, RuDeliveryAddressValue } from "../model/types";
 
 const MAP_GEOLOCATE_DEBOUNCE_MS = 350;
+/** Тёмная тема: action = серебро → фиолет на CTA карты (как «Добавить точку»). */
+const DARK_MAP_DONE_BG = "#7c3aed";
+const DARK_MAP_DONE_TEXT = "#ffffff";
 
 type AddressSuggestInputProps = {
   value: RuDeliveryAddressValue;
@@ -87,11 +90,15 @@ export const AddressSuggestInput = forwardRef<
   ref,
 ) {
   const theme = useAppTheme();
+  const { colorScheme } = useAppThemeSettings();
   const insets = useSafeAreaInsets();
   const fieldStyles = useFormFieldStyles();
   const suggestStyles = useAddressSuggestStyles();
   const valueRef = useRef(value);
   valueRef.current = value;
+  const isDark = colorScheme === "dark";
+  const mapDoneBg = isDark ? DARK_MAP_DONE_BG : theme.colors.action;
+  const mapDoneText = isDark ? DARK_MAP_DONE_TEXT : theme.colors.onContrast;
   const geolocateSeqRef = useRef(0);
   const mapInputRef = useRef<TextInput>(null);
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -540,7 +547,13 @@ export const AddressSuggestInput = forwardRef<
         presentationStyle="fullScreen"
         onRequestClose={() => setMapOpen(false)}
       >
-        <View style={{ flex: 1, backgroundColor: "#e8f0ea" }}>
+        <View
+          style={{
+            flex: 1,
+            minHeight: Math.max(360, Math.floor((insets.top + 600) * 0.7)),
+            backgroundColor: "#e8f0ea",
+          }}
+        >
           <MapPointPicker
             lat={value.geo?.lat ?? null}
             lon={value.geo?.lon ?? null}
@@ -701,9 +714,9 @@ export const AddressSuggestInput = forwardRef<
               style={{
                 paddingVertical: 14,
                 borderRadius: 12,
-                backgroundColor: theme.colors.action,
+                backgroundColor: mapDoneBg,
                 alignItems: "center",
-                shadowColor: theme.colors.action,
+                shadowColor: mapDoneBg,
                 shadowOpacity: 0.35,
                 shadowRadius: 12,
                 shadowOffset: { width: 0, height: 4 },
@@ -712,7 +725,7 @@ export const AddressSuggestInput = forwardRef<
             >
               <Text
                 style={{
-                  color: theme.colors.onContrast,
+                  color: mapDoneText,
                   fontWeight: "700",
                   fontSize: 16,
                 }}

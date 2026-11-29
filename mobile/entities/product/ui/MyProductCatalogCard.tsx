@@ -42,6 +42,8 @@ type MyProductCatalogCardProps = {
   onEditProduct?: () => void;
   onCopyProduct?: () => void;
   onPromoteProduct?: () => void;
+  onAssignToShelf?: () => void;
+  onDeleteProduct?: () => void;
 };
 
 export const MyProductCatalogCard = ({
@@ -50,6 +52,8 @@ export const MyProductCatalogCard = ({
   onEditProduct,
   onCopyProduct,
   onPromoteProduct,
+  onAssignToShelf,
+  onDeleteProduct,
 }: MyProductCatalogCardProps) => {
   const router = useRouter();
   const styles = useProductCompactCardStyles();
@@ -202,7 +206,10 @@ export const MyProductCatalogCard = ({
         onPromote={onPromoteProduct}
         onEdit={onEditProduct}
         onCopy={onCopyProduct}
+        onAssignToShelf={onAssignToShelf}
+        onDeleteProduct={onDeleteProduct}
         canEdit={canSellerEditProduct(product)}
+        hasOpenSales={product["hasOpenSales"] === true}
         variant="compact"
       />
     </View>

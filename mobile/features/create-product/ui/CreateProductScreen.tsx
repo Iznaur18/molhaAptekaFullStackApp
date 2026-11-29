@@ -43,6 +43,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { useCreateProductMutation } from "@/entities/product/model/useCreateProductMutation";
 import { buildProductDealTermsFields } from "@/entities/product/lib/buildProductDealTermsFields";
+import { buildProductShippingFieldsFromForm } from "@/entities/product/lib/buildProductShippingFieldsFromForm";
 import { createProductPickupFieldsFromUser } from "@/entities/product/lib/createProductPickupFieldsFromUser";
 import { createProductWizardFormFromCopiedProduct } from "@/entities/product/lib/createProductWizardFormFromCopiedProduct";
 import { createProductWizardFormFromProduct } from "@/entities/product/lib/createProductWizardFormFromProduct";
@@ -212,6 +213,12 @@ type WizardForm = {
   productOldPrice: string;
   productIsAvailable: boolean;
   productStockQuantity: string;
+  /** Тумблер «Указать габариты для СДЭК» — только cart-deal. */
+  productShippingDimensionsEnabled: boolean;
+  productWeightG: string;
+  productLengthCm: string;
+  productWidthCm: string;
+  productHeightCm: string;
   loyaltyPointsPerUnit: string;
   productReturnEnabled: boolean | null;
   returnTermRows: ProductReturnTermRow[];
@@ -254,6 +261,11 @@ const INITIAL_FORM: WizardForm = {
   productOldPrice: "",
   productIsAvailable: true,
   productStockQuantity: "1",
+  productShippingDimensionsEnabled: false,
+  productWeightG: "",
+  productLengthCm: "",
+  productWidthCm: "",
+  productHeightCm: "",
   loyaltyPointsPerUnit: "0",
   productReturnEnabled: null,
   returnTermRows: [],
@@ -485,7 +497,8 @@ export const ProductWizardScreen = ({
       return createProductWizardFormFromCopiedProduct(initialLaunch.product);
     }
     if (initialDraft) {
-      return initialDraft.form;
+      // Старые черновики без веса/габаритов — добираем дефолты INITIAL_FORM.
+      return { ...INITIAL_FORM, ...initialDraft.form };
     }
     return { ...INITIAL_FORM, ...createProductPickupFieldsFromUser(user) };
   });
@@ -519,7 +532,7 @@ export const ProductWizardScreen = ({
         CREATE_PRODUCT_WIZARD_STEP_IDS.length,
       );
       if (draft) {
-        setForm(draft.form);
+        setForm({ ...INITIAL_FORM, ...draft.form });
         profilePickupSeededRef.current = true;
         setDraftRestored(true);
         setStepIndex(draft.stepIndex);
@@ -677,6 +690,11 @@ export const ProductWizardScreen = ({
       const dealTermsFields = buildProductDealTermsFields(
         form as unknown as Record<string, unknown>,
       );
+      const productShippingFields = buildProductShippingFieldsFromForm({
+        isCartDeal,
+        dimensionsEnabled: form.productShippingDimensionsEnabled,
+        form,
+      });
 
       const followsSellerProfile =
         form.productFulfillmentSource === PRODUCT_FULFILLMENT_SOURCE_PROFILE;
@@ -738,6 +756,7 @@ export const ProductWizardScreen = ({
                 ? serializeProductReturnTermRows(form.returnTermRows)
                 : [],
             ...dealTermsFields,
+            ...productShippingFields,
           },
         });
         handleCancel();
@@ -772,6 +791,7 @@ export const ProductWizardScreen = ({
             ? serializeProductReturnTermRows(form.returnTermRows)
             : [],
         ...dealTermsFields,
+        ...productShippingFields,
       });
 
       // Товар создан — черновику больше незачем жить, иначе следующий вход
@@ -1530,6 +1550,7 @@ function CategoryStep({ form, setForm, disabled, theme, styles }: StepProps) {
       <CreateProductCategoryPicker
         selectedCategoryId={form.productCategoryId}
         selectedCategoryLabel={form.productCategoryLabel}
+        disabled={disabled}
         onSelect={(id, label, defaultCharacteristicKeys, dealType) =>
           setForm((prev) => {
             const next = {
@@ -1565,13 +1586,6 @@ function CategoryStep({ form, setForm, disabled, theme, styles }: StepProps) {
           })
         }
       />
-
-      <Text style={[styles.hint, { color: theme.colors.textSecondary }]}>
-        {CREATE_PRODUCT_UI.LABEL_SALE_REGION}
-        {": "}
-        {getRuRegionByCode(form.productRegionCode)?.name ||
-          CREATE_PRODUCT_UI.HINT_SALE_REGION_FROM_ADDRESS}
-      </Text>
     </View>
   );
 }
@@ -1815,6 +1829,66 @@ function CommerceStep({
             maxLength={String(PRODUCT_STOCK_QUANTITY_MAX).length}
           />
         </View>
+      ) : null}
+
+      {/* Габариты СДЭК — после количества; сетка как web shipping-grid. */}
+      {isCartDealType(dealType) ? (
+        <>
+          <View style={styles.checkRow}>
+            <Switch
+              value={form.productShippingDimensionsEnabled}
+              onValueChange={(checked) =>
+                setForm((prev) => ({
+                  ...prev,
+                  productShippingDimensionsEnabled: checked,
+                }))
+              }
+              disabled={disabled}
+              trackColor={{ true: theme.colors.action, false: theme.colors.border }}
+              thumbColor={theme.colors.onContrast}
+            />
+            <Text style={[styles.checkLabel, { color: theme.colors.text }]}>
+              {CREATE_PRODUCT_UI.LABEL_SHIPPING_DIMENSIONS_TOGGLE}
+            </Text>
+          </View>
+          {form.productShippingDimensionsEnabled ? (
+            <View style={styles.shippingGrid}>
+              {(
+                [
+                  ["productWeightG", CREATE_PRODUCT_UI.SHIPPING_FIELD_WEIGHT],
+                  ["productLengthCm", CREATE_PRODUCT_UI.SHIPPING_FIELD_LENGTH],
+                  ["productWidthCm", CREATE_PRODUCT_UI.SHIPPING_FIELD_WIDTH],
+                  ["productHeightCm", CREATE_PRODUCT_UI.SHIPPING_FIELD_HEIGHT],
+                ] as const
+              ).map(([key, label]) => (
+                <View key={key} style={[styles.fieldLabel, styles.shippingCol]}>
+                  <Text style={[styles.label, { color: theme.colors.text }]}>
+                    {label}
+                  </Text>
+                  <TextInput
+                    {...textInputFocusScrollProps}
+                    style={[
+                      styles.input,
+                      styles.priceInput,
+                      {
+                        color: theme.colors.text,
+                        backgroundColor: theme.colors.surface,
+                        borderColor: theme.colors.border,
+                      },
+                    ]}
+                    value={form[key]}
+                    onChangeText={(text) =>
+                      setForm((prev) => ({ ...prev, [key]: keepDigits(text) }))
+                    }
+                    editable={!disabled}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                  />
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </>
       ) : null}
     </View>
   );
@@ -2323,6 +2397,18 @@ const useStyles = createThemedStyles((theme) => ({
   },
   priceInput: {
     fontVariant: ["tabular-nums"],
+  },
+
+  // ── Shipping dims — mirrors .create-product-section__shipping-grid ──
+  shippingGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+  },
+  shippingCol: {
+    flexGrow: 1,
+    flexBasis: "42%",
+    minWidth: "42%",
   },
 
   // Discount preview — mirrors .create-product-section__discount-preview

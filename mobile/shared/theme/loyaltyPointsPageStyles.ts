@@ -34,7 +34,7 @@ export const useLoyaltyPointsPageStyles = createThemedStyles((theme, layout) => 
     gap: HERO.gap,
     padding: HERO.padding,
     borderRadius: HERO.radiusDefault,
-    backgroundColor: theme.colors.primary,
+    backgroundColor: layout.isDim ? theme.colors.nearBlack : theme.colors.primary,
     ...PROFILE_LIST_HERO_NO_SHADOW,
   },
   balanceTextBlock: {
@@ -47,7 +47,7 @@ export const useLoyaltyPointsPageStyles = createThemedStyles((theme, layout) => 
     fontWeight: theme.typography.fontWeightBold,
     textTransform: "uppercase",
     letterSpacing: HERO.captionLetterSpacing,
-    color: theme.colors.onContrast,
+    color: layout.isDim ? theme.colors.text : theme.colors.onContrast,
     opacity: 0.72,
   },
   balanceRow: {
@@ -59,20 +59,20 @@ export const useLoyaltyPointsPageStyles = createThemedStyles((theme, layout) => 
     fontSize: HERO.valueFontSize,
     fontWeight: HERO.valueFontWeight,
     letterSpacing: HERO.valueLetterSpacing,
-    color: theme.colors.onContrast,
+    color: layout.isDim ? theme.colors.text : theme.colors.onContrast,
     fontVariant: ["tabular-nums"],
   },
   balanceUnit: {
     fontSize: theme.typography.fontLg,
     fontWeight: theme.typography.fontWeightSemibold,
-    color: theme.colors.onContrast,
+    color: layout.isDim ? theme.colors.text : theme.colors.onContrast,
     opacity: 0.85,
   },
   balanceInfo: {
     marginTop: 8,
     fontSize: theme.typography.fontSm,
     lineHeight: 19,
-    color: theme.colors.onContrast,
+    color: layout.isDim ? theme.colors.text : theme.colors.onContrast,
     opacity: 0.8,
   },
   balanceIconWrap: {

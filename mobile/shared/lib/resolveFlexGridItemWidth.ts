@@ -24,8 +24,16 @@ export const resolveFlexGridItemWidthStyle = ({
   if (Platform.OS === "web") {
     const totalGap = gap * Math.max(0, columns - 1);
     // Web-only calc(): react-native-web поддерживает, но RN-типы его не знают.
+    // Safari/RN-web округляют ширину вверх (185.67→186): 3×186+2×gap > 100%
+    // и третья плитка уезжает на следующую строку — визуально «2 в ряд».
+    // −0.5px держит ряд в пределах родителя (web CSS grid minmax(0,1fr) так не страдает).
+    const cell = `calc((100% - ${totalGap}px) / ${columns} - 0.5px)`;
     return {
-      width: `calc((100% - ${totalGap}px) / ${columns})` as unknown as DimensionValue,
+      flexGrow: 0,
+      flexShrink: 0,
+      width: cell as unknown as DimensionValue,
+      maxWidth: cell as unknown as DimensionValue,
+      boxSizing: "border-box",
     };
   }
 

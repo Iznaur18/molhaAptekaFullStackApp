@@ -17,8 +17,10 @@ type CommerceCardFoldPanelProps = {
 };
 
 /**
- * Height fold как web `grid-template-rows: 0fr → 1fr` (InstallmentContractCard /
- * payments-fold). Контент остаётся в дереве для замера высоты.
+ * Height fold как web `grid-template-rows: 0fr → 1fr`.
+ *
+ * Контент меряем через `position: absolute`: на RN Web при `height: 0` у
+ * родителя обычный onLayout даёт 0, и панель «открывается» в никуда.
  */
 export const CommerceCardFoldPanel = ({
   open,
@@ -61,8 +63,14 @@ export const CommerceCardFoldPanel = ({
   return (
     <Animated.View style={[panelStyle, style]} pointerEvents={open ? "auto" : "none"}>
       <View
+        collapsable={false}
+        // Absolute: натуральная высота даже когда animated height = 0.
+        style={{ position: "absolute", left: 0, right: 0 }}
         onLayout={(event) => {
-          contentHeight.value = event.nativeEvent.layout.height;
+          const next = event.nativeEvent.layout.height;
+          if (next > 0) {
+            contentHeight.value = next;
+          }
         }}
       >
         <View style={innerStyle}>{children}</View>

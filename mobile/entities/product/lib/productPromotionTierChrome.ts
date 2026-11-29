@@ -1,4 +1,3 @@
-import { semanticColors } from "@/shared/theme/semanticColors";
 import type { TextStyle, ViewStyle } from "react-native";
 
 import {
@@ -7,44 +6,73 @@ import {
   PRODUCT_PROMOTION_TIER_TOP,
 } from "@/entities/product/lib/calculateProductPromotionPointsCost";
 
+type PromotionChromeColors = {
+  accent: string;
+  accentSoft: string;
+  action: string;
+  actionSoft: string;
+  border: string;
+  danger: string;
+  dangerSurface: string;
+  dangerText: string;
+  link: string;
+  onContrast: string;
+  surface: string;
+  surfaceElevated: string;
+  success: string;
+  successSurface: string;
+  text: string;
+  warning: string;
+  warningSurface: string;
+  warningText: string;
+};
+
 type TierChrome = {
   accent: string;
   soft: string;
   badgeText: string;
 };
 
-const TIER_CHROME: Record<number, TierChrome> = {
+const resolveTierChromeMap = (
+  colors: PromotionChromeColors,
+): Record<number, TierChrome> => ({
   [PRODUCT_PROMOTION_TIER_GOLD]: {
-    accent: semanticColors.warning,
-    soft: semanticColors.warningSurface,
-    badgeText: semanticColors.warningText,
+    accent: colors.warning,
+    soft: colors.warningSurface,
+    badgeText: colors.warningText,
   },
   [PRODUCT_PROMOTION_TIER_TOP]: {
-    accent: semanticColors.accent,
-    soft: semanticColors.accentSoft,
-    badgeText: semanticColors.accent,
+    accent: colors.accent,
+    soft: colors.accentSoft,
+    badgeText: colors.accent,
   },
   [PRODUCT_PROMOTION_TIER_BANNER]: {
-    accent: semanticColors.danger,
-    soft: semanticColors.dangerSurface,
-    badgeText: semanticColors.dangerText,
+    accent: colors.danger,
+    soft: colors.dangerSurface,
+    badgeText: colors.dangerText,
   },
-};
+});
 
-export const getProductPromotionTierChrome = (tier: number): TierChrome =>
-  TIER_CHROME[tier] ?? TIER_CHROME[PRODUCT_PROMOTION_TIER_GOLD];
+export const getProductPromotionTierChrome = (
+  tier: number,
+  colors: PromotionChromeColors,
+): TierChrome => {
+  const map = resolveTierChromeMap(colors);
+  return map[tier] ?? map[PRODUCT_PROMOTION_TIER_GOLD];
+};
 
 export const resolveProductPromotionTierCardStyle = (
   tier: number,
   isSelected: boolean,
+  colors: PromotionChromeColors,
 ): { card: ViewStyle; badge: ViewStyle; badgeText: TextStyle; title: TextStyle } => {
-  const chrome = getProductPromotionTierChrome(tier);
+  const chrome = getProductPromotionTierChrome(tier, colors);
 
   if (!isSelected) {
     return {
       card: {
-        borderColor: semanticColors.border,
-        backgroundColor: semanticColors.surface,
+        borderColor: colors.border,
+        backgroundColor: colors.surface,
       },
       badge: {
         backgroundColor: chrome.soft,
@@ -53,7 +81,7 @@ export const resolveProductPromotionTierCardStyle = (
         color: chrome.badgeText,
       },
       title: {
-        color: semanticColors.text,
+        color: colors.text,
       },
     };
   }
@@ -68,7 +96,7 @@ export const resolveProductPromotionTierCardStyle = (
       backgroundColor: chrome.accent,
     },
     badgeText: {
-      color: semanticColors.onContrast,
+      color: colors.onContrast,
     },
     title: {
       color: chrome.accent,
@@ -79,15 +107,16 @@ export const resolveProductPromotionTierCardStyle = (
 export const resolveProductPromotionDurationChipStyle = (
   isSelected: boolean,
   selectedTier: number,
+  colors: PromotionChromeColors,
 ): { chip: ViewStyle; price: TextStyle } => {
   if (!isSelected) {
     return {
       chip: {
-        borderColor: semanticColors.border,
-        backgroundColor: semanticColors.surface,
+        borderColor: colors.border,
+        backgroundColor: colors.surface,
       },
       price: {
-        color: semanticColors.link,
+        color: colors.link,
       },
     };
   }
@@ -95,39 +124,40 @@ export const resolveProductPromotionDurationChipStyle = (
   if (selectedTier === PRODUCT_PROMOTION_TIER_BANNER) {
     return {
       chip: {
-        borderColor: semanticColors.danger,
-        backgroundColor: semanticColors.dangerSurface,
+        borderColor: colors.danger,
+        backgroundColor: colors.dangerSurface,
         borderWidth: 2,
       },
       price: {
-        color: semanticColors.danger,
+        color: colors.danger,
       },
     };
   }
 
   return {
     chip: {
-      borderColor: semanticColors.action,
-      backgroundColor: semanticColors.actionSoft,
+      borderColor: colors.action,
+      backgroundColor: colors.actionSoft,
       borderWidth: 2,
     },
     price: {
-      color: semanticColors.link,
+      color: colors.link,
     },
   };
 };
 
-export const productPromotionModalPalette = {
-  productBoxBg: semanticColors.surfaceElevated,
-  productBoxBorder: semanticColors.border,
-  balanceOkBg: semanticColors.successSurface,
-  balanceOkBorder: `${semanticColors.success}47`,
-  balanceLowBg: semanticColors.dangerSurface,
-  balanceLowBorder: `${semanticColors.danger}47`,
-  summaryBg: semanticColors.surfaceElevated,
-  summaryBorder: semanticColors.border,
-  summaryTotal: semanticColors.actionHover,
-  errorBg: semanticColors.dangerSurface,
-  errorBorder: `${semanticColors.danger}40`,
-  errorText: semanticColors.danger,
-} as const;
+export const resolveProductPromotionModalPalette = (colors: PromotionChromeColors) =>
+  ({
+    productBoxBg: colors.surfaceElevated,
+    productBoxBorder: colors.border,
+    balanceOkBg: colors.successSurface,
+    balanceOkBorder: `${colors.success}47`,
+    balanceLowBg: colors.dangerSurface,
+    balanceLowBorder: `${colors.danger}47`,
+    summaryBg: colors.surfaceElevated,
+    summaryBorder: colors.border,
+    summaryTotal: colors.action,
+    errorBg: colors.dangerSurface,
+    errorBorder: `${colors.danger}40`,
+    errorText: colors.danger,
+  }) as const;

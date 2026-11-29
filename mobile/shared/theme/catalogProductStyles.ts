@@ -758,9 +758,9 @@ export const useProductCardSellerToolbarStyles = createThemedStyles(
     promoteButton: {
       width: "100%",
       borderWidth: 1,
-      borderColor: theme.colors.actionBorder,
+      borderColor: theme.colors.accent,
       borderRadius: 14,
-      backgroundColor: theme.colors.actionSurface,
+      backgroundColor: theme.colors.accentSoft,
       paddingVertical: 7.2,
       paddingHorizontal: 10.4,
       alignItems: "center",
@@ -768,7 +768,7 @@ export const useProductCardSellerToolbarStyles = createThemedStyles(
     promoteButtonText: {
       fontSize: 13.1,
       fontWeight: "600",
-      color: theme.colors.link,
+      color: theme.colors.accent,
     },
     promoteButtonCompact: {
       flex: 1,

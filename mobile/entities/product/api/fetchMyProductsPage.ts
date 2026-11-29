@@ -1,5 +1,6 @@
 import { apiClient, parseCatalogProductsPageData } from "@/shared/api";
 import { API_CLIENT_UI, CATALOG_PAGE_SIZE } from "@/shared/config";
+import type { MyProductsModerationFilter } from "@/entities/product/model/productConstants";
 import { formatApiErrorMessage } from "@/shared/lib";
 
 export type FetchMyProductsPageOptions = {
@@ -8,7 +9,7 @@ export type FetchMyProductsPageOptions = {
   search?: string;
   productCategory?: string;
   sort?: string;
-  moderationStatus?: "" | "pending" | "rejected";
+  moderationStatus?: MyProductsModerationFilter;
 };
 
 export const fetchMyProductsPage = async ({

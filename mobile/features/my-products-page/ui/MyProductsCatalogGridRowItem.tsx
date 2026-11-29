@@ -20,6 +20,8 @@ type MyProductsCatalogGridRowItemProps = {
   onEditProduct: (product: MyProductsCatalogProduct) => void;
   onCopyProduct: (product: MyProductsCatalogProduct) => void;
   onPromoteProduct: (product: MyProductsCatalogProduct) => void;
+  onAssignToShelf: (product: MyProductsCatalogProduct) => void;
+  onDeleteProduct: (productId: string) => void;
   resolveLoyaltyOvercommitted: (product: MyProductsCatalogProduct) => boolean;
 };
 
@@ -33,6 +35,8 @@ export const MyProductsCatalogGridRowItem = ({
   onEditProduct,
   onCopyProduct,
   onPromoteProduct,
+  onAssignToShelf,
+  onDeleteProduct,
   resolveLoyaltyOvercommitted,
 }: MyProductsCatalogGridRowItemProps) => {
   if (row.kind === "tier3-banner") {
@@ -66,6 +70,8 @@ export const MyProductsCatalogGridRowItem = ({
               onEditProduct={() => onEditProduct(product)}
               onCopyProduct={() => onCopyProduct(product)}
               onPromoteProduct={() => onPromoteProduct(product)}
+              onAssignToShelf={() => onAssignToShelf(product)}
+              onDeleteProduct={() => onDeleteProduct(String(product._id))}
             />
           </View>
         ))}
