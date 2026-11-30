@@ -57,11 +57,12 @@ export const useSiteHeaderBannerCarouselStyles = createThemedStyles((theme) => (
     width: SITE_HEADER_BANNER_LAYOUT.dotSize,
     height: SITE_HEADER_BANNER_LAYOUT.dotSize,
     borderRadius: SITE_HEADER_BANNER_LAYOUT.dotSize / 2,
-    backgroundColor: `${theme.colors.onContrast}66`,
+    /* Поверх баннера: onContrast в dark тёмный. */
+    backgroundColor: "rgba(255, 255, 255, 0.4)",
   },
   dotActive: {
     width: SITE_HEADER_BANNER_LAYOUT.dotActiveWidth,
-    backgroundColor: theme.colors.onContrast,
+    backgroundColor: "#ffffff",
   },
   adBadge: {
     position: "absolute",

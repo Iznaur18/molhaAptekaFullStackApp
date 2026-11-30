@@ -4,6 +4,7 @@ import {
   ADDRESS_FLAT_MAX_LENGTH,
   ORDER_FULFILLMENT_DELIVERY,
   ORDER_FULFILLMENT_PICKUP,
+  PRODUCT_DELIVERY_CARRIER_GITORG,
   PRODUCT_DELIVERY_FULFILLMENT_ENABLED,
   SHIPPING_PROVIDER_CDEK,
   SHIPPING_PROVIDER_YANDEX_DELIVERY,
@@ -302,7 +303,9 @@ export function CheckoutForm({
   const gitorgCourierDelivery =
     needsDelivery &&
     !chosenCarrier &&
-    (courierDelivery === "courier" || courierDelivery === "mixed");
+    (productCarrier === PRODUCT_DELIVERY_CARRIER_GITORG ||
+      courierDelivery === "courier" ||
+      courierDelivery === "mixed");
   // Товары везут разные службы (свой курьер, курьеры Gitorg, ЛОБО): одной
   // доставкой их не оформить — сервер отклонит. СДЭК и Яндекс везут всё
   // отправление целиком, им это не мешает; самовывозу — тоже.

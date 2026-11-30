@@ -6,8 +6,9 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ORDER_FULFILLMENT_DELIVERY,
+  PRODUCT_DELIVERY_CARRIER_GITORG,
+  doProductsSupportAnyDelivery,
   doProductsSupportPickup,
-  doProductsSupportSellerDelivery,
 } from "@molha/api-contract";
 import {
   groupCartLinesBySeller,
@@ -39,6 +40,7 @@ import { useCartProductsQuery } from "@/entities/cart/model/useCartProductsQuery
 import { useCartSelection } from "@/entities/cart/model/useCartSelection";
 import { useIsAuthorized } from "@/entities/session/model/useIsAuthorized";
 import { useMyCartQuery } from "@/entities/cart/model/useMyCartQuery";
+import { CartCourierDeliveryFee } from "@/entities/cart/ui/CartCourierDeliveryFee";
 import {
   CartCheckoutDock,
   CartFulfillmentSection,
@@ -100,6 +102,10 @@ export default function CartScreen() {
   /** Выбор покупателя по продавцам; пусто = способ по умолчанию у отправления. */
   const [chosenFulfillmentBySeller, setChosenFulfillmentBySeller] = useState<
     Record<string, OrderFulfillmentMethod>
+  >({});
+  /** Сумма курьеру Gitorg по sellerId — паритет web `deliveryFeeBySeller`. */
+  const [deliveryFeeBySeller, setDeliveryFeeBySeller] = useState<
+    Record<string, number>
   >({});
   const [auctionCheckoutBid, setAuctionCheckoutBid] = useState<MyPriceOfferBid | null>(
     null,
@@ -286,16 +292,6 @@ export default function CartScreen() {
     [sellerGroups, currentUserId, deselectedIds],
   );
 
-  /**
-   * Итоговый выбор способов. Считается от групп, а не от состояния:
-   * сохранённый выбор мог стать недоступным, если покупатель убрал товар,
-   * который его разрешал.
-   */
-  const fulfillmentBySellerId = useMemo(
-    () => resolveCartFulfillmentBySeller(sellerGroups, chosenFulfillmentBySeller),
-    [sellerGroups, chosenFulfillmentBySeller],
-  );
-
   // Продавец исчез из корзины (товары убрали или заказали) — назад к списку.
   useEffect(() => {
     if (
@@ -326,6 +322,39 @@ export default function CartScreen() {
     auctionCheckoutBid == null &&
     activeSellerEntry?.group.paidWithLoyaltyPoints === true;
 
+  /**
+   * Отправление по ОТМЕЧЕННЫМ товарам — паритет web `selectedCheckoutGroup`.
+   * Полная группа продавца с «только самовывоз» гасит доставку и даёт
+   * deliveryCarrier=mixed → вместо Gitorg показывается «Продавцом».
+   */
+  const selectedCheckoutGroup = useMemo(() => {
+    if (!activeSellerEntry || activeSummary.selectedLines.length === 0) {
+      return null;
+    }
+    return (
+      groupCartLinesBySeller(activeSummary.selectedLines).find(
+        (group) => group.cartGroupId === activeSellerEntry.group.cartGroupId,
+      ) ?? null
+    );
+  }, [activeSellerEntry, activeSummary.selectedLines]);
+
+  const fulfillmentBySellerId = useMemo(() => {
+    const base = resolveCartFulfillmentBySeller(
+      sellerGroups,
+      chosenFulfillmentBySeller,
+    );
+    if (!selectedCheckoutGroup?.sellerId) {
+      return base;
+    }
+    return {
+      ...base,
+      ...resolveCartFulfillmentBySeller(
+        [selectedCheckoutGroup],
+        chosenFulfillmentBySeller,
+      ),
+    };
+  }, [sellerGroups, selectedCheckoutGroup, chosenFulfillmentBySeller]);
+
   /** Отмеченные товары везут разные службы — одной доставкой не оформить. */
   const checkoutMixedCarriers = useMemo(
     () =>
@@ -351,11 +380,18 @@ export default function CartScreen() {
       const product = (productsQuery.products ?? []).find(
         (item) => String(item._id) === String(auctionCheckoutBid.productId),
       );
-      return doProductsSupportSellerDelivery([
-        product as { productDeliveryEnabled?: boolean | null } | undefined,
+      // Паритет web: любая доставка (продавец / Gitorg / ЛОБО), не только seller.
+      return doProductsSupportAnyDelivery([
+        product as
+          | {
+              productDeliveryCarrier?: string | null;
+              productDeliveryEnabled?: boolean | null;
+              productCourierDeliveryEnabled?: boolean | null;
+            }
+          | undefined,
       ]);
     }
-    return doProductsSupportSellerDelivery(
+    return doProductsSupportAnyDelivery(
       activeSummary.selectedLines.map((line) => line.product),
     );
   }, [auctionCheckoutBid, activeSummary.selectedLines, productsQuery.products]);
@@ -500,8 +536,33 @@ export default function CartScreen() {
       sessionUser?.userPhoneNumber,
     ],
   );
-  // Служба, заданная продавцом на товаре (ЛОБО): ей подписана «своя доставка».
-  const checkoutProductCarrier = activeSellerEntry?.group.deliveryCarrier ?? null;
+  // Служба по отмеченным товарам (Gitorg / ЛОБО / продавец), не по всей группе.
+  const checkoutProductCarrier = selectedCheckoutGroup?.deliveryCarrier ?? null;
+
+  /**
+   * Кто везёт отмеченное: курьеры Gitorg или сам продавец.
+   * Паритет web `checkoutCourierDelivery` — строка для picker, не boolean группы.
+   */
+  const checkoutCourierDelivery = useMemo(() => {
+    if (!selectedCheckoutGroup) {
+      return null;
+    }
+    if (fulfillmentBySellerId[String(selectedCheckoutGroup.sellerId)] !== "delivery") {
+      return null;
+    }
+    const withCourier =
+      selectedCheckoutGroup.courierDelivery === true ||
+      selectedCheckoutGroup.deliveryCarrier === PRODUCT_DELIVERY_CARRIER_GITORG;
+    return withCourier ? "courier" : "seller";
+  }, [selectedCheckoutGroup, fulfillmentBySellerId]);
+
+  const activeSellerId = activeSellerEntry?.group.sellerId ?? "";
+  const showCourierDeliveryFee =
+    (Boolean(selectedCheckoutGroup?.courierDelivery) ||
+      checkoutProductCarrier === PRODUCT_DELIVERY_CARRIER_GITORG) &&
+    fulfillmentBySellerId[activeSellerId] === ORDER_FULFILLMENT_DELIVERY;
+  const courierDeliveryFeeValue =
+    deliveryFeeBySeller[activeSellerId] ?? CART_PAGE_UI.COURIER_FEE_MIN_RUB;
 
   // Тариф собственной доставки продавца. Считаем так, будто выбрана доставка:
   // блок с ценой форма показывает только в этом режиме. Сумму собирает функция
@@ -547,15 +608,23 @@ export default function CartScreen() {
 
   const handleSellerFulfillmentChange = useCallback(
     (method: OrderFulfillmentMethod) => {
-      if (activeSellerCartId == null) return;
+      const sellerId = activeSellerEntry?.group.sellerId;
+      if (!sellerId) return;
+      // Ключ — sellerId (как web), не cartGroupId: иначе resolveCartFulfillment
+      // не видит выбор и Gitorg-плашка/fee не включаются.
       setChosenFulfillmentBySeller((prev) =>
-        prev[activeSellerCartId] === method
-          ? prev
-          : { ...prev, [activeSellerCartId]: method },
+        prev[sellerId] === method ? prev : { ...prev, [sellerId]: method },
       );
     },
-    [activeSellerCartId],
+    [activeSellerEntry?.group.sellerId],
   );
+
+  const chooseDeliveryFee = useCallback((sellerId: string, feeRub: number) => {
+    const clamped = Math.max(CART_PAGE_UI.COURIER_FEE_MIN_RUB, feeRub);
+    setDeliveryFeeBySeller((prev) =>
+      prev[sellerId] === clamped ? prev : { ...prev, [sellerId]: clamped },
+    );
+  }, []);
 
   const handleAuctionCheckoutSubmit = async (payload: {
     fulfillmentMethod: OrderFulfillmentMethod;
@@ -621,11 +690,21 @@ export default function CartScreen() {
         fulfillmentMethod: payload.fulfillmentMethod,
         // Заказ оформляется у одного продавца: способ получения — его
         // отправления, а не всего заказа «по умолчанию».
-        ...(activeSellerCartId
+        ...(activeSellerId
           ? {
               fulfillmentBySellerId: {
-                [activeSellerCartId]: payload.fulfillmentMethod,
+                [activeSellerId]: payload.fulfillmentMethod,
               },
+              ...(showCourierDeliveryFee &&
+              !payload.cdekShipment &&
+              !payload.yandexDeliveryShipment &&
+              !payload.yandexExpressShipment
+                ? {
+                    deliveryFeeBySellerId: {
+                      [activeSellerId]: courierDeliveryFeeValue,
+                    },
+                  }
+                : {}),
             }
           : {}),
         deliveryAddress: payload.deliveryAddress,
@@ -813,6 +892,7 @@ export default function CartScreen() {
                     cdek={cdekConfig}
                     yandex={yandexConfig}
                     express={expressConfig}
+                    courierDelivery={checkoutCourierDelivery}
                     productCarrier={checkoutProductCarrier}
                     sellerDelivery={sellerDelivery}
                     deliveryProductIds={deliveryProductIds}
@@ -838,6 +918,17 @@ export default function CartScreen() {
                         }
                         canCheckout={canCheckoutActive}
                         deliveryCost={footer.deliveryCost}
+                        courierFee={
+                          showCourierDeliveryFee ? (
+                            <CartCourierDeliveryFee
+                              value={courierDeliveryFeeValue}
+                              disabled={footer.isSubmitting || isUpdating}
+                              onChange={(next) =>
+                                chooseDeliveryFee(activeSellerId, next)
+                              }
+                            />
+                          ) : null
+                        }
                         error={footer.error}
                         success={footer.success}
                         isSubmitting={footer.isSubmitting}

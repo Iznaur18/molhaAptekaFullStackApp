@@ -124,10 +124,10 @@ export const AddToCartButton = ({
     >
       <View style={[styles.bannerButton, disabled && styles.buttonDisabled]}>
         {isUpdating ? (
-          <ActivityIndicator color={theme.colors.onContrast} />
+          <ActivityIndicator color="#ffffff" />
         ) : (
           <>
-            <ShoppingCart size={16} color={theme.colors.onContrast} strokeWidth={2} />
+            <ShoppingCart size={16} color="#ffffff" strokeWidth={2} />
             <Text style={styles.bannerButtonText}>{ADD_TO_CART_UI.ADD}</Text>
           </>
         )}
@@ -275,7 +275,7 @@ export const AddToCartButton = ({
           radius={PRODUCT_DETAIL_DOCK_CTA_BORDER_RADIUS}
           style={styles.detailDockGoToCartButton}
         >
-          <Text style={styles.detailDockAddButtonText} {...fixedFontProps}>
+          <Text style={styles.detailDockGoToCartButtonText} {...fixedFontProps}>
             {ADD_TO_CART_UI.GO_TO_CART}
           </Text>
         </SquircleView>

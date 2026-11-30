@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react-native";
 
+export { default as Bike } from "lucide-react-native/icons/bike";
 export { default as Building2 } from "lucide-react-native/icons/building-2";
 export { default as Car } from "lucide-react-native/icons/car";
 export { default as Check } from "lucide-react-native/icons/check";

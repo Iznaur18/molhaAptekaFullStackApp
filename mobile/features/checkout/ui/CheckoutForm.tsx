@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ORDER_FULFILLMENT_DELIVERY,
   ORDER_FULFILLMENT_PICKUP,
+  PRODUCT_DELIVERY_CARRIER_GITORG,
   PRODUCT_DELIVERY_CARRIER_LOBO,
   PRODUCT_DELIVERY_FULFILLMENT_ENABLED,
   SHIPPING_PROVIDER_CDEK,
@@ -33,7 +34,9 @@ import { addressValueFromUser } from "@/entities/address/lib/addressValueFromUse
 import { validateRuDeliveryAddressForm } from "@/entities/address/lib/validateRuDeliveryAddressForm";
 import type { OrderFulfillmentMethod } from "@/entities/order/api/createOrder";
 import {
+  ORDER_PAYMENT_METHODS,
   ORDER_PAYMENT_METHOD_CARD_ON_DELIVERY,
+  ORDER_PAYMENT_METHOD_CASH_ON_DELIVERY,
   ORDER_PAYMENT_METHOD_DEFAULT,
   type OrderPaymentMethod,
 } from "@/entities/order/model/constants";
@@ -56,6 +59,7 @@ import {
 } from "@/features/checkout/ui/YandexPickupPointPicker";
 import {
   CheckoutShippingProviderPicker,
+  type CheckoutCourierDeliveryMode,
   type CheckoutCarrierOption,
 } from "@/features/checkout/ui/CheckoutShippingProviderPicker";
 import {
@@ -142,8 +146,13 @@ type CheckoutFormProps = {
   /** «Экспресс» Яндекса у продавца включён; null — нет. */
   express?: CheckoutExpressConfig | null;
   /**
-   * Служба, которую продавец задал на товаре (ЛОБО): это и есть «своя
-   * доставка» отправления — карточка подписана службой, цену называет она.
+   * Кто везёт отмеченные: курьеры Gitorg / продавец / смесь.
+   * Паритет web `courierDelivery`.
+   */
+  courierDelivery?: CheckoutCourierDeliveryMode;
+  /**
+   * Служба, которую продавец задал на товаре (ЛОБО / Gitorg): это и есть
+   * «своя доставка» отправления — карточку показывает picker.
    */
   productCarrier?: string | null;
   /** Тариф собственной доставки продавца; `null` — считать нечего. */
@@ -206,6 +215,7 @@ export const CheckoutForm = ({
   cdek = null,
   yandex = null,
   express = null,
+  courierDelivery = null,
   productCarrier = null,
   sellerDelivery = null,
   deliveryProductIds = EMPTY_PRODUCT_IDS,
@@ -366,14 +376,27 @@ export const CheckoutForm = ({
   // Своя доставка отправления — служба товара (ЛОБО), а не тариф продавца.
   const loboOwnDelivery =
     productCarrier === PRODUCT_DELIVERY_CARRIER_LOBO && chosenCarrier == null;
+  // Курьер площадки: наличные сервер отклоняет — только карта при получении.
+  // Паритет web: productCarrier Gitorg ИЛИ courierDelivery courier/mixed.
+  const gitorgCourierDelivery =
+    fulfillmentMethod === ORDER_FULFILLMENT_DELIVERY &&
+    chosenCarrier == null &&
+    (productCarrier === PRODUCT_DELIVERY_CARRIER_GITORG ||
+      courierDelivery === "courier" ||
+      courierDelivery === "mixed");
   // Продавец сужает способы оплаты, служба «только карта» — ещё раз.
-  const effectiveAllowedPaymentMethods = useMemo(
-    () =>
-      cardOnlyCarrier
-        ? resolveCardOnlyAllowedPaymentMethods(allowedPaymentMethods)
-        : allowedPaymentMethods,
-    [cardOnlyCarrier, allowedPaymentMethods],
-  );
+  const effectiveAllowedPaymentMethods = useMemo(() => {
+    if (cardOnlyCarrier) {
+      return resolveCardOnlyAllowedPaymentMethods(allowedPaymentMethods);
+    }
+    if (gitorgCourierDelivery) {
+      const base = Array.isArray(allowedPaymentMethods)
+        ? allowedPaymentMethods
+        : ORDER_PAYMENT_METHODS;
+      return base.filter((method) => method !== ORDER_PAYMENT_METHOD_CASH_ON_DELIVERY);
+    }
+    return allowedPaymentMethods;
+  }, [cardOnlyCarrier, gitorgCourierDelivery, allowedPaymentMethods]);
   const availablePaymentMethods = useMemo(
     () =>
       resolveCheckoutPaymentMethodOptions({
@@ -837,12 +860,9 @@ export const CheckoutForm = ({
       <View style={checkoutStyles.fulfillmentSectionBody}>
         <CheckoutShippingProviderPicker
           disabled={isDisabled || isSubmitting}
+          courierDelivery={courierDelivery}
+          productCarrier={productCarrier}
           sellerDeliveryAvailable={sellerDeliverySelectable}
-          sellerCardLabel={
-            productCarrier === PRODUCT_DELIVERY_CARRIER_LOBO
-              ? CHECKOUT_FORM_UI.SHIPPING_PROVIDER_LOBO
-              : null
-          }
           carriers={carrierCards}
           selectedCarrier={chosenCarrier}
           onSelectCarrier={(carrier) => {
@@ -850,6 +870,12 @@ export const CheckoutForm = ({
             setCarrierChoice(carrier);
           }}
         />
+
+        {gitorgCourierDelivery ? (
+          <Text style={checkoutStyles.pickupHint}>
+            {CHECKOUT_FORM_UI.GITORG_COURIER_CARD_ONLY_HINT}
+          </Text>
+        ) : null}
 
         {yandexChosen && yandex ? (
           <>
@@ -892,21 +918,27 @@ export const CheckoutForm = ({
               displayOnly
               placeholder={CHECKOUT_FORM_UI.PLACEHOLDER_DELIVERY_ADDRESS}
               label={CHECKOUT_FORM_UI.LABEL_DELIVERY_ADDRESS}
-              containerStyle={checkoutStyles.fieldGroup}
-              labelStyle={checkoutStyles.fieldLabel}
+              containerStyle={checkoutStyles.fieldStack}
+              labelStyle={checkoutStyles.fieldStackLabel}
               inputStyle={checkoutStyles.fieldInput}
             />
 
-            <Text style={checkoutStyles.fieldLabel}>{CHECKOUT_FORM_UI.LABEL_FLAT}</Text>
-            <TextInput
-              style={checkoutStyles.fieldInput}
-              value={deliveryAddress.flat}
-              onChangeText={(flat) => setDeliveryAddress((prev) => ({ ...prev, flat }))}
-              placeholder={CHECKOUT_FORM_UI.PLACEHOLDER_FLAT}
-              placeholderTextColor={theme.colors.textMuted}
-              editable={!isDisabled && !isSubmitting}
-              keyboardType="default"
-            />
+            <View style={checkoutStyles.fieldStack}>
+              <Text style={checkoutStyles.fieldStackLabel}>
+                {CHECKOUT_FORM_UI.LABEL_FLAT}
+              </Text>
+              <TextInput
+                style={checkoutStyles.fieldInput}
+                value={deliveryAddress.flat}
+                onChangeText={(flat) =>
+                  setDeliveryAddress((prev) => ({ ...prev, flat }))
+                }
+                placeholder={CHECKOUT_FORM_UI.PLACEHOLDER_FLAT}
+                placeholderTextColor={theme.colors.textMuted}
+                editable={!isDisabled && !isSubmitting}
+                keyboardType="default"
+              />
+            </View>
 
             {expressChosen && express ? (
               <>

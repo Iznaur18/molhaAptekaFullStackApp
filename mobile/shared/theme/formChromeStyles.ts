@@ -402,6 +402,18 @@ export const useCheckoutFormStyles = createThemedStyles((theme, layout) => ({
   fieldGroup: {
     marginBottom: 0,
   },
+  /** Паритет web `.checkout-form__field` / `.address-delivery-fields__line-wrap`. */
+  fieldStack: {
+    gap: 4,
+    width: "100%",
+    marginBottom: 0,
+  },
+  fieldStackLabel: {
+    fontSize: theme.typography.fontBase,
+    fontWeight: theme.typography.fontWeightSemibold,
+    color: theme.colors.textSecondary,
+    marginBottom: 0,
+  },
   fieldLabel: {
     fontSize: theme.typography.fontBase,
     fontWeight: theme.typography.fontWeightSemibold,

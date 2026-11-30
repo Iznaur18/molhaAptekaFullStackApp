@@ -6,8 +6,6 @@ import { CREATE_RAFFLE_MODAL_UI } from "@/shared/config";
 import { useProductModalShellStyles } from "@/shared/theme/modalChromeStyles";
 import { ModalSheetGradientBackdrop } from "@/shared/ui/ModalSheetGradientBackdrop";
 
-const PANEL_LG_MAX_WIDTH = 768;
-const PANEL_MD_MAX_WIDTH = 480;
 const PANEL_MAX_HEIGHT_RATIO = 0.88;
 
 type ProductModalShellProps = {
@@ -25,14 +23,13 @@ export const ProductModalShell = ({
   onClose,
   children,
   footer,
-  size = "lg",
+  size: _size = "lg",
   scrollBody = true,
   fullScreen = false,
 }: ProductModalShellProps) => {
   const styles = useProductModalShellStyles();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  const panelMaxWidth = size === "md" ? PANEL_MD_MAX_WIDTH : PANEL_LG_MAX_WIDTH;
   const panelMaxHeight = Math.floor(windowHeight * PANEL_MAX_HEIGHT_RATIO);
 
   const body = scrollBody ? (
@@ -79,7 +76,6 @@ export const ProductModalShell = ({
         style={[
           fullScreen ? styles.panelFullScreen : styles.panel,
           !fullScreen && {
-            maxWidth: panelMaxWidth,
             maxHeight: panelMaxHeight,
           },
         ]}

@@ -15,7 +15,6 @@ import { UserPremiumDisplayName } from "@/entities/user/ui/UserPremiumDisplayNam
 import { CART_PAGE_UI } from "@/shared/config";
 import { formatPriceRub } from "@/shared/lib";
 import { formatLoyaltyPointsAmount } from "@molha/api-contract";
-import { useAppTheme } from "@/shared/theme/AppThemeProvider";
 import {
   CART_SELLER_ROW_STACK_MAX_WIDTH,
   useCartSellerListStyles,
@@ -53,7 +52,6 @@ const CartSellerRow = ({
   onOpen: (cartGroupId: string) => void;
 }) => {
   const styles = useCartSellerListStyles();
-  const theme = useAppTheme();
   const { width: windowWidth } = useWindowDimensions();
   const isStacked = windowWidth <= CART_SELLER_ROW_STACK_MAX_WIDTH;
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -92,7 +90,7 @@ const CartSellerRow = ({
     <View style={styles.row}>
       <View style={[styles.top, isStacked && styles.topStacked]}>
         <Pressable
-          style={styles.main}
+          style={[styles.main, isStacked && styles.mainStacked]}
           onPress={open}
           accessibilityRole="button"
           accessibilityLabel={displayName}
@@ -131,7 +129,7 @@ const CartSellerRow = ({
           </Text>
           <View style={styles.checkoutLabel}>
             <Text style={styles.checkoutLabelText}>{CART_PAGE_UI.SELLER_ROW_OPEN}</Text>
-            <Feather name="chevron-right" size={16} color={theme.colors.onContrast} />
+            <Feather name="chevron-right" size={16} color="#ffffff" />
           </View>
         </Pressable>
       </View>
@@ -146,11 +144,12 @@ const CartSellerRow = ({
           importantForAccessibility="no-hide-descendants"
         >
           {group.lines.map((line) => (
-            <CachedProductImage
-              key={line.productId}
-              uri={resolveProductImageUrl(line.product)}
-              style={styles.thumb}
-            />
+            <View key={line.productId} style={styles.thumbWrap}>
+              <CachedProductImage
+                uri={resolveProductImageUrl(line.product)}
+                style={styles.thumb}
+              />
+            </View>
           ))}
         </ScrollView>
       ) : null}

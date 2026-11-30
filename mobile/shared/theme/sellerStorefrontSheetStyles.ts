@@ -10,14 +10,16 @@ export const useSellerStorefrontSheetStyles = createThemedStyles((theme, layout)
   overlay: {
     flex: 1,
     justifyContent: "flex-end",
-    alignItems: "center",
+    alignItems: "stretch",
   },
   dismiss: {
     ...StyleSheet.absoluteFillObject,
   },
   panel: {
+    /* Web `.seller-qr-sheet`: на телефоне `--sqs-max-width: 100%` (26rem только ≥641). */
     width: "100%",
-    maxWidth: 416,
+    maxWidth: "100%",
+    alignSelf: "stretch",
     maxHeight: "92%",
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,

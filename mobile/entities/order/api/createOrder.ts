@@ -23,6 +23,8 @@ export type CreateOrderPayload = {
   fulfillmentMethod?: OrderFulfillmentMethod;
   /** Способ получения на продавца: заказ распадается на отправления. */
   fulfillmentBySellerId?: Record<string, OrderFulfillmentMethod>;
+  /** Сумма курьеру Gitorg по продавцу — паритет web `deliveryFeeBySellerId`. */
+  deliveryFeeBySellerId?: Record<string, number>;
   deliveryAddress: string;
   deliveryAddressFlat?: string;
   paymentMethod: OrderPaymentMethod;

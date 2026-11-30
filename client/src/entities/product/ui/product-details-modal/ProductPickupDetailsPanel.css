@@ -12,8 +12,8 @@
   margin: 0;
   padding: 0.75rem 0.875rem;
   border: 1px solid var(--iz-color-border);
-  border-radius: 0.875rem;
-  background: var(--iz-color-surface);
+  border-radius: 1rem;
+  background: var(--iz-color-surface-muted);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -45,8 +45,12 @@ button.product-pickup-details-panel__method:focus-visible {
   width: 2.75rem;
   height: 2.75rem;
   border-radius: 0.75rem;
-  background: var(--iz-color-surface-muted);
+  background: var(--iz-color-surface-elevated);
   color: var(--iz-color-action);
+}
+
+:root[data-theme="custom"] .product-pickup-details-panel__icon {
+  border: 1px solid var(--iz-color-action);
 }
 
 .product-pickup-details-panel__text {
@@ -88,7 +92,7 @@ button.product-pickup-details-panel__method:focus-visible {
   max-width: 7.5rem;
   padding: 0.5rem 0.7rem;
   border-radius: 0.75rem;
-  background: var(--iz-color-surface-muted);
+  background: var(--iz-color-surface-elevated);
   color: var(--iz-color-action);
   font-size: 0.75rem;
   font-weight: 700;

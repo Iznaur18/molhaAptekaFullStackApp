@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  PRODUCT_DELIVERY_CARRIER_GITORG,
   doProductsSupportPickup,
   doProductsSupportAnyDelivery,
 } from "@molha/api-contract";
@@ -362,16 +363,6 @@ export function CartPage({
     [sellerGroups, currentUserId, deselectedIds],
   );
 
-  /**
-   * Итоговый выбор способов, который уедет на сервер. Считается от групп, а не
-   * от состояния: сохранившийся выбор мог стать недоступным, если покупатель
-   * убрал из корзины товар, который его разрешал.
-   */
-  const fulfillmentBySellerId = useMemo(
-    () => resolveCartFulfillmentBySeller(sellerGroups, chosenFulfillmentBySeller),
-    [sellerGroups, chosenFulfillmentBySeller],
-  );
-
   useEffect(() => {
     if (!activeSellerCartId) {
       return;
@@ -424,11 +415,6 @@ export function CartPage({
     currentUserId,
   );
 
-  const scopedFulfillmentBySellerId = useMemo(
-    () => scopeRecordBySellerId(fulfillmentBySellerId, checkoutSellerId),
-    [checkoutSellerId, fulfillmentBySellerId],
-  );
-
   const scopedDeliveryFeeBySellerId = useMemo(
     () => scopeRecordBySellerId(deliveryFeeBySeller, checkoutSellerId),
     [checkoutSellerId, deliveryFeeBySeller],
@@ -452,6 +438,32 @@ export function CartPage({
       ) ?? null
     );
   }, [checkoutGroupId, activeSummary.selectedLines]);
+
+  /**
+   * Способ получения: для активного чекаута — по ОТМЕЧЕННЫМ товарам.
+   * Иначе «только самовывоз» в полной группе гасит deliveryAvailable, выбор
+   * «Доставка» откатывается, courierDelivery/productCarrier = null, и вместо
+   * плашки «Курьеры Gitorg» остаётся мёртвый список «Продавцом / …».
+   */
+  const fulfillmentBySellerId = useMemo(() => {
+    const base = resolveCartFulfillmentBySeller(
+      sellerGroups,
+      chosenFulfillmentBySeller,
+    );
+    if (!selectedCheckoutGroup?.sellerId) {
+      return base;
+    }
+    const overlay = resolveCartFulfillmentBySeller(
+      [selectedCheckoutGroup],
+      chosenFulfillmentBySeller,
+    );
+    return { ...base, ...overlay };
+  }, [sellerGroups, selectedCheckoutGroup, chosenFulfillmentBySeller]);
+
+  const scopedFulfillmentBySellerId = useMemo(
+    () => scopeRecordBySellerId(fulfillmentBySellerId, checkoutSellerId),
+    [checkoutSellerId, fulfillmentBySellerId],
+  );
 
   const checkoutSellerGroups = useMemo(() => {
     if (!checkoutGroupId) {
@@ -548,7 +560,13 @@ export function CartPage({
       (group) => fulfillmentBySellerId[String(group.sellerId)] === "delivery",
     );
     if (deliveryGroups.length === 0) return null;
-    const withCourier = deliveryGroups.filter((group) => group.courierDelivery);
+    // courierDelivery + deliveryCarrier=gitorg: иначе товар только с полем
+    // перевозчика считался «продавцом» и карточка Gitorg пропадала.
+    const withCourier = deliveryGroups.filter(
+      (group) =>
+        group.courierDelivery === true ||
+        group.deliveryCarrier === PRODUCT_DELIVERY_CARRIER_GITORG,
+    );
     if (withCourier.length === deliveryGroups.length) return "courier";
     if (withCourier.length === 0) return "seller";
     return "mixed";

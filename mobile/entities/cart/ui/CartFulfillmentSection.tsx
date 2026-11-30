@@ -1,15 +1,30 @@
+import { hasMixedDeliveryCarriers } from "@izibuy/shared-lib";
+import {
+  PRODUCT_DELIVERY_CARRIER_LABEL_RU,
+  formatLoyaltyPointsAmount,
+  resolveProductDeliveryCarrier,
+} from "@molha/api-contract";
+import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
-import { useRouter } from "expo-router";
 
 import type { CartLine } from "@/entities/cart/lib/selectCartLines";
 import { CartLineItem } from "@/entities/cart/ui/CartLineItem";
 import { CartSelectAllRow } from "@/entities/cart/ui/CartSelectAllRow";
 import { CART_PAGE_UI, CHECKOUT_FORM_UI } from "@/shared/config";
 import { formatPriceRub } from "@/shared/lib";
-import { formatLoyaltyPointsAmount } from "@molha/api-contract";
 import { useCartFulfillmentSectionStyles } from "@/shared/theme/cartFulfillmentStyles";
 import { AppButton } from "@/shared/ui/AppButton";
+
+/** Паритет web `formatCartLineCarrierLabel` в CartFulfillmentSection. */
+function formatCartLineCarrierLabel(product: CartLine["product"]): string {
+  const carrier = resolveProductDeliveryCarrier(product ?? {});
+  if (!carrier) {
+    return CART_PAGE_UI.LINE_PICKUP_ONLY;
+  }
+  const labels = PRODUCT_DELIVERY_CARRIER_LABEL_RU as Record<string, string>;
+  return labels[carrier] ?? "";
+}
 
 type CartCheckoutSummary = {
   selectedTotal: number;
@@ -53,6 +68,7 @@ export const CartFulfillmentSection = ({
   children = null,
 }: CartFulfillmentSectionProps) => {
   const styles = useCartFulfillmentSectionStyles();
+  const showLineCarriers = hasMixedDeliveryCarriers(lines.map((line) => line.product));
 
   if (lines.length === 0) {
     return null;
@@ -62,7 +78,6 @@ export const CartFulfillmentSection = ({
     <View style={styles.section}>
       <View style={styles.header}>
         <Text style={styles.title}>{title}</Text>
-        <Text style={styles.hint}>{CART_PAGE_UI.SECTION_FULFILLMENT_HINT}</Text>
         {note ? <Text style={styles.note}>{note}</Text> : null}
       </View>
 
@@ -80,6 +95,9 @@ export const CartFulfillmentSection = ({
             line={line}
             selected={isLineSelected(line.productId)}
             onToggleSelected={onToggleSelected}
+            carrierLabel={
+              showLineCarriers ? formatCartLineCarrierLabel(line.product) : ""
+            }
           />
         ))}
       </View>
@@ -97,6 +115,8 @@ type CartCheckoutDockProps = {
    * строку «К оплате» (паритет web `CheckoutSellerDeliveryCost` в доке).
    */
   deliveryCost?: ReactNode | null;
+  /** Сумма курьеру Gitorg — паритет web `.cart-fulfillment__fee` над доком. */
+  courierFee?: ReactNode | null;
   error?: string;
   success?: string;
   isSubmitting?: boolean;
@@ -111,6 +131,7 @@ export const CartCheckoutDock = ({
   summary,
   canCheckout,
   deliveryCost = null,
+  courierFee = null,
   error = "",
   success = "",
   isSubmitting = false,
@@ -127,116 +148,123 @@ export const CartCheckoutDock = ({
   );
 
   return (
-    <View style={styles.dock}>
-      <View style={styles.dockTop}>
-        <View style={styles.totalBlock}>
-          <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>{CART_PAGE_UI.TOTAL_LABEL}</Text>
-            <Text style={styles.itemsCount} numberOfLines={1}>
-              {CART_PAGE_UI.ITEMS_COUNT(selectedItemsCount)}
-            </Text>
-          </View>
-          {summary.selectedDiscount > 0 || summary.selectedPromoDiscount > 0 ? (
+    <View>
+      {courierFee}
+      <View style={styles.dock}>
+        <View style={styles.dockTop}>
+          <View style={styles.totalBlock}>
             <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>{CART_PAGE_UI.PRICE_LABEL}</Text>
-              <Text style={styles.listPrice} numberOfLines={1}>
-                {formatPriceRub(summary.selectedListTotal)}
+              <Text style={styles.totalLabel}>{CART_PAGE_UI.TOTAL_LABEL}</Text>
+              <Text style={styles.itemsCount} numberOfLines={1}>
+                {CART_PAGE_UI.ITEMS_COUNT(selectedItemsCount)}
               </Text>
             </View>
-          ) : null}
-          {summary.selectedDiscount > 0 ? (
-            <View style={styles.totalRow}>
-              <Text style={styles.discountLabel}>{CART_PAGE_UI.DISCOUNT_LABEL}</Text>
-              <Text style={styles.discountValue} numberOfLines={1}>
-                {CART_PAGE_UI.DISCOUNT_AMOUNT(formatPriceRub(summary.selectedDiscount))}
-              </Text>
-            </View>
-          ) : null}
-          {summary.selectedPromoDiscount > 0 ? (
-            <View style={styles.totalRow}>
-              <Text style={styles.discountLabel}>
-                {CART_PAGE_UI.PROMO_DISCOUNT_LABEL}
-              </Text>
-              <Text style={styles.discountValue} numberOfLines={1}>
-                {CART_PAGE_UI.DISCOUNT_AMOUNT(
-                  formatPriceRub(summary.selectedPromoDiscount),
-                )}
-              </Text>
-            </View>
-          ) : null}
-          {summary.selectedWholesaleDiscount > 0 ? (
-            <View style={styles.totalRow}>
-              <Text style={styles.discountLabel}>
-                {CART_PAGE_UI.WHOLESALE_DISCOUNT_LABEL}
-              </Text>
-              <Text style={styles.discountValue} numberOfLines={1}>
-                {CART_PAGE_UI.DISCOUNT_AMOUNT(
-                  formatPriceRub(summary.selectedWholesaleDiscount),
-                )}
-              </Text>
-            </View>
-          ) : null}
-          {pointsTotal != null ? (
-            <View style={styles.totalRow}>
-              <Text style={styles.payableLabel}>
-                {CART_PAGE_UI.POINTS_PAYABLE_LABEL}
-              </Text>
-              <Text style={styles.totalValue} numberOfLines={1}>
-                {formatLoyaltyPointsAmount(pointsTotal)}
-              </Text>
-            </View>
-          ) : null}
-          {deliveryCost ??
-            (pointsTotal != null ? null : (
+            {summary.selectedDiscount > 0 || summary.selectedPromoDiscount > 0 ? (
               <View style={styles.totalRow}>
-                <Text style={styles.payableLabel}>{CART_PAGE_UI.PAYABLE_LABEL}</Text>
-                <Text style={styles.totalValue} numberOfLines={1}>
-                  {formatPriceRub(summary.selectedTotal)}
+                <Text style={styles.totalLabel}>{CART_PAGE_UI.PRICE_LABEL}</Text>
+                <Text style={styles.listPrice} numberOfLines={1}>
+                  {formatPriceRub(summary.selectedListTotal)}
                 </Text>
               </View>
-            ))}
+            ) : null}
+            {summary.selectedDiscount > 0 ? (
+              <View style={styles.totalRow}>
+                <Text style={styles.discountLabel}>{CART_PAGE_UI.DISCOUNT_LABEL}</Text>
+                <Text style={styles.discountValue} numberOfLines={1}>
+                  {CART_PAGE_UI.DISCOUNT_AMOUNT(
+                    formatPriceRub(summary.selectedDiscount),
+                  )}
+                </Text>
+              </View>
+            ) : null}
+            {summary.selectedPromoDiscount > 0 ? (
+              <View style={styles.totalRow}>
+                <Text style={styles.discountLabel}>
+                  {CART_PAGE_UI.PROMO_DISCOUNT_LABEL}
+                </Text>
+                <Text style={styles.discountValue} numberOfLines={1}>
+                  {CART_PAGE_UI.DISCOUNT_AMOUNT(
+                    formatPriceRub(summary.selectedPromoDiscount),
+                  )}
+                </Text>
+              </View>
+            ) : null}
+            {summary.selectedWholesaleDiscount > 0 ? (
+              <View style={styles.totalRow}>
+                <Text style={styles.discountLabel}>
+                  {CART_PAGE_UI.WHOLESALE_DISCOUNT_LABEL}
+                </Text>
+                <Text style={styles.discountValue} numberOfLines={1}>
+                  {CART_PAGE_UI.DISCOUNT_AMOUNT(
+                    formatPriceRub(summary.selectedWholesaleDiscount),
+                  )}
+                </Text>
+              </View>
+            ) : null}
+            {pointsTotal != null ? (
+              <View style={styles.totalRow}>
+                <Text style={styles.payableLabel}>
+                  {CART_PAGE_UI.POINTS_PAYABLE_LABEL}
+                </Text>
+                <Text style={styles.totalValue} numberOfLines={1}>
+                  {formatLoyaltyPointsAmount(pointsTotal)}
+                </Text>
+              </View>
+            ) : null}
+            {deliveryCost ??
+              (pointsTotal != null ? null : (
+                <View style={styles.totalRow}>
+                  <Text style={styles.payableLabel}>{CART_PAGE_UI.PAYABLE_LABEL}</Text>
+                  <Text style={styles.totalValue} numberOfLines={1}>
+                    {formatPriceRub(summary.selectedTotal)}
+                  </Text>
+                </View>
+              ))}
+          </View>
         </View>
+
+        {pointsTotal != null ? (
+          <Text style={styles.checkoutHint}>{CART_PAGE_UI.POINTS_PAYMENT_NOTE}</Text>
+        ) : null}
+        {!canCheckout && summary.checkoutBlockReason ? (
+          <Text style={styles.checkoutHint}>{summary.checkoutBlockReason}</Text>
+        ) : null}
+        {error ? (
+          <Text style={styles.checkoutHint} accessibilityRole="alert">
+            {error}
+          </Text>
+        ) : null}
+        {success ? <Text style={styles.checkoutSuccess}>{success}</Text> : null}
+
+        <AppButton
+          label={
+            isSubmitting
+              ? CHECKOUT_FORM_UI.SUBMIT_LOADING
+              : CART_PAGE_UI.CHECKOUT_SELLER
+          }
+          variant="primary"
+          style={styles.checkoutButton}
+          disabled={!canCheckout || submitDisabled}
+          onPress={onSubmit}
+        />
+
+        <Text style={styles.checkoutLegal}>
+          {CART_PAGE_UI.CHECKOUT_LEGAL_HINT_PREFIX}
+          <Text
+            style={styles.checkoutLegalLink}
+            onPress={() => router.push("/legal/privacy")}
+          >
+            {CART_PAGE_UI.CHECKOUT_LEGAL_PRIVACY_LINK}
+          </Text>
+          {CART_PAGE_UI.CHECKOUT_LEGAL_HINT_MIDDLE}
+          <Text
+            style={styles.checkoutLegalLink}
+            onPress={() => router.push("/legal/offer")}
+          >
+            {CART_PAGE_UI.CHECKOUT_LEGAL_OFFER_LINK}
+          </Text>
+        </Text>
       </View>
-
-      {pointsTotal != null ? (
-        <Text style={styles.checkoutHint}>{CART_PAGE_UI.POINTS_PAYMENT_NOTE}</Text>
-      ) : null}
-      {!canCheckout && summary.checkoutBlockReason ? (
-        <Text style={styles.checkoutHint}>{summary.checkoutBlockReason}</Text>
-      ) : null}
-      {error ? (
-        <Text style={styles.checkoutHint} accessibilityRole="alert">
-          {error}
-        </Text>
-      ) : null}
-      {success ? <Text style={styles.checkoutSuccess}>{success}</Text> : null}
-
-      <AppButton
-        label={
-          isSubmitting ? CHECKOUT_FORM_UI.SUBMIT_LOADING : CART_PAGE_UI.CHECKOUT_SELLER
-        }
-        variant="primary"
-        style={styles.checkoutButton}
-        disabled={!canCheckout || submitDisabled}
-        onPress={onSubmit}
-      />
-
-      <Text style={styles.checkoutLegal}>
-        {CART_PAGE_UI.CHECKOUT_LEGAL_HINT_PREFIX}
-        <Text
-          style={styles.checkoutLegalLink}
-          onPress={() => router.push("/legal/privacy")}
-        >
-          {CART_PAGE_UI.CHECKOUT_LEGAL_PRIVACY_LINK}
-        </Text>
-        {CART_PAGE_UI.CHECKOUT_LEGAL_HINT_MIDDLE}
-        <Text
-          style={styles.checkoutLegalLink}
-          onPress={() => router.push("/legal/offer")}
-        >
-          {CART_PAGE_UI.CHECKOUT_LEGAL_OFFER_LINK}
-        </Text>
-      </Text>
     </View>
   );
 };

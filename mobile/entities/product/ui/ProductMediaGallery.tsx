@@ -86,19 +86,6 @@ export const ProductMediaGallery = ({
   const rootStyle = isDetail
     ? [styles.detailRoot, isSplitLayout && styles.detailRootSplit]
     : styles.root;
-  const counterStyle = isDetail ? styles.detailCounter : styles.counter;
-
-  const renderCounter = () => {
-    if (!hasMultipleSlides) {
-      return null;
-    }
-    return (
-      <Text style={counterStyle}>
-        {safeSlideIndex + 1} / {mediaSlides.length}
-      </Text>
-    );
-  };
-
   const renderThumbs = () => {
     if (!hasMultipleSlides) {
       return null;
@@ -199,7 +186,6 @@ export const ProductMediaGallery = ({
             ) : null}
           </View>
         ) : null}
-        {renderCounter()}
         {product ? (
           <ProductInstagramPostMediaOverlay
             product={product}

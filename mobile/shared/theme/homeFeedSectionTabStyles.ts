@@ -1,14 +1,21 @@
 import { izShadows } from "@izibuy/design-tokens";
 
+import { HOME_FEED_SECTION_GAP } from "@/features/home-feed/lib/homeFeedSectionLayout";
 import { createThemedStyles } from "@/shared/theme/createThemedStyles";
 
-/** Паритет web `.home-feed-section-tabs` / `.home-feed-sellers` / SearchInput.css. */
+/**
+ * Паритет web `.home-feed-section-tabs` / `.home-feed-sellers` / SearchInput.css.
+ * Web: `margin: space-4 0 space-3`.
+ * marginTop: listHeader `gap` уже 8 → вычитаем, иначе boost→tabs = 24.
+ * marginBottom: каталог — sibling FlatList (не в gap) → полный space-3 = 12.
+ * sellers/categories в header: `afterTabs` −gap, иначе tabs→panel = 20.
+ */
 export const useHomeFeedSectionTabStyles = createThemedStyles((theme) => ({
   row: {
     flexDirection: "row",
     /** Web `.home-feed-section-tabs { gap: 0.6rem }` */
     gap: 9.6,
-    marginTop: theme.spacing[4],
+    marginTop: theme.spacing[4] - HOME_FEED_SECTION_GAP,
     marginBottom: theme.spacing[3],
   },
   tab: {
@@ -34,6 +41,10 @@ export const useHomeFeedSectionTabStyles = createThemedStyles((theme) => ({
   },
   tabLabelActive: {
     color: theme.colors.action,
+  },
+  /** Компенсация listHeader gap после tabs (итог tabs→panel = space-3). */
+  afterTabs: {
+    marginTop: -HOME_FEED_SECTION_GAP,
   },
   sellers: {
     gap: theme.spacing[3],

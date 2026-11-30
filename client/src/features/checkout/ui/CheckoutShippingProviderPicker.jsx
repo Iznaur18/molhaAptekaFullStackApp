@@ -131,10 +131,15 @@ export function CheckoutShippingProviderPicker({
   // Локальную службу продавец задаёт на товаре: выбирать её покупателю не из
   // чего, но видеть, кто повезёт, он должен.
   const productCarrierFixed = productCarrier === PRODUCT_DELIVERY_CARRIER_LOBO;
+  // Gitorg — тоже поле товара: даже если group.courierDelivery устарел,
+  // карточку «Курьеры Gitorg» держим выбранной по productCarrier.
+  const productCarrierIsGitorg = productCarrier === PRODUCT_DELIVERY_CARRIER_GITORG;
   const isCourierSelected =
-    !productCarrierFixed &&
-    (courierDelivery === "courier" || courierDelivery === "mixed");
+    productCarrierIsGitorg ||
+    (!productCarrierFixed &&
+      (courierDelivery === "courier" || courierDelivery === "mixed"));
   const isSellerSelected =
+    !productCarrierIsGitorg &&
     !productCarrierFixed &&
     (courierDelivery === "seller" || courierDelivery === "mixed");
 

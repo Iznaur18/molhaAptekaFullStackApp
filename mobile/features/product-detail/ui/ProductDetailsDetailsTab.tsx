@@ -320,7 +320,10 @@ export const ProductDetailsDetailsTab = ({
 
   const contentSwitcherPanel = (
     <View
-      style={styles.contentSwitcherPanel}
+      style={[
+        styles.contentSwitcherPanel,
+        showDelivery ? styles.contentSwitcherPanelEdge : null,
+      ]}
       role={showContentTabs && Platform.OS === "web" ? "tabpanel" : undefined}
       accessibilityLabel={panelAriaLabel}
     >

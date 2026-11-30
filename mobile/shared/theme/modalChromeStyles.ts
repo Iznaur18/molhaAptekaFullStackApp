@@ -1456,9 +1456,10 @@ export const useInstallmentPassportShareConsentModalStyles = createThemedStyles(
 export const useProductModalShellStyles = createThemedStyles((theme) => ({
   backdrop: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: theme.spacing[4],
+    alignItems: "stretch",
+    justifyContent: "flex-end",
+    /* Web mobile: sheet edge-to-edge; padding только сверху под status bar. */
+    paddingHorizontal: 0,
   },
   backdropFullScreen: {
     flex: 1,
@@ -1470,11 +1471,15 @@ export const useProductModalShellStyles = createThemedStyles((theme) => ({
   },
   panel: {
     width: "100%",
+    maxWidth: "100%",
     flexShrink: 1,
     minHeight: 0,
     flexDirection: "column",
     overflow: "hidden",
-    borderRadius: theme.radius.md,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
     backgroundColor: theme.colors.surface,
     ...Platform.select({
       ios: {

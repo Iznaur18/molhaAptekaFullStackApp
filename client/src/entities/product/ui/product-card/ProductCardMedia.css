@@ -93,9 +93,9 @@
   );
 }
 
-/* Тёмная тема: --iz-color-on-contrast там тёмный, и «Буст» на жёлтом выглядел
-   чёрным. Текст ленты белый в обеих темах. */
-:root[data-theme="dark"] .product-card__promotion-ribbon--tier-1 {
+/* Тёмная тема: --iz-color-on-contrast там тёмный — ленты Буст/Топ белые. */
+:root[data-theme="dark"] .product-card__promotion-ribbon--tier-1,
+:root[data-theme="dark"] .product-card__promotion-ribbon--tier-2 {
   color: #fff;
 }
 
@@ -218,7 +218,8 @@
   width: var(--product-card-gallery-dot-size);
   height: var(--product-card-gallery-dot-size);
   border-radius: 999px;
-  background: var(--iz-color-on-contrast);
+  /* Поверх фото: onContrast в dark тёмный — точки пропадают. */
+  background: #fff;
   opacity: 0.42;
   transition:
     width 0.22s cubic-bezier(0.22, 1, 0.36, 1),

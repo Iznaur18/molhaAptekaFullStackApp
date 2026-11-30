@@ -678,8 +678,7 @@
 
 /* ——— Вариант 2: плавающая «стеклянная» панель-остров, ghost-кнопки, CTA «+» ——— */
 .app-shell--header-v2 {
-  /* зазор сверху = sticky-смещению панели, чтобы не было скачка при скролле;
-     тот же gutter уходит в padding-bottom (сверх clearance под nav). */
+  /* Верх/низ shell: 0.5rem (снизу — сверх clearance под nav). */
   --app-shell-block-padding-y: 0.5rem;
 }
 
@@ -689,10 +688,7 @@
 }
 
 .app-shell--header-v2 .app-shell__header--v2 {
-  /* Сам header остаётся в обычном потоке (баннер внутри него скроллится
-     вместе со страницей), жёстко фиксируется только панель поиска/кнопок
-     (см. правило ниже) — она не сдвигается ни при скролле, ни при смене
-     настроек (баннер, категории и т.п.). */
+  /* Панель поиска/кнопок в потоке — уходит со скроллом вместе с баннером. */
   position: static;
   z-index: 50;
   box-sizing: border-box;
@@ -713,16 +709,14 @@
 /* Макет главной (ноябрь 2026): без общей «капсулы» — белое поле поиска и рядом
    отдельные оранжевые кнопки-квадратики со скруглением. */
 .app-shell--header-v2 .app-shell__header-panel {
-  position: fixed;
-  top: var(--app-shell-header-fixed-top, 0.5rem);
-  left: 50%;
-  transform: translateX(-50%);
+  position: static;
   z-index: 50;
   box-sizing: border-box;
-  width: min(100%, var(--app-shell-max-width, 60rem));
+  width: 100%;
   max-width: 100%;
   min-width: 0;
-  padding: 0 var(--app-shell-content-inline-padding);
+  /* Inline pad уже у `.app-shell` — не дублируем (раньше нужно было из‑за fixed). */
+  padding: 0;
   border: none;
   border-radius: 0;
   overflow: visible;
@@ -948,17 +942,6 @@
 .app-shell--header-v2 .app-shell__list-product-button:focus-visible {
   outline: 2px solid var(--iz-color-action);
   outline-offset: 2px;
-}
-
-/* Компенсация под зафиксированную панель: её высота (2.75rem) + смещение
-   сверху (0.5rem) + прежний зазор до контента. Правило срабатывает только
-   когда панель реально отрисована, поэтому на остальных страницах (корзина,
-   профиль и т.д.) лишнего отступа не появляется. Баннер шапки на фиксацию
-   не влияет: он остаётся в потоке и уходит со скроллом. */
-.app-shell--header-v2:has(.app-shell__header-panel) {
-  padding-top: calc(
-    var(--app-shell-header-fixed-top, 0.5rem) + 2.75rem + var(--iz-space-2)
-  );
 }
 
 @media (prefers-reduced-motion: reduce) {

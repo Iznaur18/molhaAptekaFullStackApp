@@ -31,7 +31,7 @@ export function useProductCardChromeFlags(props, currentUserId) {
     isMineMode = false,
     highlightCatalogPromotion = false,
     promotionFullWidth = false,
-    highlightRaffleProduct = false,
+    highlightRaffleProduct: _highlightRaffleProduct = false,
     isModerationQueue = false,
     onDeleteProduct,
   } = props;
@@ -85,8 +85,6 @@ export function useProductCardChromeFlags(props, currentUserId) {
     !showBannerLayout && (showDiscountBadge || showLoyaltyPointsBadge);
   const showWishlistToggle =
     !isMineMode && !isModerationQueue && !isProductSellerClosedNow(product);
-  const showRaffleParticipantChrome =
-    (highlightRaffleProduct || showRaffleBadge) && !isMineMode && !isModerationQueue;
   const showOutOfStockChrome = !isModerationQueue && isProductOutOfStock(product);
   const showSellerClosedChrome =
     !isModerationQueue && !showOutOfStockChrome && isProductSellerClosedNow(product);
@@ -125,19 +123,12 @@ export function useProductCardChromeFlags(props, currentUserId) {
         "product-card",
         showOutOfStockChrome ? "product-card--out-of-stock" : "",
         showSellerClosedChrome ? "product-card--seller-closed" : "",
-        showRaffleParticipantChrome ? "product-card--raffle-participant" : "",
         showBannerLayout ? "product-card--banner-layout" : "",
         isModerationQueue ? "product-card--list" : "",
       ]
         .filter(Boolean)
         .join(" "),
-    [
-      isModerationQueue,
-      showBannerLayout,
-      showOutOfStockChrome,
-      showSellerClosedChrome,
-      showRaffleParticipantChrome,
-    ],
+    [isModerationQueue, showBannerLayout, showOutOfStockChrome, showSellerClosedChrome],
   );
 
   const frameClassName = useMemo(

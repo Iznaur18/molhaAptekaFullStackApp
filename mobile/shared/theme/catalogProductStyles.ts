@@ -32,6 +32,7 @@ import { PRODUCT_DETAILS_SELLER_PREVIEW_LAYOUT as SP } from "@/entities/product/
 import { PRODUCT_DETAILS_BADGE_SOFT_COLORS } from "@/entities/product/lib/productDetailsBadgeSoftPalette";
 import { resolveProductCardSoftElevationShadow } from "@/entities/product/lib/productCardPromotionFramePalette";
 import { PRODUCT_CARD_RATING_LAYOUT as RL } from "@/entities/product/lib/productCardRatingLayout";
+import { PRODUCT_CARD_GALLERY_DOT_COLOR } from "@/entities/product/lib/productCardGalleryDotsLayout";
 import {
   PRODUCT_CARD_DESKTOP_LAYOUT as PCD,
   PRODUCT_CARD_MOBILE_CATALOG_LAYOUT as MCL,
@@ -690,7 +691,8 @@ export const useProductCardBannerStyles = createThemedStyles((theme, layout) => 
       backgroundColor: BANNER.accent,
     },
     tierBadgeText: {
-      color: theme.colors.onContrast,
+      /* danger-плашка: onContrast в dark тёмный — нужен белый. */
+      color: "#ffffff",
       fontSize: 11.5,
       fontWeight: "600",
       lineHeight: 14,
@@ -1011,7 +1013,7 @@ export const useProductCardMediaGalleryNavStyles = createThemedStyles(
   }),
 );
 
-export const useProductCardGalleryDotsStyles = createThemedStyles((theme, layout) => ({
+export const useProductCardGalleryDotsStyles = createThemedStyles(() => ({
   root: {
     position: "absolute",
     left: 0,
@@ -1027,7 +1029,7 @@ export const useProductCardGalleryDotsStyles = createThemedStyles((theme, layout
   dot: {
     height: 5,
     borderRadius: 999,
-    backgroundColor: theme.colors.onContrast,
+    backgroundColor: PRODUCT_CARD_GALLERY_DOT_COLOR,
   },
 }));
 
@@ -2359,17 +2361,27 @@ export const useProductDetailScreenStyles = createThemedStyles((theme, layout) =
     fontSize: 13,
     fontWeight: "700",
   },
+  // Горизонтальный скролл при большом N — паритет web track-scroll.
+  buyNFreeTrackScroll: {
+    width: "100%",
+    maxWidth: "100%",
+    minWidth: 0,
+    flexGrow: 0,
+    flexShrink: 0,
+  },
   buyNFreeTrack: {
     flexDirection: "row",
     flexWrap: "nowrap",
     alignItems: "center",
-    justifyContent: "space-between",
     gap: 8,
-    width: "100%",
+    flexGrow: 1,
+    minWidth: "100%",
   },
   buyNFreeStamp: {
-    flex: 1,
-    minWidth: 0,
+    flexGrow: 1,
+    flexShrink: 0,
+    flexBasis: 40,
+    minWidth: 40,
     height: 34,
     borderRadius: 999,
     borderWidth: 1.5,
@@ -2400,8 +2412,10 @@ export const useProductDetailScreenStyles = createThemedStyles((theme, layout) =
     color: theme.colors.action,
   },
   buyNFreeGift: {
-    flex: 1.35,
-    minWidth: 0,
+    flexGrow: 1.35,
+    flexShrink: 0,
+    flexBasis: 96,
+    minWidth: 96,
     height: 34,
     paddingHorizontal: 10,
     borderRadius: 999,
@@ -2666,15 +2680,18 @@ export const useProductDetailScreenStyles = createThemedStyles((theme, layout) =
     color: layout.isDim ? theme.colors.text : theme.colors.onContrast,
     fontWeight: CS.tabFontWeight,
   },
-  /** Паритет с web `product-details-content-switcher__panel`. */
+  /** Паритет с web `product-details-content-switcher__panel` — без chrome. */
   contentSwitcherPanel: {
     minWidth: 0,
     paddingVertical: CS.panelPaddingVertical,
     paddingHorizontal: CS.panelPaddingHorizontal,
     borderWidth: CS.panelBorderWidth,
-    borderColor: theme.colors.border,
     borderRadius: CS.panelBorderRadius,
-    backgroundColor: theme.colors.surfaceMuted,
+    backgroundColor: "transparent",
+  },
+  /** Delivery: без лишнего inset — ширина как у seller-stack (gutter 16). */
+  contentSwitcherPanelEdge: {
+    paddingHorizontal: 0,
   },
   descriptionText: {
     fontSize: 14.4,
@@ -2733,14 +2750,15 @@ export const useProductDetailsFeatureCardStyles = createThemedStyles(
       paddingVertical: FC.cardPaddingVertical,
       paddingHorizontal: FC.cardPaddingHorizontal,
       borderRadius: FC.cardBorderRadius,
-      backgroundColor: theme.colors.bg,
+      /* Dark: фиолетовый wash как у аукциона — все тизеры одинаковые. */
+      backgroundColor: layout.isDim ? theme.colors.accentSoft : theme.colors.bg,
       borderWidth: FC.cardBorderWidth,
-      borderColor: theme.colors.border,
+      borderColor: layout.isDim ? `${theme.colors.accent}73` : theme.colors.border,
       ...(Platform.OS === "ios" ? { borderCurve: "continuous" as const } : null),
     },
     cardPressed: {
-      backgroundColor: theme.colors.actionSoft,
-      borderColor: theme.colors.actionBorder,
+      backgroundColor: layout.isDim ? theme.colors.accentSoft : theme.colors.actionSoft,
+      borderColor: layout.isDim ? theme.colors.accent : theme.colors.actionBorder,
     },
     cardDisabled: {
       opacity: FC.disabledOpacity,
@@ -2751,10 +2769,12 @@ export const useProductDetailsFeatureCardStyles = createThemedStyles(
       borderRadius: FC.iconRadius,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: theme.colors.surfaceMuted,
+      backgroundColor: layout.isDim
+        ? `${theme.colors.accent}33`
+        : theme.colors.surfaceMuted,
     },
     iconColor: {
-      color: theme.colors.action,
+      color: layout.isDim ? theme.colors.accent : theme.colors.action,
     },
     textWrap: {
       flex: 1,
@@ -2774,7 +2794,7 @@ export const useProductDetailsFeatureCardStyles = createThemedStyles(
       fontSize: FC.subtitleFontSize,
       fontWeight: FC.subtitleFontWeight,
       lineHeight: FC.subtitleLineHeight,
-      color: theme.colors.action,
+      color: layout.isDim ? theme.colors.accent : theme.colors.action,
     },
     chevronWrap: {
       flexShrink: 0,
@@ -2782,7 +2802,7 @@ export const useProductDetailsFeatureCardStyles = createThemedStyles(
       justifyContent: "center",
     },
     chevronColor: {
-      color: theme.colors.action,
+      color: layout.isDim ? theme.colors.accent : theme.colors.action,
     },
   }),
 );
@@ -2803,7 +2823,8 @@ export const useProductPickupDetailsPanelStyles = createThemedStyles(
       borderRadius: PL.methodBorderRadius,
       borderWidth: PL.methodBorderWidth,
       borderColor: theme.colors.border,
-      backgroundColor: theme.colors.surface,
+      /* Контраст к page surface: recessed muted card. */
+      backgroundColor: theme.colors.surfaceMuted,
       ...(Platform.OS === "ios" ? { borderCurve: "continuous" as const } : null),
     },
     methodPressed: {
@@ -2816,8 +2837,14 @@ export const useProductPickupDetailsPanelStyles = createThemedStyles(
       borderRadius: PL.iconRadius,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: theme.colors.surfaceMuted,
+      backgroundColor: theme.colors.surfaceElevated,
       flexShrink: 0,
+      ...(layout.colorScheme === "custom"
+        ? {
+            borderWidth: 1,
+            borderColor: theme.colors.action,
+          }
+        : null),
     },
     iconColor: {
       color: theme.colors.action,
@@ -2851,7 +2878,7 @@ export const useProductPickupDetailsPanelStyles = createThemedStyles(
       paddingVertical: PL.actionPaddingVertical,
       paddingHorizontal: PL.actionPaddingHorizontal,
       borderRadius: PL.actionBorderRadius,
-      backgroundColor: theme.colors.surfaceMuted,
+      backgroundColor: theme.colors.surfaceElevated,
       alignItems: "center",
       justifyContent: "center",
     },

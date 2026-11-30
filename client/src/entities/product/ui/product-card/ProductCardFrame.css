@@ -90,8 +90,3 @@
 .product-card-promotion-frame.product-card-premium-frame > .product-card:hover {
   box-shadow: none;
 }
-
-.product-card--raffle-participant {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--iz-color-warning) 45%, transparent);
-  background: var(--iz-color-surface);
-}
