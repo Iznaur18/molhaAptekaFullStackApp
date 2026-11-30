@@ -30,23 +30,12 @@ export const LuckyBoxGiftIcon = ({
       height={size}
       viewBox="0 0 48 48"
       fill="none"
-      style={[
-        used ? { opacity: 0.25, transform: [{ scale: 0.85 }] } : null,
-        style,
-      ]}
+      style={[used ? { opacity: 0.25, transform: [{ scale: 0.85 }] } : null, style]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
       <Rect x="5" y="13" width="38" height="9" rx="3" fill={color} />
-      <Rect
-        x="8.5"
-        y="22"
-        width="31"
-        height="17"
-        rx="3"
-        fill={color}
-        opacity={0.85}
-      />
+      <Rect x="8.5" y="22" width="31" height="17" rx="3" fill={color} opacity={0.85} />
       <Rect x="21" y="13" width="6" height="26" fill={ribbon} />
       <Path d="M24 12c-1.8-4.4-9-4.8-9-1 0 2.6 5 3.4 9 1Z" fill={color} />
       <Path d="M24 12c1.8-4.4 9-4.8 9-1 0 2.6-5 3.4-9 1Z" fill={color} />

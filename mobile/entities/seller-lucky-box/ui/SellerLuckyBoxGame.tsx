@@ -269,8 +269,7 @@ export const SellerLuckyBoxGame = ({
                             <Text
                               style={[
                                 styles.boxFaceLabel,
-                                boxState === "picked-win" &&
-                                  styles.boxFaceLabelWin,
+                                boxState === "picked-win" && styles.boxFaceLabelWin,
                               ]}
                             >
                               {UI.BOX_PRIZE_LABEL}
@@ -286,12 +285,7 @@ export const SellerLuckyBoxGame = ({
                           </Text>
                         </>
                       ) : (
-                        <Text
-                          style={[
-                            styles.boxFaceValue,
-                            styles.boxFaceValueEmpty,
-                          ]}
-                        >
+                        <Text style={[styles.boxFaceValue, styles.boxFaceValueEmpty]}>
                           {face}
                         </Text>
                       )}
