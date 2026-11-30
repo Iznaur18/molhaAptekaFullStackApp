@@ -1,5 +1,6 @@
 import {
   ORDER_FULFILLMENT_DELIVERY,
+  PRODUCT_DELIVERY_CARRIER_GITORG,
   PRODUCT_DELIVERY_CARRIER_SELLER,
   calculateSellerDeliveryFee,
   isProductPointsSaleActive,
@@ -150,7 +151,11 @@ export function groupCartLinesBySeller<TLine extends CartSellerGroupLine>(
     } else if (group.deliveryCarrier !== carrier) {
       group.deliveryCarrier = "mixed";
     }
-    if (product.productCourierDeliveryEnabled !== true) {
+    // Курьер Gitorg — по полю перевозчика (и legacy-флагу внутри resolve).
+    // Раньше смотрели только productCourierDeliveryEnabled: товар с
+    // productDeliveryCarrier=gitorg без флага шёл как «продавцом», и в
+    // чекауте пропадала карточка «Курьеры Gitorg».
+    if (carrier !== PRODUCT_DELIVERY_CARRIER_GITORG) {
       group.courierDelivery = false;
     }
     if (!group.sellerName && profile.sellerName) {

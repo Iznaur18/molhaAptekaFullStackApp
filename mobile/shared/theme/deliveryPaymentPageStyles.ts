@@ -122,6 +122,10 @@ export const useDeliveryPaymentPageStyles = createThemedStyles((theme, layout) =
     borderColor: theme.colors.action,
     backgroundColor: theme.colors.actionSurface,
   },
+  /** Паритет web `.delivery-payment-page__method-input` — отступ сверху у текста. */
+  methodCheckbox: {
+    marginTop: 3,
+  },
   methodCopy: {
     flex: 1,
     gap: 4,

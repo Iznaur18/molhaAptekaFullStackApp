@@ -11,7 +11,8 @@ export const PRODUCT_DETAILS_CONTENT_SWITCHER_LAYOUT = {
   tabLineHeight: 21.2,
   tabFontWeight: "500" as const,
   panelPaddingVertical: 13.6,
+  /** Inset для description/chars/returns. Delivery — edge-bleed (0). */
   panelPaddingHorizontal: 16,
-  panelBorderRadius: 16,
-  panelBorderWidth: 1,
+  panelBorderRadius: 0,
+  panelBorderWidth: 0,
 } as const;

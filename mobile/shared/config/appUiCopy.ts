@@ -343,6 +343,15 @@ export const CART_PAGE_UI = {
   WHOLESALE_DISCOUNT_LABEL: "Оптовая скидка",
   DELIVERY_FEE_LABEL: "Доставка",
   DELIVERY_FEE_VALUE: "Индивидуальная плата при получении",
+  /** Сумму курьеру Gitorg назначает покупатель — паритет web `CART_DELIVERY_FEE_UI`. */
+  COURIER_FEE_LABEL: "Курьеру за доставку",
+  COURIER_FEE_HINT: "Чем выше сумма, тем быстрее найдётся курьер.",
+  COURIER_FEE_DECREASE: "Уменьшить на 25 ₽",
+  COURIER_FEE_INCREASE: "Увеличить на 25 ₽",
+  COURIER_FEE_MIN_RUB: 100,
+  COURIER_FEE_STEP_RUB: 25,
+  COURIER_FEE_PRESETS_RUB: [100, 150, 200, 300] as const,
+  COURIER_FEE_PRESETS_ARIA: "Быстро выбрать сумму курьеру",
   WHOLESALE_LINE_BADGE: "Опт",
   /** Бейдж строки корзины с товаром-призом из игр продавца. */
   PRIZE_LINE_BADGE: "🎁 Приз",
@@ -378,6 +387,8 @@ export const CART_PAGE_UI = {
   SECTION_SELLER_FALLBACK: "Продавец",
   /** Товары одного продавца везут разные службы — одним заказом с доставкой нельзя. */
   MIXED_CARRIERS_NOTE: "Товары едут разными службами — оформите по отдельности",
+  /** Подпись у строки товара без доставки, когда у продавца службы разные. */
+  LINE_PICKUP_ONLY: "Только самовывоз",
   /** Цена доставки в строке продавца — ещё до оформления. */
   DELIVERY_HINT_FREE: "Доставка бесплатно",
   DELIVERY_HINT_FROM: (formatted: string) => `Доставка от ${formatted}`,
@@ -1335,6 +1346,11 @@ export const CHECKOUT_FORM_UI = {
     minutes ? `${formatted} · курьер ~${minutes} мин в пути` : formatted,
   /** Примерная цена внешней службы (ЛОБО) — паритет web `CheckoutShippingEstimate`. */
   SHIPPING_PROVIDER_LOBO: "ЛОБО",
+  /** Курьеры площадки на товаре — паритет web badge/courier. */
+  SHIPPING_PROVIDER_GITORG: "Курьеры Gitorg",
+  /** Паритет web `SHIPPING_PROVIDER_COURIER` — карточка выбора. */
+  SHIPPING_PROVIDER_COURIER: "Курьеры Gitorg",
+  GITORG_COURIER_CARD_ONLY_HINT: "С курьером площадки — оплата картой при получении",
   /** Цена службы в итоге: у ЛОБО примерная (web `CARRIER_DELIVERY_APPROX`). */
   CARRIER_DELIVERY_APPROX: (formatted: string) => `≈ ${formatted}`,
   SHIPPING_ESTIMATE_UNAVAILABLE:
@@ -1342,7 +1358,11 @@ export const CHECKOUT_FORM_UI = {
   SHIPPING_ESTIMATE_OUT_OF_ZONE:
     "Служба доставки не возит по этому адресу. Выберите самовывоз или другой адрес.",
   SHIPPING_PROVIDER_BADGE_CAPTION: "Доставку выполняет",
+  SHIPPING_PROVIDER_BADGE_CAPTION_PLURAL: "Доставку выполняют",
   SHIPPING_PROVIDER_BADGE_SELLER: "Продавец",
+  SHIPPING_PROVIDER_BADGE_COURIER: "Курьеры Gitorg",
+  SHIPPING_PROVIDER_SINGLE_COURIER: "Доставку выполняют курьеры Gitorg",
+  SHIPPING_PROVIDER_SINGLE_SELLER: "Доставку выполняет продавец",
   CDEK_UNAVAILABLE: "СДЭК сейчас не отвечает",
   CDEK_POINT_REQUIRED: "Выберите пункт выдачи СДЭК и укажите получателя с телефоном",
   CDEK_CITY_LABEL: "Город получения",
@@ -1398,7 +1418,7 @@ export const CHECKOUT_FORM_UI = {
   PAYMENT_METHOD_CARD_SOON: "Скоро",
   PAYMENT_METHOD_NOT_ACCEPTED: "Продавец не принимает",
   LABEL_SHIPPING_PROVIDER: "Служба доставки",
-  SHIPPING_PROVIDER_SELLER: "Продавцом",
+  SHIPPING_PROVIDER_SELLER: "Доставка продавцом",
   SHIPPING_PROVIDER_SOON: "Скоро",
   LABEL_SHIPPING_SERVICE: "Тип доставки",
   SHIPPING_SERVICE_COURIER: "Курьер",

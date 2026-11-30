@@ -4,7 +4,7 @@ export const PRODUCT_PICKUP_DETAILS_PANEL_LAYOUT = {
   methodGap: 14,
   methodPaddingVertical: 12,
   methodPaddingHorizontal: 14,
-  methodBorderRadius: 14,
+  methodBorderRadius: 16,
   methodBorderWidth: 1,
   iconSize: 44,
   iconRadius: 12,

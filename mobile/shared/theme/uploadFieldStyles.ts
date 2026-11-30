@@ -265,7 +265,14 @@ export const useAddToCartButtonStyles = createThemedStyles((theme) => ({
     ...(Platform.OS === "ios" ? { borderCurve: "continuous" as const } : null),
   },
   detailDockAddButtonText: {
+    /* Silver/action fill: onContrast тёмный в dark — читается на белой кнопке. */
     color: theme.colors.onContrast,
+    fontWeight: "600",
+    fontSize: 16.3,
+  },
+  detailDockGoToCartButtonText: {
+    /* Success/green fill — белый текст. */
+    color: "#ffffff",
     fontWeight: "600",
     fontSize: 16.3,
   },
@@ -459,7 +466,8 @@ export const useAddToCartButtonStyles = createThemedStyles((theme) => ({
     backgroundColor: theme.colors.danger,
   },
   bannerButtonText: {
-    color: theme.colors.onContrast,
+    /* danger fill: onContrast в dark тёмный. */
+    color: "#ffffff",
     fontSize: 14.72,
     fontWeight: "600",
     lineHeight: 17.7,

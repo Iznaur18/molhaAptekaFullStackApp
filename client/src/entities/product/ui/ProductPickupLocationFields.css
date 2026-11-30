@@ -46,6 +46,12 @@
   cursor: pointer;
 }
 
+/* Dark: action = серебро; кнопка «Добавить точку» — фиолет (паритет mobile). */
+:root[data-theme="dark"] .product-pickup-location-fields__add {
+  background: #7c3aed;
+  color: #ffffff;
+}
+
 .product-pickup-location-fields__methods {
   display: flex;
   flex-direction: column;

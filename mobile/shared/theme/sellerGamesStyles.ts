@@ -118,8 +118,11 @@ export const useSellerGamesStyles = createThemedStyles((theme) => ({
   boxFaceLabel: {
     fontSize: 10,
     fontWeight: theme.typography.fontWeightSemibold,
-    color: theme.colors.onContrast,
+    color: theme.colors.action,
     opacity: 0.85,
+  },
+  boxFaceLabelWin: {
+    color: theme.colors.onContrast,
   },
   boxFaceValue: {
     fontSize: 16.8,

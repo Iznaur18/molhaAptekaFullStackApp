@@ -28,7 +28,6 @@ import {
 } from "@/entities/product/lib/productCardMobileCatalogLayout";
 import { useProductCardChromeFlags } from "@/entities/product/lib/useProductCardChromeFlags";
 import { resolveProductCardPromotionFrameStyle } from "@/entities/product/lib/resolveProductCardPromotionFrameStyle";
-import { resolveProductCardRaffleParticipantFrameStyle } from "@/entities/product/lib/resolveProductCardRaffleParticipantFrameStyle";
 import { PRODUCT_CARD_PROMOTION_TIER } from "@/entities/product/lib/productCardPromotionFramePalette";
 import { useProductCardMediaState } from "@/entities/product/lib/useProductCardMediaState";
 import { ProductCardGalleryDots } from "@/entities/product/ui/ProductCardGalleryDots";
@@ -234,10 +233,6 @@ export const ProductCard = memo(
           colors: theme.colors,
         })
       : null;
-    const raffleParticipantFrameStyle =
-      !showCardChrome && flags.showRaffleParticipantChrome
-        ? resolveProductCardRaffleParticipantFrameStyle(theme.colors)
-        : null;
 
     const moderationBadgeVariant = getProductModerationBadgeVariant(product);
     const moderationBadgeLabel = getProductModerationBadgeLabel(product);
@@ -301,7 +296,6 @@ export const ProductCard = memo(
           showOutOfStockOverlay && styles.cardOutOfStock,
           showSellerClosedOverlay && styles.cardOutOfStock,
           promotionFrameStyle,
-          raffleParticipantFrameStyle,
         ]}
         onLayout={
           isCatalogGrid && !desktopCatalogCard ? handleCatalogCardLayout : undefined

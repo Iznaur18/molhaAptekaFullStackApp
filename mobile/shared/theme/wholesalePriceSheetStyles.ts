@@ -7,14 +7,15 @@ export const useWholesalePriceSheetStyles = createThemedStyles((theme) => ({
   backdrop: {
     flex: 1,
     justifyContent: "flex-end",
-    alignItems: "center",
+    alignItems: "stretch",
   },
   dismiss: {
     ...StyleSheet.absoluteFillObject,
   },
   panel: {
     width: "100%",
-    maxWidth: WS.maxWidth,
+    maxWidth: "100%",
+    alignSelf: "stretch",
     maxHeight: "92%",
     backgroundColor: theme.colors.surface,
     borderTopLeftRadius: WS.borderTopRadius,

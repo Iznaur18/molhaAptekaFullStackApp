@@ -22,6 +22,7 @@ type ChromeProduct = Record<string, unknown>;
 type ProductCardChromeOptions = {
   promotionFullWidth?: boolean;
   highlightCatalogPromotion?: boolean;
+  /** @deprecated обводка розыгрыша снята — проп оставлен для call-sites. */
   highlightRaffleProduct?: boolean;
   isMineMode?: boolean;
   isModerationQueue?: boolean;
@@ -32,7 +33,7 @@ export const useProductCardChromeFlags = (
   {
     promotionFullWidth = false,
     highlightCatalogPromotion = true,
-    highlightRaffleProduct = false,
+    highlightRaffleProduct: _highlightRaffleProduct = false,
     isMineMode = false,
     isModerationQueue = false,
   }: ProductCardChromeOptions = {},
@@ -68,9 +69,6 @@ export const useProductCardChromeFlags = (
     const flashSaleBadgeLabel = showFlashSaleBadge
       ? PRODUCT_FLASH_SALE_UI.CATALOG_BADGE(discountPercent)
       : null;
-    const showRaffleParticipantChrome =
-      (highlightRaffleProduct || showRaffleBadge) && !isMineMode && !isModerationQueue;
-
     const showBannerLayout =
       promotionFullWidth &&
       isPromotionActive &&
@@ -103,13 +101,11 @@ export const useProductCardChromeFlags = (
       showRaffleBadge,
       showAffiliateBadge,
       affiliatePercent,
-      showRaffleParticipantChrome,
     };
   }, [
     product,
     promotionFullWidth,
     highlightCatalogPromotion,
-    highlightRaffleProduct,
     isMineMode,
     isModerationQueue,
   ]);

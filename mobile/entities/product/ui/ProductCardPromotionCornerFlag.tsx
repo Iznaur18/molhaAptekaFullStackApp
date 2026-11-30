@@ -83,7 +83,8 @@ export const ProductCardPromotionCornerFlag = ({
         style={[
           styles.text,
           {
-            color: theme.colors.onContrast,
+            /* onContrast в dark тёмный; лента всегда белый текст (web parity). */
+            color: "#ffffff",
             fontSize: L.fontSize,
             lineHeight,
             letterSpacing,

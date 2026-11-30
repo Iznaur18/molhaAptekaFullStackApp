@@ -2,13 +2,14 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { isProductBuyNFreeActive } from "@izibuy/shared-lib";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { ProductBadgeExplainSheet } from "@/entities/product-badge-explain/ui/ProductBadgeExplainSheet";
 import { useMyProductBuyNFreeProgressQuery } from "@/entities/product/model/useMyProductBuyNFreeProgressQuery";
 import { PRODUCT_BUY_N_FREE_UI } from "@/shared/config";
-import { useProductDetailScreenStyles } from "@/shared/theme/catalogProductStyles";
+import { nestedHorizontalScrollProps } from "@/shared/lib/nestedHorizontalScrollProps";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
+import { useProductDetailScreenStyles } from "@/shared/theme/catalogProductStyles";
 
 type ProductDetailsBuyNFreeOfferProps = {
   product: Record<string, unknown>;
@@ -145,8 +146,13 @@ export const ProductDetailsBuyNFreeOffer = ({
           ) : null}
         </View>
 
-        <View
-          style={styles.buyNFreeTrack}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.buyNFreeTrackScroll}
+          contentContainerStyle={styles.buyNFreeTrack}
+          {...nestedHorizontalScrollProps}
+          keyboardShouldPersistTaps="handled"
           importantForAccessibility="no-hide-descendants"
         >
           {Array.from({ length: threshold }, (_, index) => {
@@ -197,7 +203,7 @@ export const ProductDetailsBuyNFreeOffer = ({
               {PRODUCT_BUY_N_FREE_UI.DETAILS_READY_BADGE}
             </Text>
           </View>
-        </View>
+        </ScrollView>
 
         {isAuthorized && variant === "progress" ? (
           <View style={styles.buyNFreeMeter}>

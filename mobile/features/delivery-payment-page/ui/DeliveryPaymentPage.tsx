@@ -49,6 +49,7 @@ import { useProfileAdaptiveLayout } from "@/shared/model/useProfileAdaptiveLayou
 import { useScreenLayout } from "@/shared/model/useScreenLayout";
 import { useDeliveryPaymentPageStyles } from "@/shared/theme/deliveryPaymentPageStyles";
 import { AppButton } from "@/shared/ui/AppButton";
+import { CheckboxBox } from "@/shared/ui/AppCheckbox";
 import { ModalSectionTabs } from "@/shared/ui/ModalSectionTabs";
 import { ScreenErrorState, ScreenLoadingState } from "@/shared/ui/ScreenStates";
 
@@ -469,6 +470,11 @@ export const DeliveryPaymentPage = () => {
                       form.deliveryOutsideRegionEnabled && styles.methodOn,
                     ]}
                   >
+                    <CheckboxBox
+                      checked={form.deliveryOutsideRegionEnabled}
+                      disabled={isSubmitting}
+                      style={styles.methodCheckbox}
+                    />
                     <View style={styles.methodCopy}>
                       <Text style={styles.methodTitle}>
                         {SELLER_COMMERCE_DEFAULTS_UI.OUTSIDE_REGION_LABEL}
@@ -517,6 +523,11 @@ export const DeliveryPaymentPage = () => {
                         onPress={() => togglePaymentMethod(method)}
                         style={[styles.method, checked && styles.methodOn]}
                       >
+                        <CheckboxBox
+                          checked={checked}
+                          disabled={isSubmitting}
+                          style={styles.methodCheckbox}
+                        />
                         <View style={styles.methodCopy}>
                           <Text style={styles.methodTitle}>
                             {

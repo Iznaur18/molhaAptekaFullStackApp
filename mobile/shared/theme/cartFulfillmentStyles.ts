@@ -2,7 +2,7 @@ import { StyleSheet } from "react-native";
 
 import { createThemedStyles } from "@/shared/theme/createThemedStyles";
 
-export const useCartFulfillmentSectionStyles = createThemedStyles((theme) => ({
+export const useCartFulfillmentSectionStyles = createThemedStyles((theme, layout) => ({
   section: {
     marginBottom: 16,
   },
@@ -17,26 +17,11 @@ export const useCartFulfillmentSectionStyles = createThemedStyles((theme) => ({
     fontWeight: "800",
     letterSpacing: -0.7,
     lineHeight: 26,
-    color: theme.colors.ink,
+    /* Web dark: ink → text (ink в dark = canvas). */
+    color: layout.isDim ? theme.colors.text : theme.colors.ink,
     paddingLeft: 12,
     borderLeftWidth: 3.5,
     borderLeftColor: theme.colors.action,
-  },
-  hint: {
-    alignSelf: "flex-start",
-    marginLeft: 12,
-    paddingVertical: 3.5,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    fontSize: theme.typography.font2xs,
-    fontWeight: theme.typography.fontWeightSemibold,
-    letterSpacing: 0.1,
-    lineHeight: 14,
-    color: theme.colors.textSecondary,
-    backgroundColor: `${theme.colors.ink}0F`,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: `${theme.colors.ink}14`,
-    overflow: "hidden",
   },
   // Web: `.cart-seller-row__note` — предупреждение о разных службах.
   note: {
@@ -91,7 +76,8 @@ export const useCartFulfillmentSectionStyles = createThemedStyles((theme) => ({
     fontSize: theme.typography.fontSm,
     lineHeight: theme.typography.leading2xs,
     fontWeight: theme.typography.fontWeightBold,
-    color: theme.colors.ink,
+    /* Web dark: ink → text. */
+    color: layout.isDim ? theme.colors.text : theme.colors.ink,
   },
   discountLabel: {
     fontSize: theme.typography.fontSm,
@@ -129,7 +115,8 @@ export const useCartFulfillmentSectionStyles = createThemedStyles((theme) => ({
     fontSize: theme.typography.font4xl,
     fontWeight: "800",
     letterSpacing: -0.3,
-    color: theme.colors.ink,
+    /* Web dark: ink → text. */
+    color: layout.isDim ? theme.colors.text : theme.colors.ink,
     textAlign: "right",
   },
   itemsCount: {
@@ -184,6 +171,120 @@ export const useCartFulfillmentSectionStyles = createThemedStyles((theme) => ({
     color: theme.colors.link,
     textDecorationLine: "underline",
   },
+  /** web `.cart-page__back-to-sellers` — gap 4, padY 6, fs 0.9rem. */
+  backRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 4,
+    marginHorizontal: 12,
+    marginBottom: 10,
+    paddingVertical: 6,
+  },
+  backText: {
+    fontSize: 14.4,
+    fontWeight: theme.typography.fontWeightSemibold,
+    color: theme.colors.text,
+  },
+
+  /** web `.cart-fulfillment__fee` — сумма курьеру Gitorg. */
+  courierFee: {
+    gap: 10,
+    marginHorizontal: 12,
+    marginTop: 6,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
+    borderColor: `${theme.colors.ink}14`,
+    backgroundColor: theme.colors.surfaceElevated,
+  },
+  courierFeeRow: {
+    // Как web @media (max-width: 480px): колонка — степпер на всю ширину.
+    flexDirection: "column",
+    alignItems: "stretch",
+    gap: 12,
+  },
+  courierFeeCopy: {
+    gap: 4,
+    minWidth: 0,
+    flexShrink: 1,
+  },
+  courierFeeLabel: {
+    fontSize: 15,
+    fontWeight: theme.typography.fontWeightBold,
+    letterSpacing: -0.2,
+    color: theme.colors.text,
+  },
+  courierFeeHint: {
+    fontSize: 12.5,
+    lineHeight: 17,
+    color: theme.colors.textMuted,
+  },
+  courierFeeControls: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 2,
+    padding: 4,
+    borderRadius: 999,
+    backgroundColor: `${theme.colors.ink}0D`,
+  },
+  courierFeeBtn: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 22,
+    backgroundColor: theme.colors.surface,
+  },
+  courierFeeBtnDisabled: {
+    opacity: 0.35,
+  },
+  courierFeeBtnText: {
+    fontSize: 24,
+    fontWeight: theme.typography.fontWeightBold,
+    lineHeight: 28,
+    color: theme.colors.text,
+  },
+  courierFeeValue: {
+    flex: 1,
+    minWidth: 76,
+    paddingHorizontal: 6,
+    fontSize: 16.8,
+    fontWeight: "800",
+    letterSpacing: -0.2,
+    textAlign: "center",
+    color: theme.colors.text,
+  },
+  courierFeePresets: {
+    flexDirection: "row",
+    flexWrap: "nowrap",
+    gap: 6,
+  },
+  courierFeePreset: {
+    flex: 1,
+    minHeight: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 6,
+    borderWidth: 1.5,
+    borderColor: theme.colors.border,
+    borderRadius: 10,
+    backgroundColor: theme.colors.surface,
+  },
+  courierFeePresetActive: {
+    borderColor: theme.colors.action,
+    backgroundColor: `${theme.colors.action}14`,
+  },
+  courierFeePresetText: {
+    fontSize: 14,
+    fontWeight: theme.typography.fontWeightBold,
+    color: theme.colors.text,
+  },
+  courierFeePresetTextActive: {
+    color: theme.colors.action,
+  },
 }));
 
 /** Паритет с web `CartSellerList.css`: продавцы блоками (аватар + ник). */
@@ -216,6 +317,15 @@ export const useCartSellerListStyles = createThemedStyles((theme) => ({
     gap: 10,
     minWidth: 0,
   },
+  /**
+   * Узкий экран: колонка вместо flexWrap.
+   * Wrap + width:100% на native не растягивает высоту top → кнопка
+   * наезжает на thumbs (Expo Go).
+   */
+  topStacked: {
+    flexDirection: "column",
+    alignItems: "stretch",
+  },
   main: {
     flex: 1,
     flexDirection: "row",
@@ -223,6 +333,10 @@ export const useCartSellerListStyles = createThemedStyles((theme) => ({
     gap: 12,
     minWidth: 0,
     padding: 2,
+  },
+  mainStacked: {
+    flex: 0,
+    width: "100%",
   },
   avatar: {
     width: 48,
@@ -243,9 +357,6 @@ export const useCartSellerListStyles = createThemedStyles((theme) => ({
     fontSize: theme.typography.fontBase,
     color: theme.colors.textMuted,
   },
-  topStacked: {
-    flexWrap: "wrap",
-  },
   checkout: {
     flexDirection: "row",
     alignItems: "center",
@@ -257,12 +368,14 @@ export const useCartSellerListStyles = createThemedStyles((theme) => ({
     backgroundColor: theme.colors.accent,
   },
   checkoutStacked: {
+    alignSelf: "stretch",
     width: "100%",
   },
   checkoutPrice: {
     fontSize: theme.typography.fontBase,
     fontWeight: theme.typography.fontWeightBold,
-    color: theme.colors.onContrast,
+    /* Accent-кнопка: web `color: #fff`; onContrast в dark тёмный. */
+    color: "#ffffff",
     fontVariant: ["tabular-nums"],
   },
   checkoutLabel: {
@@ -273,24 +386,33 @@ export const useCartSellerListStyles = createThemedStyles((theme) => ({
   checkoutLabelText: {
     fontSize: theme.typography.fontBase,
     fontWeight: theme.typography.fontWeightBold,
-    color: theme.colors.onContrast,
+    color: "#ffffff",
   },
   thumbs: {
     borderWidth: 1,
     borderColor: `${theme.colors.ink}1A`,
     borderRadius: 12,
     backgroundColor: `${theme.colors.ink}06`,
+    overflow: "hidden",
   },
   thumbsContent: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
     padding: 8,
   },
-  thumb: {
+  thumbWrap: {
     width: 44,
     height: 44,
     borderRadius: 10,
     overflow: "hidden",
+    flexShrink: 0,
   },
+  thumb: {
+    width: "100%",
+    height: "100%",
+  },
+  // Web: `.cart-seller-row__note` — предупреждение о разных службах.
   note: {
     paddingVertical: 7,
     paddingHorizontal: 10,
@@ -303,7 +425,7 @@ export const useCartSellerListStyles = createThemedStyles((theme) => ({
     lineHeight: 17.5,
     overflow: "hidden",
   },
-  /** web `.cart-page__back-to-sellers` — gap 4, padY 6, fs 0.9rem. */
+  /** web `.cart-page__back-to-sellers` — на списке продавцов / внутри продавца. */
   backRow: {
     flexDirection: "row",
     alignItems: "center",

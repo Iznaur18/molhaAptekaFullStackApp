@@ -11,6 +11,7 @@ import { HomeFeedSellersSection } from "@/features/home-feed/ui/HomeFeedSellersS
 import { HomeCatalogSiteHeaderBannerRow } from "@/features/home-feed/ui/HomeCatalogSiteHeaderBannerRow";
 import { HOME_PAGE_UI } from "@/shared/config/homePageUi";
 import type { useFeedScreenStyles } from "@/shared/theme/catalogProductStyles";
+import { useHomeFeedSectionTabStyles } from "@/shared/theme/homeFeedSectionTabStyles";
 
 type HomeFeedListHeaderStyles = ReturnType<typeof useFeedScreenStyles>;
 
@@ -47,6 +48,7 @@ export const HomeFeedListHeader = memo(
     onCatalogRootPress,
     catalogBreadcrumbToolbarMarginBottom,
   }: HomeFeedListHeaderProps) => {
+    const tabStyles = useHomeFeedSectionTabStyles();
     const showSectionTabs = showHomeFeed && showCuratedLists;
     const activeTab: HomeFeedSectionTab = showSectionTabs ? sectionTab : "home";
 
@@ -70,13 +72,17 @@ export const HomeFeedListHeader = memo(
           <>
             <HomeFeedSectionTabs active={activeTab} onChange={onSectionTabChange} />
             {activeTab === "sellers" ? (
-              <HomeFeedSellersSection
-                searchTerm={sellerSearch}
-                onSearchChange={onSellerSearchChange}
-              />
+              <View style={tabStyles.afterTabs}>
+                <HomeFeedSellersSection
+                  searchTerm={sellerSearch}
+                  onSearchChange={onSellerSearchChange}
+                />
+              </View>
             ) : null}
             {activeTab === "categories" ? (
-              <HomeFeedCategoriesPanel onOpenCategory={onOpenCuratedCategory} />
+              <View style={tabStyles.afterTabs}>
+                <HomeFeedCategoriesPanel onOpenCategory={onOpenCuratedCategory} />
+              </View>
             ) : null}
           </>
         ) : showHomeFeed ? (

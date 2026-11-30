@@ -106,43 +106,47 @@ export function ProductDetailsBuyNFreeOffer({ product, isAuthorized, onRequestLo
           ) : null}
         </div>
 
-        <div className="product-details-buy-n-free__track" aria-hidden="true">
-          {Array.from({ length: threshold }, (_, index) => {
-            const step = index + 1;
-            const done = step <= filled;
-            const isCurrent = !isReady && !isPending && step === filled + 1;
-            return (
-              <span
-                key={step}
-                className={[
-                  "product-details-buy-n-free__stamp",
-                  done ? "product-details-buy-n-free__stamp--done" : "",
-                  isCurrent ? "product-details-buy-n-free__stamp--current" : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-              >
-                <span className="product-details-buy-n-free__stamp-mark">
-                  {done ? "✓" : step}
+        <div className="product-details-buy-n-free__track-scroll" aria-hidden="true">
+          <div className="product-details-buy-n-free__track">
+            {Array.from({ length: threshold }, (_, index) => {
+              const step = index + 1;
+              const done = step <= filled;
+              const isCurrent = !isReady && !isPending && step === filled + 1;
+              return (
+                <span
+                  key={step}
+                  className={[
+                    "product-details-buy-n-free__stamp",
+                    done ? "product-details-buy-n-free__stamp--done" : "",
+                    isCurrent ? "product-details-buy-n-free__stamp--current" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                >
+                  <span className="product-details-buy-n-free__stamp-mark">
+                    {done ? "✓" : step}
+                  </span>
                 </span>
+              );
+            })}
+            <span
+              className={[
+                "product-details-buy-n-free__gift",
+                isReady || isPending
+                  ? "product-details-buy-n-free__gift--unlocked"
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            >
+              <span className="product-details-buy-n-free__gift-label">
+                {PRODUCT_BUY_N_FREE_UI.DETAILS_STAMP_GIFT}
               </span>
-            );
-          })}
-          <span
-            className={[
-              "product-details-buy-n-free__gift",
-              isReady || isPending ? "product-details-buy-n-free__gift--unlocked" : "",
-            ]
-              .filter(Boolean)
-              .join(" ")}
-          >
-            <span className="product-details-buy-n-free__gift-label">
-              {PRODUCT_BUY_N_FREE_UI.DETAILS_STAMP_GIFT}
+              <span className="product-details-buy-n-free__gift-value">
+                {PRODUCT_BUY_N_FREE_UI.DETAILS_READY_BADGE}
+              </span>
             </span>
-            <span className="product-details-buy-n-free__gift-value">
-              {PRODUCT_BUY_N_FREE_UI.DETAILS_READY_BADGE}
-            </span>
-          </span>
+          </div>
         </div>
 
         {isAuthorized && variant === "progress" ? (

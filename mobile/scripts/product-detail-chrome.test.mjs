@@ -228,14 +228,16 @@ test("mobile product description panel matches web content-switcher chrome", () 
   assert.match(layout, /sectionGap: 6/);
   assert.match(webTabsCss, /padding: 0\.4rem 0\.85rem/);
   assert.match(webCss, /product-details-content-switcher__panel/);
-  assert.match(webCss, /border:\s*1px solid/);
-  assert.match(webCss, /background:\s*var\(--iz-color-ink\)/);
+  // Панель без рамки/заливки (web `border: 0` + `background: transparent`).
+  assert.match(webCss, /border:\s*0/);
+  assert.match(webCss, /background:\s*transparent/);
+  assert.match(layout, /panelBorderWidth: 0/);
   assert.match(detailsTab, /contentSwitcherPanel/);
   assert.match(detailsTab, /styles\.contentSwitcher/);
   assert.match(detailsTab, /descriptionText/);
   assert.match(panelBlock, /borderWidth:\s*CS\.panelBorderWidth/);
-  assert.match(panelBlock, /borderColor:\s*theme\.colors\.border/);
   assert.match(panelBlock, /borderRadius:\s*CS\.panelBorderRadius/);
+  assert.match(panelBlock, /backgroundColor:\s*"transparent"/);
   assert.match(tabBlock, /minHeight:\s*CS\.tabMinHeight/);
   assert.match(tabBlock, /borderColor:\s*theme\.colors\.borderStrong/);
   assert.match(tabActiveBlock, /backgroundColor:\s*theme\.colors\.ink/);

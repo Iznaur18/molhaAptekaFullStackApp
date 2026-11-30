@@ -1,4 +1,3 @@
-import { izProductBadgeColors } from "@izibuy/design-tokens";
 import { LUCKY_BOX_BOXES_TOTAL } from "@molha/api-contract";
 import { useRouter } from "expo-router";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
@@ -12,11 +11,10 @@ import { useSellerGamesStyles } from "@/shared/theme/sellerGamesStyles";
 import { AppButton } from "@/shared/ui/AppButton";
 import { GradientFill } from "@/shared/ui/GradientFill";
 
-const GAME_ACCENT = izProductBadgeColors.gameAccent;
-
 import type { LuckyBoxPlay } from "../api/luckyBoxApi";
 import { usePlayLuckyBoxMutation } from "../model/usePlayLuckyBoxMutation";
 import { useSellerLuckyBoxStateQuery } from "../model/useSellerLuckyBoxStateQuery";
+import { LuckyBoxGiftIcon } from "./LuckyBoxGiftIcon";
 
 type BoxState = "closed" | "picked-win" | "picked-empty" | "revealed-prize" | "dimmed";
 
@@ -262,24 +260,36 @@ export const SellerLuckyBoxGame = ({
                     accessibilityRole="button"
                     accessibilityLabel={UI.BOX_ARIA(index)}
                   >
-                    {boxState === "closed" || boxState === "dimmed" ? (
-                      <Gift size={34} color={GAME_ACCENT} strokeWidth={1.6} />
-                    ) : (
-                      <View style={styles.boxFace}>
-                        {isPrizeFace && !isProductFace && boxState === "picked-win" ? (
-                          <Text style={styles.boxFaceLabel}>{UI.BOX_PRIZE_LABEL}</Text>
-                        ) : null}
-                        <Text
-                          style={[
-                            styles.boxFaceValue,
-                            boxState === "picked-win" && styles.boxFaceValueWin,
-                            boxState === "picked-empty" && styles.boxFaceValueEmpty,
-                          ]}
-                        >
+                    <View style={styles.boxFace} accessibilityElementsHidden>
+                      {boxState === "closed" ? (
+                        <LuckyBoxGiftIcon size={40} />
+                      ) : isPrizeFace ? (
+                        <>
+                          {!isProductFace ? (
+                            <Text
+                              style={[
+                                styles.boxFaceLabel,
+                                boxState === "picked-win" && styles.boxFaceLabelWin,
+                              ]}
+                            >
+                              {UI.BOX_PRIZE_LABEL}
+                            </Text>
+                          ) : null}
+                          <Text
+                            style={[
+                              styles.boxFaceValue,
+                              boxState === "picked-win" && styles.boxFaceValueWin,
+                            ]}
+                          >
+                            {face}
+                          </Text>
+                        </>
+                      ) : (
+                        <Text style={[styles.boxFaceValue, styles.boxFaceValueEmpty]}>
                           {face}
                         </Text>
-                      </View>
-                    )}
+                      )}
+                    </View>
                   </Pressable>
                 );
               })}
@@ -323,12 +333,10 @@ export const SellerLuckyBoxGame = ({
                     accessibilityLabel={UI.ATTEMPTS_ARIA(attemptsLeft, attemptsTotal)}
                   >
                     {Array.from({ length: attemptsTotal }, (_, index) => (
-                      <Gift
+                      <LuckyBoxGiftIcon
                         key={index}
                         size={26}
-                        color={GAME_ACCENT}
-                        strokeWidth={1.8}
-                        style={index < attemptsUsed ? { opacity: 0.25 } : undefined}
+                        used={index < attemptsUsed}
                       />
                     ))}
                   </View>

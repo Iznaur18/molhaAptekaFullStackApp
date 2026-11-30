@@ -14,6 +14,7 @@ declare module "@molha/api-contract" {
   export const PRODUCT_BUY_N_FREE_THRESHOLD_MAX: number;
 
   export const ORDER_FULFILLMENT_DELIVERY: string;
+  export const PRODUCT_DELIVERY_CARRIER_GITORG: string;
   export const PRODUCT_DELIVERY_CARRIER_SELLER: string;
 
   export const ORDER_PAYMENT_METHOD_CASH_ON_DELIVERY: string;

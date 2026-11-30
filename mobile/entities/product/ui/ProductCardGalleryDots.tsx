@@ -8,6 +8,7 @@ import Animated, {
 
 import {
   PRODUCT_CARD_GALLERY_DOT_ACTIVE_WIDTH,
+  PRODUCT_CARD_GALLERY_DOT_COLOR,
   PRODUCT_CARD_GALLERY_DOT_WIDTH,
 } from "@/entities/product/lib/productCardGalleryDotsLayout";
 import { PRODUCT_CARD_UI } from "@/shared/config";
@@ -35,6 +36,7 @@ const GalleryDot = ({ active }: GalleryDotProps) => {
   const dotStyle = useAnimatedStyle(() => ({
     width: width.value,
     opacity: active ? 1 : 0.42,
+    backgroundColor: PRODUCT_CARD_GALLERY_DOT_COLOR,
   }));
 
   return <Animated.View style={[styles.dot, dotStyle]} />;

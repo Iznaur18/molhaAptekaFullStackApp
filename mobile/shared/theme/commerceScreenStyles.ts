@@ -739,6 +739,22 @@ export const useCartLineItemStyles = createThemedStyles((theme) => ({
     lineHeight: theme.typography.leadingSm,
     color: theme.colors.text,
   },
+  /** web `.cart-line__carrier` — чип службы при mixed carriers. */
+  carrierLabel: {
+    alignSelf: "flex-start",
+    marginTop: 2,
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: theme.colors.warningBorder,
+    backgroundColor: theme.colors.warningSurface,
+    color: theme.colors.text,
+    fontSize: theme.typography.fontXs,
+    fontWeight: theme.typography.fontWeightSemibold,
+    lineHeight: theme.typography.leadingXs,
+    overflow: "hidden",
+  },
   actionRow: {
     flexDirection: "row",
     alignItems: "center",

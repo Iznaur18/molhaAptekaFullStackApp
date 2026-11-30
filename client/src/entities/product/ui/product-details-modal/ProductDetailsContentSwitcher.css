@@ -72,9 +72,14 @@
   box-sizing: border-box;
   min-width: 0;
   padding: 13.6px var(--iz-space-4);
-  border: 1px solid var(--iz-color-border);
-  border-radius: 1rem;
-  background: var(--iz-color-surface-muted);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* Самовывоз/доставка — ширина контентной колонки (как seller-stack), без лишнего inset. */
+.product-details-content-switcher__panel:has(.product-pickup-details-panel) {
+  padding-inline: 0;
 }
 
 .product-details-content-switcher__description {

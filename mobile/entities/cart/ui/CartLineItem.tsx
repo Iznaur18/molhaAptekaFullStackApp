@@ -31,12 +31,15 @@ type CartLineItemProps = {
   line: CartLine;
   selected: boolean;
   onToggleSelected: (productId: string) => void;
+  /** Служба доставки — когда у продавца товары разных служб (web `carrierLabel`). */
+  carrierLabel?: string;
 };
 
 export const CartLineItem = ({
   line,
   selected,
   onToggleSelected,
+  carrierLabel = "",
 }: CartLineItemProps) => {
   const router = useRouter();
   const theme = useAppTheme();
@@ -163,6 +166,9 @@ export const CartLineItem = ({
                 {name}
               </Text>
             )}
+            {carrierLabel ? (
+              <Text style={styles.carrierLabel}>{carrierLabel}</Text>
+            ) : null}
           </View>
         </View>
 
