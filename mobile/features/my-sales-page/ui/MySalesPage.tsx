@@ -1,3 +1,4 @@
+import { resolveOrderLineSellerId } from "@izibuy/shared-lib";
 import { orderFromApiSchema } from "@molha/api-contract";
 import { useFocusEffect } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
@@ -7,6 +8,11 @@ import type { z } from "zod";
 import { Text, View } from "react-native";
 import { ThemedRefreshControl } from "@/shared/ui/ThemedRefreshControl";
 
+import {
+  useIssueHandoverCodeMutation,
+  useReplaceShipmentCourierMutation,
+  useSetShipmentPaymentConfirmedMutation,
+} from "@/entities/courier/model/useCourierQueries";
 import { getOrderItemIndex } from "@/entities/order/lib/getOrderItemIndex";
 import { filterMySales } from "@/entities/order/lib/filterMySales";
 import { resolveOrderLineProductId } from "@/entities/order/lib/resolveOrderLineProductId";
@@ -16,7 +22,10 @@ import {
   ORDER_STATUS_RETURNED,
   ORDER_STATUS_SHIPPED,
 } from "@/entities/order/model/constants";
-import { isMyOrdersListGroupFilter } from "@/entities/order/model/myOrdersListFilters";
+import {
+  isMyOrdersListGroupFilter,
+  MY_ORDERS_LIST_FILTER_IN_PROGRESS,
+} from "@/entities/order/model/myOrdersListFilters";
 import { useMySalesQuery } from "@/entities/order/model/useMySalesQuery";
 import { useOrderMutations } from "@/entities/order/model/useOrderMutations";
 import { OrderCard, orderShipmentActionKey } from "@/entities/order/ui/OrderCard";
@@ -47,6 +56,9 @@ type OrderRecord = z.infer<typeof orderFromApiSchema>;
 
 const EMPTY_ORDERS: OrderRecord[] = [];
 
+const resolveSaleSellerId = (order: OrderRecord | undefined) =>
+  order?.items?.length ? resolveOrderLineSellerId(order.items[0]) : "";
+
 export const MySalesPage = () => {
   const router = useRouter();
   const styles = useMySalesPageStyles();
@@ -57,7 +69,8 @@ export const MySalesPage = () => {
   const isAuthorized = useIsAuthorized();
   const sessionQuery = useAuthSessionQuery();
   const [navSheetVisible, setNavSheetVisible] = useState(false);
-  const [statusFilter, setStatusFilter] = useState("");
+  // Паритет web: по умолчанию «В работе».
+  const [statusFilter, setStatusFilter] = useState(MY_ORDERS_LIST_FILTER_IN_PROGRESS);
   const [attentionOnly, setAttentionOnly] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const debouncedSearchTerm = useDebouncedValue(
@@ -93,8 +106,12 @@ export const MySalesPage = () => {
     returnItemMutation,
     cancelShipmentMutation,
   } = useOrderMutations();
+  const issueCodeMutation = useIssueHandoverCodeMutation();
+  const replaceCourierMutation = useReplaceShipmentCourierMutation();
+  const confirmPaymentMutation = useSetShipmentPaymentConfirmedMutation();
   const [pendingActionKey, setPendingActionKey] = useState<string | null>(null);
   const [itemActionErrors, setItemActionErrors] = useState<Record<string, string>>({});
+  const [issuedCodes, setIssuedCodes] = useState<Record<string, string>>({});
 
   const sellerTotalSalesCount = useMemo(
     () => normalizeTotalSalesCount(sessionQuery.data?.user?.totalSalesCount),
@@ -107,13 +124,9 @@ export const MySalesPage = () => {
     [serverOrders, statusFilter, attentionOnly],
   );
 
-  const totalServer = serverOrders.length;
   const totalVisible = filteredOrders.length;
   const hasClientFilters = isGroupFilter || attentionOnly;
   const hasFilters = Boolean(serverStatusFilter) || hasSearchQuery || hasClientFilters;
-  const summaryCountLabel = hasFilters
-    ? MY_SALES_PAGE_UI.COUNT_FILTERED(totalVisible, totalServer)
-    : MY_SALES_PAGE_UI.COUNT_ITEMS(totalServer);
 
   useFocusEffect(
     useCallback(() => {
@@ -340,6 +353,98 @@ export const MySalesPage = () => {
     })();
   };
 
+  /** Продавец выдаёт код курьеру — показывается один раз в карточке. */
+  const handleIssueHandoverCode = async ({ orderId }: { orderId: string }) => {
+    const actionKey = orderShipmentActionKey(orderId, "shipment");
+    setPendingActionKey(actionKey);
+    setItemActionErrors((prev) => ({ ...prev, [actionKey]: "" }));
+    try {
+      const order = filteredOrders.find((row) => row._id === orderId);
+      const sellerId = resolveSaleSellerId(order);
+      const result = await issueCodeMutation.mutateAsync({ orderId, sellerId });
+      const code = String(result.code ?? "").trim();
+      if (code) {
+        setIssuedCodes((prev) => ({ ...prev, [orderId]: code }));
+      }
+    } catch (error) {
+      setItemActionErrors((prev) => ({
+        ...prev,
+        [actionKey]: formatApiErrorMessage(
+          error,
+          API_CLIENT_UI.UPDATE_ORDER_STATUS_FALLBACK,
+        ),
+      }));
+    } finally {
+      setPendingActionKey(null);
+    }
+  };
+
+  /** Продавец подтверждает перевод «картой при получении». */
+  const handleConfirmPayment = async ({ orderId }: { orderId: string }) => {
+    const actionKey = orderShipmentActionKey(orderId, "shipment");
+    setPendingActionKey(actionKey);
+    setItemActionErrors((prev) => ({ ...prev, [actionKey]: "" }));
+    try {
+      const order = filteredOrders.find((row) => row._id === orderId);
+      const sellerId = resolveSaleSellerId(order);
+      await confirmPaymentMutation.mutateAsync({
+        orderId,
+        sellerId,
+        confirmed: true,
+      });
+      await invalidateSalesQueues();
+      void handleRefresh();
+    } catch (error) {
+      setItemActionErrors((prev) => ({
+        ...prev,
+        [actionKey]: formatApiErrorMessage(
+          error,
+          API_CLIENT_UI.UPDATE_ORDER_STATUS_FALLBACK,
+        ),
+      }));
+      void handleRefresh();
+    } finally {
+      setPendingActionKey(null);
+    }
+  };
+
+  /** Отказ от назначенного курьера — заказ снова в общий список. */
+  const handleReplaceCourier = async ({ orderId }: { orderId: string }) => {
+    const actionKey = orderShipmentActionKey(orderId, "shipment");
+    setPendingActionKey(actionKey);
+    setItemActionErrors((prev) => ({ ...prev, [actionKey]: "" }));
+    try {
+      const order = filteredOrders.find((row) => row._id === orderId);
+      const sellerId = resolveSaleSellerId(order);
+      const result = await replaceCourierMutation.mutateAsync({ orderId, sellerId });
+      const updatedOrder = result.order as OrderRecord | undefined;
+      if (updatedOrder?._id) {
+        patchSalesCaches((prev) =>
+          prev.map((row) => (row._id === orderId ? updatedOrder : row)),
+        );
+      }
+      setIssuedCodes((prev) => {
+        if (!(orderId in prev)) return prev;
+        const next = { ...prev };
+        delete next[orderId];
+        return next;
+      });
+      await invalidateSalesQueues();
+      void handleRefresh();
+    } catch (error) {
+      setItemActionErrors((prev) => ({
+        ...prev,
+        [actionKey]: formatApiErrorMessage(
+          error,
+          API_CLIENT_UI.UPDATE_ORDER_STATUS_FALLBACK,
+        ),
+      }));
+      void handleRefresh();
+    } finally {
+      setPendingActionKey(null);
+    }
+  };
+
   const handleProductClick = useCallback(
     (item: unknown) => {
       const productId = resolveOrderLineProductId(item);
@@ -371,7 +476,6 @@ export const MySalesPage = () => {
         onPress={() => setNavSheetVisible(true)}
       />
       <MySalesPageToolbar
-        summaryCountLabel={summaryCountLabel}
         totalSalesCount={sellerTotalSalesCount}
         statusFilter={statusFilter}
         attentionOnly={attentionOnly}
@@ -457,6 +561,7 @@ export const MySalesPage = () => {
               attentionRole="seller"
               showBuyer
               onBuyerNameClick={handleBuyerNameClick}
+              onCourierNameClick={handleBuyerNameClick}
               onProductClick={handleProductClick}
               onMarkShipped={handleMarkShipped}
               onMarkDelivered={handleMarkDelivered}
@@ -464,6 +569,10 @@ export const MySalesPage = () => {
               onCancelItem={handleCancelItem}
               onMarkReturned={handleMarkReturned}
               onCancelOrder={handleCancelOrder}
+              onIssueHandoverCode={handleIssueHandoverCode}
+              onReplaceCourier={handleReplaceCourier}
+              onConfirmPayment={handleConfirmPayment}
+              issuedHandoverCode={issuedCodes[item._id] ?? ""}
               pendingActionKey={pendingActionKey}
               itemActionErrors={itemActionErrors}
             />

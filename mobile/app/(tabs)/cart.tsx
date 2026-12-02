@@ -929,6 +929,9 @@ export default function CartScreen() {
                             />
                           ) : null
                         }
+                        courierFeeRub={
+                          showCourierDeliveryFee ? courierDeliveryFeeValue : null
+                        }
                         error={footer.error}
                         success={footer.success}
                         isSubmitting={footer.isSubmitting}

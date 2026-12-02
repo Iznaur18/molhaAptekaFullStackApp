@@ -327,21 +327,30 @@ export const useCartSellerListStyles = createThemedStyles((theme) => ({
     alignItems: "stretch",
   },
   main: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: "auto",
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     minWidth: 0,
     padding: 2,
   },
+  /**
+   * Не `flex: 0` — это flexBasis:0, высота main в колонке схлопывается,
+   * контент рисуется поверх checkout (Expo Web / RN).
+   */
   mainStacked: {
-    flex: 0,
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: "auto",
     width: "100%",
   },
   avatar: {
     width: 48,
     height: 48,
     borderRadius: 24,
+    flexShrink: 0,
   },
   body: {
     flex: 1,
@@ -355,17 +364,21 @@ export const useCartSellerListStyles = createThemedStyles((theme) => ({
   },
   meta: {
     fontSize: theme.typography.fontBase,
+    lineHeight: 18,
     color: theme.colors.textMuted,
   },
   checkout: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexShrink: 0,
     gap: 12,
-    paddingVertical: 9,
+    minHeight: 40,
+    paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 12,
     backgroundColor: theme.colors.accent,
+    overflow: "visible",
   },
   checkoutStacked: {
     alignSelf: "stretch",
@@ -373,6 +386,7 @@ export const useCartSellerListStyles = createThemedStyles((theme) => ({
   },
   checkoutPrice: {
     fontSize: theme.typography.fontBase,
+    lineHeight: 20,
     fontWeight: theme.typography.fontWeightBold,
     /* Accent-кнопка: web `color: #fff`; onContrast в dark тёмный. */
     color: "#ffffff",
@@ -382,9 +396,11 @@ export const useCartSellerListStyles = createThemedStyles((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     gap: 2,
+    flexShrink: 0,
   },
   checkoutLabelText: {
     fontSize: theme.typography.fontBase,
+    lineHeight: 20,
     fontWeight: theme.typography.fontWeightBold,
     color: "#ffffff",
   },

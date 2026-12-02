@@ -8,10 +8,15 @@ import {
   fetchCourierOverview,
   fetchMyCourierDeliveries,
   fetchMyCourierProfile,
+  issueHandoverCode,
   markCourierArrived,
+  raiseShipmentDeliveryFee,
+  replaceShipmentCourier,
+  setShipmentPaymentConfirmed,
   startCourierDelivery,
   submitCourierApplication,
 } from "@/entities/courier/api/courierApi";
+import { orderQueryKeys } from "@/shared/api";
 
 export const courierQueryKeys = {
   me: ["courier", "me"] as const,
@@ -120,3 +125,37 @@ export const useDeclineCourierShipmentMutation = () => {
     onSuccess: () => void invalidate(),
   });
 };
+
+export const useRaiseDeliveryFeeMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: raiseShipmentDeliveryFee,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: orderQueryKeys.my() });
+      await queryClient.invalidateQueries({ queryKey: ["courier", "overview"] });
+    },
+  });
+};
+
+const useCourierShipmentStepMutation = <TArgs, TResult>(
+  mutationFn: (args: TArgs) => Promise<TResult>,
+) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["courier"] });
+      await queryClient.invalidateQueries({ queryKey: orderQueryKeys.my() });
+      await queryClient.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+};
+
+export const useIssueHandoverCodeMutation = () =>
+  useCourierShipmentStepMutation(issueHandoverCode);
+
+export const useSetShipmentPaymentConfirmedMutation = () =>
+  useCourierShipmentStepMutation(setShipmentPaymentConfirmed);
+
+export const useReplaceShipmentCourierMutation = () =>
+  useCourierShipmentStepMutation(replaceShipmentCourier);

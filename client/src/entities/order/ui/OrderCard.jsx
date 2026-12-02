@@ -500,10 +500,6 @@ function OrderCardLineItem({
                 {affiliateSellerLine}
               </span>
             ) : null}
-            <span className="order-card__item-status">
-              {ORDER_CARD_UI.ITEM_STATUS_LABEL}:{" "}
-              {resolveOrderStatusLabelRu(item.status, attentionRole)}
-            </span>
             {deliveredAtText ? (
               <span className="order-card__item-timestamp">
                 {ORDER_CARD_UI.ITEM_DELIVERED_AT_LABEL}: {deliveredAtText}
@@ -959,82 +955,64 @@ export function OrderCard({
         </>
       )}
 
-      {/* Способ показываем всегда: в смешанном заказе покупателю надо видеть,
-          какую часть он забирает сам, а какую ему везут. Кнопка — только
-          продавцу, и только пока есть куда двигать. */}
-      <div className="order-card__shipment-row">
-        <div className="order-card__shipment-method">
-          <span className="order-card__shipment-icon" aria-hidden="true">
-            {shipmentFulfillment === "delivery" ? (
-              <Truck size={18} strokeWidth={2} />
-            ) : (
-              <Store size={18} strokeWidth={2} />
-            )}
-          </span>
-          <span className="order-card__shipment-method-copy">
-            <span className="order-card__shipment-method-caption">
-              {ORDER_CARD_UI.SHIPMENT_HEADING}
-            </span>
-            <span className="order-card__shipment-method-value">
-              {shipmentFulfillment === "delivery"
-                ? ORDER_CARD_UI.SHIPMENT_DELIVERY
-                : ORDER_CARD_UI.SHIPMENT_PICKUP}
-            </span>
-          </span>
-        </div>
-        <div className="order-card__shipment-actions">
-          {canCancelOrder ? (
-            <ConfirmButton
-              className="order-card__item-action-button order-card__item-action-button_cancel"
-              label={ORDER_CARD_UI.ACTION_CANCEL_ORDER}
-              pendingLabel={ORDER_CARD_UI.ACTION_PENDING}
-              isPending={isShipmentActionPending}
-              question={
-                attentionRole === "buyer"
-                  ? ORDER_CARD_UI.BUYER_CANCEL_CONFIRM
-                  : ORDER_CARD_UI.CANCEL_CONFIRM
-              }
-              onConfirm={() =>
-                onCancelOrder({ orderId: order._id, sellerId: cardSellerId })
-              }
-              disabled={isShipmentActionPending}
-              variant="popover"
-            />
-          ) : null}
-          {canConfirmPayment ? (
-            <button
-              type="button"
-              className="order-card__item-action-button"
-              onClick={() => onConfirmPayment({ orderId: order._id })}
-              disabled={isShipmentActionPending}
-            >
-              {isShipmentActionPending
-                ? ORDER_CARD_UI.ACTION_PENDING
-                : ORDER_CARD_UI.SHIPMENT_PAYMENT_CONFIRM}
-            </button>
-          ) : paymentConfirmed ? (
-            <span className="order-card__shipment-label">
-              {ORDER_CARD_UI.SHIPMENT_PAYMENT_CONFIRMED}
-            </span>
-          ) : null}
-          {canReplaceCourier ? (
-            <ConfirmButton
-              className="order-card__item-action-button order-card__item-action-button_cancel"
-              label={ORDER_CARD_UI.SHIPMENT_REPLACE_COURIER}
-              pendingLabel={ORDER_CARD_UI.ACTION_PENDING}
-              isPending={isShipmentActionPending}
-              question={ORDER_CARD_UI.SHIPMENT_REPLACE_CONFIRM}
-              onConfirm={() => onReplaceCourier({ orderId: order._id })}
-              disabled={isShipmentActionPending}
-              variant="popover"
-            />
-          ) : null}
-          {canIssueCode ? (
-            issuedHandoverCode ? (
-              <span className="order-card__handover-code">
-                {ORDER_CARD_UI.SHIPMENT_CODE_SHOWN(issuedHandoverCode)}
-              </span>
-            ) : (
+      {/* Отменить слева / принять справа — над способом получения. */}
+      <div className="order-card__shipment-block">
+        {canCancelOrder || shipmentAdvance ? (
+          <div className="order-card__shipment-primary-actions">
+            {canCancelOrder ? (
+              <ConfirmButton
+                className="order-card__item-action-button order-card__item-action-button_cancel"
+                label={ORDER_CARD_UI.ACTION_CANCEL_ORDER}
+                pendingLabel={ORDER_CARD_UI.ACTION_PENDING}
+                isPending={isShipmentActionPending}
+                question={
+                  attentionRole === "buyer"
+                    ? ORDER_CARD_UI.BUYER_CANCEL_CONFIRM
+                    : ORDER_CARD_UI.CANCEL_CONFIRM
+                }
+                onConfirm={() =>
+                  onCancelOrder({ orderId: order._id, sellerId: cardSellerId })
+                }
+                disabled={isShipmentActionPending}
+                variant="popover"
+              />
+            ) : null}
+            {shipmentAdvance ? (
+              <button
+                type="button"
+                className="order-card__item-action-button"
+                onClick={() =>
+                  onAdvanceShipment({
+                    orderId: order._id,
+                    nextStatus: shipmentAdvance.nextStatus,
+                  })
+                }
+                disabled={isShipmentActionPending}
+              >
+                {isShipmentActionPending
+                  ? ORDER_CARD_UI.ACTION_PENDING
+                  : shipmentAdvance.label}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        {/* Сменить слева / выдать код справа — над способом получения.
+            Выданный код уезжает над блоком курьера. */}
+        {canReplaceCourier || (canIssueCode && !issuedHandoverCode) ? (
+          <div className="order-card__shipment-primary-actions">
+            {canReplaceCourier ? (
+              <ConfirmButton
+                className="order-card__item-action-button order-card__item-action-button_cancel"
+                label={ORDER_CARD_UI.SHIPMENT_REPLACE_COURIER}
+                pendingLabel={ORDER_CARD_UI.ACTION_PENDING}
+                isPending={isShipmentActionPending}
+                question={ORDER_CARD_UI.SHIPMENT_REPLACE_CONFIRM}
+                onConfirm={() => onReplaceCourier({ orderId: order._id })}
+                disabled={isShipmentActionPending}
+                variant="popover"
+              />
+            ) : null}
+            {canIssueCode && !issuedHandoverCode ? (
               <button
                 type="button"
                 className="order-card__item-action-button"
@@ -1045,8 +1023,45 @@ export function OrderCard({
                   ? ORDER_CARD_UI.ACTION_PENDING
                   : ORDER_CARD_UI.SHIPMENT_ISSUE_CODE}
               </button>
-            )
-          ) : null}
+            ) : null}
+          </div>
+        ) : null}
+        {/* «Оплата получена» — на всю ширину над способом получения. */}
+        {canConfirmPayment ? (
+          <button
+            type="button"
+            className="order-card__item-action-button order-card__shipment-payment-action"
+            onClick={() => onConfirmPayment({ orderId: order._id })}
+            disabled={isShipmentActionPending}
+          >
+            {isShipmentActionPending
+              ? ORDER_CARD_UI.ACTION_PENDING
+              : ORDER_CARD_UI.SHIPMENT_PAYMENT_CONFIRM}
+          </button>
+        ) : null}
+        {/* Способ показываем всегда: в смешанном заказе покупателю надо видеть,
+            какую часть он забирает сам, а какую ему везут. */}
+        <div className="order-card__shipment-row">
+          <div className="order-card__shipment-method">
+            <span className="order-card__shipment-icon" aria-hidden="true">
+              {shipmentFulfillment === "delivery" ? (
+                <Truck size={18} strokeWidth={2} />
+              ) : (
+                <Store size={18} strokeWidth={2} />
+              )}
+            </span>
+            <span className="order-card__shipment-method-copy">
+              <span className="order-card__shipment-method-caption">
+                {ORDER_CARD_UI.SHIPMENT_HEADING}
+              </span>
+              <span className="order-card__shipment-method-value">
+                {shipmentFulfillment === "delivery"
+                  ? ORDER_CARD_UI.SHIPMENT_DELIVERY
+                  : ORDER_CARD_UI.SHIPMENT_PICKUP}
+              </span>
+            </span>
+          </div>
+          <div className="order-card__shipment-actions">
           {disputeOpened ? (
             <span className="order-card__shipment-label">
               {SHIPMENT_DISPUTE_UI.OPENED}
@@ -1062,23 +1077,6 @@ export function OrderCard({
               disabled={isShipmentActionPending}
               variant="popover"
             />
-          ) : null}
-          {shipmentAdvance ? (
-            <button
-              type="button"
-              className="order-card__item-action-button"
-              onClick={() =>
-                onAdvanceShipment({
-                  orderId: order._id,
-                  nextStatus: shipmentAdvance.nextStatus,
-                })
-              }
-              disabled={isShipmentActionPending}
-            >
-              {isShipmentActionPending
-                ? ORDER_CARD_UI.ACTION_PENDING
-                : shipmentAdvance.label}
-            </button>
           ) : null}
           {canShipSellerDelivery ? (
             <button
@@ -1141,9 +1139,16 @@ export function OrderCard({
               {shipmentActionError}
             </span>
           ) : null}
+          </div>
         </div>
       </div>
       {renderShipmentExtra?.({ order, shipment: shipmentOwn }) ?? null}
+
+      {issuedHandoverCode ? (
+        <span className="order-card__handover-code">
+          {ORDER_CARD_UI.SHIPMENT_CODE_SHOWN(issuedHandoverCode)}
+        </span>
+      ) : null}
 
       {/* Кто приедет: имя, рейтинг и авто. Паспорта курьера тут нет и быть
           не должно — сторонам сделки хватает того, что видно у машины. */}

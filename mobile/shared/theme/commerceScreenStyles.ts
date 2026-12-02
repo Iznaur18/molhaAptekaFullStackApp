@@ -7,6 +7,7 @@ import {
   CART_LINE_CARD_BORDER_RADIUS,
   CART_LINE_IMAGE_SIZE,
 } from "@/shared/config/cartConstants";
+import { mixHexColors } from "@/shared/lib/mixHexColors";
 import { createThemedStyles } from "@/shared/theme/createThemedStyles";
 import { semanticColors } from "@/shared/theme/semanticColors";
 
@@ -121,6 +122,160 @@ export const useOrderCardStyles = createThemedStyles((theme) => ({
     letterSpacing: 0.02 * 12.8,
     color: theme.colors.textMuted,
   },
+  /** Обёртка: cancel/принять сверху, способ получения снизу — gap как у card. */
+  shipmentBlock: {
+    marginTop: 0,
+    gap: 8,
+  },
+  /** Отменить/сменить слева, принять/выдать код справа — один ряд. */
+  shipmentPrimaryActions: {
+    flexDirection: "row",
+    flexWrap: "nowrap",
+    alignItems: "center",
+    gap: 6,
+  },
+  shipmentPrimaryActionEnd: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  /** web `.order-card__shipment-payment-action` — на всю ширину. */
+  shipmentPaymentAction: {
+    alignSelf: "stretch",
+    width: "100%",
+    minHeight: 40,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  /** web `.order-card__buyer-code` — реквизиты / код покупателю. */
+  buyerPayBox: {
+    gap: 3.2,
+    paddingVertical: 9.6,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: theme.colors.accent,
+    borderRadius: 8,
+  },
+  buyerPayTitle: {
+    fontSize: 16.8,
+    fontWeight: theme.typography.fontWeightBold,
+    letterSpacing: 0.8,
+    color: theme.colors.accent,
+    fontVariant: ["tabular-nums"],
+  },
+  buyerPayHint: {
+    fontSize: 13.12,
+    color: theme.colors.textMuted,
+  },
+  /** web `.order-card__payment-done`. */
+  paymentDoneBox: {
+    gap: 3.2,
+    paddingVertical: 9.6,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: theme.colors.success,
+    borderRadius: 8,
+  },
+  paymentDoneTitle: {
+    fontSize: 15.2,
+    fontWeight: theme.typography.fontWeightBold,
+    color: theme.colors.success,
+  },
+  paymentDoneHint: {
+    fontSize: 13.6,
+    color: theme.colors.textMuted,
+  },
+  /** web `.order-card__handover-code` — над блоком курьера. */
+  handoverCode: {
+    paddingVertical: 9.6,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: theme.colors.accent,
+    borderRadius: 8,
+    fontSize: 16.8,
+    fontWeight: theme.typography.fontWeightBold,
+    letterSpacing: 1.2,
+    color: theme.colors.accent,
+    textAlign: "center",
+    fontVariant: ["tabular-nums"],
+  },
+  /** web `.order-card__courier`. */
+  courierBlock: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 10.4,
+    paddingVertical: 9.6,
+    paddingHorizontal: 11.2,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: theme.colors.border,
+    borderRadius: 14.4,
+    backgroundColor: theme.colors.surface,
+  },
+  courierAvatar: {
+    width: 38.4,
+    height: 38.4,
+    borderRadius: 19.2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: semanticColors.actionSoft,
+  },
+  courierBody: {
+    flex: 1,
+    minWidth: 0,
+    gap: 0.8,
+  },
+  courierLabel: {
+    fontSize: 12,
+    color: theme.colors.textMuted,
+  },
+  courierNameRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    gap: 5.6,
+  },
+  courierName: {
+    fontSize: 15.2,
+    fontWeight: theme.typography.fontWeightBold,
+    color: theme.colors.text,
+  },
+  courierNameLink: {
+    fontSize: 15.2,
+    fontWeight: theme.typography.fontWeightBold,
+    color: theme.colors.accent,
+    textDecorationLine: "underline",
+  },
+  courierRating: {
+    fontSize: 12.8,
+    fontWeight: theme.typography.fontWeightSemibold,
+    color: theme.colors.warningText,
+  },
+  courierCar: {
+    fontSize: 13.12,
+    color: theme.colors.textSecondary,
+  },
+  courierPhone: {
+    flexDirection: "row",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: 5.6,
+    minHeight: 40,
+    paddingVertical: 5.6,
+    paddingHorizontal: 12.8,
+    borderRadius: 999,
+    backgroundColor: theme.colors.action,
+  },
+  courierPhoneText: {
+    fontSize: 13.6,
+    fontWeight: theme.typography.fontWeightBold,
+    color: theme.colors.onContrast,
+  },
   /**
    * web `.order-card__shipment-row`: method + actions над позициями.
    * pad 0.65/0.75rem, r16, border.
@@ -131,7 +286,7 @@ export const useOrderCardStyles = createThemedStyles((theme) => ({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
-    marginTop: 8,
+    marginTop: 0,
     paddingVertical: 10.4,
     paddingHorizontal: 12,
     borderWidth: StyleSheet.hairlineWidth,
@@ -185,7 +340,7 @@ export const useOrderCardStyles = createThemedStyles((theme) => ({
     marginBottom: 4,
   },
   itemsList: {
-    marginTop: 4,
+    marginTop: 0,
     gap: 4,
   },
   itemBlock: {
@@ -375,7 +530,7 @@ export const useOrderCardStyles = createThemedStyles((theme) => ({
   },
   // Web: `.order-card__awaiting-prepayment`.
   awaitingPrepayment: {
-    marginTop: 10,
+    marginTop: 0,
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderWidth: 1,
@@ -394,6 +549,87 @@ export const useOrderCardStyles = createThemedStyles((theme) => ({
     fontSize: 13.6,
     lineHeight: theme.typography.leadingBase,
     color: theme.colors.warningText,
+  },
+  // Web: `.order-card__awaiting-courier`.
+  awaitingCourier: {
+    marginTop: 0,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: mixHexColors(theme.colors.action, theme.colors.border, 0.22),
+    borderRadius: 12,
+    backgroundColor: mixHexColors(theme.colors.action, theme.colors.surface, 0.06),
+    gap: 6,
+  },
+  awaitingCourierTitle: {
+    fontSize: 13.6,
+    lineHeight: theme.typography.leadingBase,
+    fontWeight: theme.typography.fontWeightBold,
+    color: theme.colors.text,
+  },
+  awaitingCourierHint: {
+    fontSize: 13.6,
+    lineHeight: theme.typography.leadingBase,
+    color: theme.colors.textMuted,
+  },
+  // Web: `.order-card__fee` — фиксированные ширины, без скачка при +25.
+  feeBlock: {
+    marginTop: 0,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: mixHexColors(theme.colors.action, theme.colors.border, 0.22),
+    borderRadius: 16,
+    backgroundColor: mixHexColors(theme.colors.action, theme.colors.surface, 0.06),
+  },
+  feeCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  feeLabel: {
+    fontSize: 12.8,
+    fontWeight: theme.typography.fontWeightMedium,
+    color: theme.colors.textMuted,
+  },
+  feeValue: {
+    minWidth: 96,
+    fontSize: 21.6,
+    fontWeight: "800",
+    fontVariant: ["tabular-nums"],
+    letterSpacing: -0.32,
+    lineHeight: 25,
+    color: theme.colors.text,
+  },
+  feeRaise: {
+    flexGrow: 0,
+    flexShrink: 0,
+    width: 88,
+    minHeight: 40,
+    paddingHorizontal: 0,
+    borderRadius: 999,
+    backgroundColor: theme.colors.action,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  feeRaiseText: {
+    fontSize: 15.2,
+    fontWeight: theme.typography.fontWeightBold,
+    fontVariant: ["tabular-nums"],
+    color: theme.colors.onContrast,
+  },
+  feeHint: {
+    flexBasis: "100%",
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: mixHexColors(theme.colors.action, theme.colors.border, 0.14),
+    fontSize: 12.8,
+    lineHeight: 18,
+    color: theme.colors.textMuted,
   },
   // Web: `.order-card__prepayment-due`.
   prepaymentDue: {

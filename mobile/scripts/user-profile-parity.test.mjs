@@ -207,6 +207,13 @@ test("stats section uses grid cards with gradient icons like web", () => {
   assert.match(gradients, /PROFILE_STATS_WIDE_ROW_IDS/);
   assert.match(styles, /statIcon:/);
   assert.match(styles, /borderRadius: 16/);
+  // Паритет web `@media (max-width: 683px)`: icon/chevron сверху, text снизу.
+  assert.match(webCss, /max-width: 683px/);
+  assert.match(webCss, /grid-template-areas/);
+  assert.match(card, /statCardCompact/);
+  assert.match(card, /statCardTop/);
+  assert.match(styles, /statCardCompact:/);
+  assert.match(styles, /flexDirection: "column"/);
   assert.match(webCss, /user-profile-info__stats-grid/);
   assert.match(webCss, /user-profile-info__stat-icon/);
   assert.match(webPanel, /ProfileStatCard/);

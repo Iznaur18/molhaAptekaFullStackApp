@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Alert, Pressable, Text, TextInput, View } from "react-native";
+import { useRef, useState } from "react";
+import { Alert, Platform, Pressable, Text, TextInput, View } from "react-native";
 
 import type { CourierDelivery } from "@/entities/courier/api/courierApi";
 import {
@@ -19,14 +19,20 @@ type CourierDeliveryCardProps = {
   delivery: CourierDelivery;
   onError: (message: string) => void;
   onUserPress?: (userId: string) => void;
+  /** Подскролл, чтобы инпут кода не уехал под клавиатуру. */
+  onEnsureCodeFieldVisible?: (fieldBottomY: number) => void;
+  keyboardBottomInset?: number;
 };
 
 export const CourierDeliveryCard = ({
   delivery,
   onError,
   onUserPress,
+  onEnsureCodeFieldVisible,
+  keyboardBottomInset = 0,
 }: CourierDeliveryCardProps) => {
   const styles = useServicesProfilePageStyles();
+  const codeFieldRef = useRef<View>(null);
   const [code, setCode] = useState("");
   const handoverMutation = useConfirmCourierHandoverMutation();
   const startMutation = useStartCourierDeliveryMutation();
@@ -181,7 +187,7 @@ export const CourierDeliveryCard = ({
       ))}
 
       {needsCode ? (
-        <View style={styles.field}>
+        <View ref={codeFieldRef} style={styles.field} collapsable={false}>
           <Text style={styles.fieldLabel}>
             {delivery.status === "courier_assigned"
               ? COURIER_OVERVIEW_UI.CODE_FROM_SELLER
@@ -195,6 +201,25 @@ export const CourierDeliveryCard = ({
             placeholder="0000"
             editable={!isBusy}
             maxLength={4}
+            onFocus={() => {
+              const reveal = () => {
+                const webNode = codeFieldRef.current as unknown as {
+                  scrollIntoView?: (opts: ScrollIntoViewOptions) => void;
+                } | null;
+                if (Platform.OS === "web" && webNode?.scrollIntoView) {
+                  webNode.scrollIntoView({ block: "center", behavior: "smooth" });
+                  return;
+                }
+                codeFieldRef.current?.measureInWindow((_x, y, _w, h) => {
+                  onEnsureCodeFieldVisible?.(y + h);
+                });
+              };
+              // Клавиатура анимируется — ждём и потом подскролливаем.
+              setTimeout(reveal, Platform.OS === "ios" ? 80 : 120);
+              if (keyboardBottomInset === 0) {
+                setTimeout(reveal, 320);
+              }
+            }}
           />
         </View>
       ) : null}

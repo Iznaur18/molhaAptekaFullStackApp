@@ -10,6 +10,7 @@ import { ThemedRefreshControl } from "@/shared/ui/ThemedRefreshControl";
 import { orderMatchesMyOrdersFilters } from "@/entities/order/lib/filterMyOrders";
 import { projectMyOrdersSellerBlocks } from "@/entities/order/lib/projectMyOrdersSellerBlocks";
 import { resolveOrderLineProductId } from "@/entities/order/lib/resolveOrderLineProductId";
+import { MY_ORDERS_LIST_FILTER_IN_PROGRESS } from "@/entities/order/model/myOrdersListFilters";
 import { useMyOrdersQuery } from "@/entities/order/model/useMyOrdersQuery";
 import { OrderCard } from "@/entities/order/ui/OrderCard";
 import { useIsAuthorized } from "@/entities/session/model/useIsAuthorized";
@@ -53,11 +54,14 @@ export const MyOrdersPage = () => {
     handleCancelItem,
     handleMarkReturned,
     handleCancelOrder,
+    handleRaiseDeliveryFee,
+    handleReplaceCourier,
   } = useBuyerOrderCardActions({
     refetchOrders: () => ordersQuery.refetch(),
   });
   const [navSheetVisible, setNavSheetVisible] = useState(false);
-  const [statusFilter, setStatusFilter] = useState("");
+  // Паритет web: по умолчанию «В работе».
+  const [statusFilter, setStatusFilter] = useState(MY_ORDERS_LIST_FILTER_IN_PROGRESS);
   const [attentionOnly, setAttentionOnly] = useState(false);
 
   const allOrders = ordersQuery.data ?? EMPTY_ORDERS;
@@ -245,12 +249,15 @@ export const MyOrdersPage = () => {
               showSeller
               onOpenOrder={handleOpenOrder}
               onSellerNameClick={handleSellerNameClick}
+              onCourierNameClick={handleSellerNameClick}
               onProductClick={handleProductClick}
               onConfirmDelivered={handleConfirmDelivered}
               onCancelItem={handleCancelItem}
               onMarkReturned={handleMarkReturned}
               onCancelOrder={handleCancelOrder}
               onPayOrder={handlePayOrder}
+              onRaiseDeliveryFee={handleRaiseDeliveryFee}
+              onReplaceCourier={handleReplaceCourier}
               pendingActionKey={pendingActionKey}
               itemActionErrors={itemActionErrors}
             />

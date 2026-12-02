@@ -17,6 +17,7 @@ import { useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { createUserSavedAddressId } from "@/entities/address/lib/createUserSavedAddressId";
+import type { RuDeliveryAddressValue } from "@/entities/address/model/types";
 import {
   AddressSuggestInput,
   type AddressSuggestInputHandle,
@@ -26,18 +27,17 @@ import {
   type SavedAddressPickerItem,
 } from "@/entities/address/ui/SavedAddressPicker";
 import {
-  canAddPickupLocationAddress,
   canUseSavedAddressAsPickupLocation,
   manualPickupLocations,
   normalizePickupLocations,
   pickupLocationsFromSelectedAddresses,
   pickupLocationsLimit,
-  setDefaultPickupLocation,
   type ProductPickupLocationValue as PickupPointValue,
 } from "@/entities/product/lib/productPickupLocationsFromSavedAddresses";
 import { resolvePickupGeoForSavedAddress } from "@/entities/product/lib/resolvePickupGeoForSavedAddress";
 import { useShippingCarriersQuery } from "@/entities/shipping/model/useShippingCarriersQuery";
 import { PRODUCT_PICKUP_UI } from "@/shared/config";
+import { mixHexColors } from "@/shared/lib/mixHexColors";
 import { useAppTheme, useAppThemeSettings } from "@/shared/theme/AppThemeProvider";
 import { useFormFieldStyles } from "@/shared/theme/formChromeStyles";
 
@@ -45,7 +45,13 @@ import { useFormFieldStyles } from "@/shared/theme/formChromeStyles";
 const DARK_ADD_POINT_BG = "#7c3aed";
 const DARK_ADD_POINT_TEXT = "#ffffff";
 
-import type { RuDeliveryAddressValue } from "@/entities/address/model/types";
+const CUSTOM_MAP_HOST_STYLE = {
+  position: "absolute" as const,
+  width: 1,
+  height: 1,
+  opacity: 0,
+  overflow: "hidden" as const,
+};
 
 export type ProductPickupLocationValue = {
   productPickupAddress: string;
@@ -146,22 +152,45 @@ export const ProductPickupLocationFields = ({
     productDeliveryEnabled: deliveryEnabled,
     productCourierDeliveryEnabled: courierDeliveryEnabled,
   });
-  const currentCarrier = resolveProductDeliveryCarrier({
-    productDeliveryCarrier,
-    productDeliveryEnabled: deliveryEnabled,
-    productCourierDeliveryEnabled: courierDeliveryEnabled,
-  });
+  const currentCarrier =
+    resolveProductDeliveryCarrier({
+      productDeliveryCarrier,
+      productDeliveryEnabled: deliveryEnabled,
+      productCourierDeliveryEnabled: courierDeliveryEnabled,
+    }) ?? "";
 
   /** Склад без самовывоза отгружает с одной точки — как в вебе. */
   const locationsLimit = pickupLocationsLimit(pickupEnabled || courierDeliveryEnabled);
 
-  const showSavedAddresses =
-    typeof onPickupLocationsChange === "function" && bookAddresses.length > 0;
-  const selectedPointIds = pickupLocations.map((item) => item.id);
   const defaultPointId = pickupLocations.find((item) => item.isDefault)?.id ?? null;
 
-  /** Точки, добавленные вручную — их нельзя терять при клике по книге. */
+  /** Точки, добавленные вручную / с карты — в списке над «Указать другой». */
   const manualPoints = manualPickupLocations(pickupLocations, bookAddresses);
+  const customAddressItems: SavedAddressPickerItem[] = manualPoints.map((point) => ({
+    id: point.id,
+    line: point.address,
+    label: point.label || undefined,
+    isDefault: point.isDefault,
+  }));
+  const pickerAddresses = [...bookAddresses, ...customAddressItems];
+  const showAddressPicker =
+    typeof onPickupLocationsChange === "function" && pickerAddresses.length > 0;
+  const selectedPointIds = pickupLocations.map((item) => item.id);
+  const selectedBookIds = useMemo(() => {
+    const bookIds = new Set(bookAddresses.map((item) => String(item.id)));
+    return selectedPointIds.filter((id) => bookIds.has(String(id)));
+  }, [bookAddresses, selectedPointIds]);
+
+  const shippingFromHint =
+    currentCarrier === PRODUCT_DELIVERY_CARRIER_SELLER
+      ? PRODUCT_PICKUP_UI.SHIPPING_FROM_HINT_SELLER
+      : currentCarrier === PRODUCT_DELIVERY_CARRIER_GITORG
+        ? PRODUCT_PICKUP_UI.SHIPPING_FROM_HINT_COURIER
+        : PRODUCT_PICKUP_UI.SHIPPING_FROM_HINT(
+            (PRODUCT_DELIVERY_CARRIER_LABEL_RU as Record<string, string>)[
+              currentCarrier
+            ] ?? "доставки",
+          );
 
   const commitPoints = (nextPoints: PickupPointValue[]) => {
     onPickupLocationsChange?.(
@@ -170,23 +199,26 @@ export const ProductPickupLocationFields = ({
   };
 
   const commitToggle = (id: string, addresses: SavedAddressPickerItem[]) => {
-    const nextIds = selectedPointIds.includes(id)
-      ? selectedPointIds.filter((item) => item !== id)
-      : // При лимите в одну точку выбор не добавляется, а заменяет прежний:
-        // иначе normalizePickupLocations молча срезал бы только что отмеченное.
-        locationsLimit === 1
+    const nextIds = selectedBookIds.includes(id)
+      ? selectedBookIds.filter((item) => item !== id)
+      : locationsLimit === 1
         ? [id]
-        : [...selectedPointIds, id];
+        : [...selectedBookIds, id];
     const fromBook = pickupLocationsFromSelectedAddresses(
       addresses,
       nextIds,
       defaultPointId,
     );
-    commitPoints([...fromBook, ...manualPoints]);
+    commitPoints(locationsLimit === 1 ? fromBook : [...fromBook, ...manualPoints]);
   };
 
   const togglePickupPoint = (id: string) => {
     if (disabled || resolvingId != null) {
+      return;
+    }
+    const manual = manualPoints.find((point) => point.id === id);
+    if (manual) {
+      commitPoints(pickupLocations.filter((point) => point.id !== id));
       return;
     }
     const item = bookAddresses.find((address) => address.id === id);
@@ -217,44 +249,32 @@ export const ProductPickupLocationFields = ({
     commitToggle(id, bookAddresses);
   };
 
-  const canAddTypedAddress =
-    !disabled &&
-    canAddPickupLocationAddress(pickupLocations, address, lat, lon, locationsLimit);
-
-  /** Набранный в поле адрес становится ещё одной точкой — как «добавить» в вебе. */
-  const addTypedAddressAsPoint = () => {
-    if (!canAddTypedAddress || lat == null || lon == null) {
+  /** Адрес с карты → опция в списке над «Указать другой на карте». */
+  const commitCustomAddress = (next: RuDeliveryAddressValue) => {
+    if (typeof onPickupLocationsChange !== "function") {
       return;
     }
-    commitPoints([
-      ...pickupLocations,
-      {
-        id: createUserSavedAddressId(),
-        label: "",
-        address: address.trim(),
-        lat,
-        lon,
-        isDefault: pickupLocations.length === 0,
-      },
-    ]);
-  };
-
-  /**
-   * Основную точку меняем не через `commitPoints`: тот, наоборот, бережёт
-   * прежнюю основную и откатил бы выбор.
-   */
-  const setDefaultPoint = (id: string) => {
-    if (disabled) {
+    const line = String(next.line ?? "").trim();
+    const nextLat = next.geo?.lat ?? null;
+    const nextLon = next.geo?.lon ?? null;
+    if (!line || nextLat == null || nextLon == null) {
       return;
     }
-    onPickupLocationsChange?.(setDefaultPickupLocation(pickupLocations, id));
-  };
-
-  const removePickupPoint = (id: string) => {
-    if (disabled) {
-      return;
-    }
-    commitPoints(pickupLocations.filter((item) => item.id !== id));
+    const existingCustom = manualPoints[0] ?? null;
+    const customPoint: PickupPointValue = {
+      id: existingCustom?.id ?? createUserSavedAddressId(),
+      label: existingCustom?.label ?? "",
+      address: line,
+      lat: nextLat,
+      lon: nextLon,
+      isDefault: pickupLocations.length === 0 || existingCustom?.isDefault === true,
+    };
+    const fromBook = pickupLocationsFromSelectedAddresses(
+      bookAddresses,
+      selectedBookIds,
+      defaultPointId,
+    );
+    commitPoints(locationsLimit === 1 ? [customPoint] : [...fromBook, customPoint]);
   };
 
   const emit = (patch: Partial<ProductPickupLocationValue>) => {
@@ -269,6 +289,13 @@ export const ProductPickupLocationFields = ({
       productPickupSelectedFromSuggest: selectedFromSuggest,
       ...patch,
     });
+  };
+
+  const openCustomMap = () => {
+    if (disabled) {
+      return;
+    }
+    addressInputRef.current?.openMap();
   };
 
   const deliverySelectable = PRODUCT_DELIVERY_FULFILLMENT_ENABLED && !disabled;
@@ -340,23 +367,32 @@ export const ProductPickupLocationFields = ({
     });
   };
 
+  const mapPickerEnabled = typeof onPickupLocationsChange === "function";
+
   return (
     <View style={styles.wrap}>
-      {showSavedAddresses ? (
+      {showAddressPicker ? (
         <View style={styles.savedBlock}>
           <SavedAddressPicker
-            addresses={bookAddresses}
+            addresses={pickerAddresses}
             multiSelect
             selectedIds={selectedPointIds}
             onToggle={togglePickupPoint}
-            // Радио-часть в этом режиме не используется.
             selectedId=""
             onSelect={() => {}}
             disabled={disabled}
-            sectionLabel={PRODUCT_PICKUP_UI.SAVED_ADDRESSES_LABEL}
+            sectionLabel={PRODUCT_PICKUP_UI.SHIPPING_FROM_LABEL}
+            sectionHint={`${
+              shipsToBuyer
+                ? shippingFromHint
+                : PRODUCT_PICKUP_UI.SHIPPING_FROM_HINT_SELLER
+            }${
+              pickupEnabled ? ` ${PRODUCT_PICKUP_UI.SHIPPING_FROM_HINT_PICKUP}` : ""
+            }`}
+            otherLabel={PRODUCT_PICKUP_UI.SAVED_ADDRESS_OTHER}
+            otherSelected={false}
+            onOtherPress={openCustomMap}
             isOptionDisabled={(id) =>
-              // Блокируем только то, что уже пытались догеокодировать и не
-              // смогли: адрес без координат сам по себе — не повод.
               unresolvedIds.includes(id) || (resolvingId != null && resolvingId !== id)
             }
             optionHint={(id) => {
@@ -366,137 +402,64 @@ export const ProductPickupLocationFields = ({
               if (unresolvedIds.includes(id)) {
                 return PRODUCT_PICKUP_UI.LOCATION_NEEDS_COORDS;
               }
-              return id === defaultPointId ? PRODUCT_PICKUP_UI.LOCATION_DEFAULT : null;
+              return null;
             }}
           />
-          <Text style={fieldStyles.hint}>{PRODUCT_PICKUP_UI.PICKUP_MULTI_HINT}</Text>
         </View>
       ) : null}
 
-      <AddressSuggestInput
-        ref={addressInputRef}
-        value={toAddressValue(address, lat, lon, selectedFromSuggest)}
-        onChange={(next) => {
-          emit({
-            productPickupAddress: next.line,
-            productPickupLat: next.geo?.lat ?? null,
-            productPickupLon: next.geo?.lon ?? null,
-            productRegionCode: next.regionCode ?? null,
-            productPickupSelectedFromSuggest: next.selectedFromSuggest === true,
-          });
-        }}
-        disabled={disabled}
-        displayOnly={addressLineDisplayOnly}
-        // Паритет web: без отдельной кнопки «Указать на карте»; карта — через
-        // «Добавить точку на карте» или тап по пустому displayOnly-полю.
-        lineOpensMap={!addressLineDisplayOnly}
-        hideMapOpenButton
-        // gap секции 12 = web 0.75rem; лишний marginBottom у suggest ломал отступ.
-        containerStyle={styles.addressField}
-        label={
-          pickupEnabled
-            ? PRODUCT_PICKUP_UI.ADDRESS_LABEL
-            : PRODUCT_PICKUP_UI.ADDRESS_LABEL_WAREHOUSE
-        }
-        maxLength={PRODUCT_PICKUP_ADDRESS_MAX_LENGTH}
-      />
+      {mapPickerEnabled && !showAddressPicker ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled }}
+          disabled={disabled}
+          onPress={openCustomMap}
+          style={[
+            styles.addPointButton,
+            {
+              backgroundColor: addPointBg,
+              opacity: disabled ? 0.5 : 1,
+            },
+          ]}
+        >
+          <Text style={[styles.addPointText, { color: addPointText }]}>
+            {PRODUCT_PICKUP_UI.ADD_LOCATION}
+          </Text>
+        </Pressable>
+      ) : null}
 
-      {typeof onPickupLocationsChange === "function" ? (
-        <View style={styles.savedBlock}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled }}
-            disabled={disabled}
-            onPress={() => {
-              // Как на вебе: кнопка ведёт на карту, если точки ещё нет;
-              // если адрес с координатами уже набран — добавляем точку.
-              if (canAddTypedAddress) {
-                addTypedAddressAsPoint();
-                return;
-              }
-              addressInputRef.current?.openMap();
+      {mapPickerEnabled ? (
+        <View style={CUSTOM_MAP_HOST_STYLE} pointerEvents="box-none" collapsable={false}>
+          <AddressSuggestInput
+            ref={addressInputRef}
+            value={toAddressValue(address, lat, lon, selectedFromSuggest)}
+            onChange={(next) => {
+              emit({
+                productPickupAddress: next.line,
+                productPickupLat: next.geo?.lat ?? null,
+                productPickupLon: next.geo?.lon ?? null,
+                productRegionCode: next.regionCode ?? null,
+                productPickupSelectedFromSuggest: next.selectedFromSuggest === true,
+              });
+              commitCustomAddress(next);
             }}
-            style={[
-              styles.addPointButton,
-              {
-                backgroundColor: addPointBg,
-                opacity: disabled ? 0.5 : 1,
-              },
-            ]}
-          >
-            <Text style={[styles.addPointText, { color: addPointText }]}>
-              {PRODUCT_PICKUP_UI.ADD_LOCATION}
-            </Text>
-          </Pressable>
-
-          {pickupLocations.length > 0 ? (
-            <View style={styles.savedBlock}>
-              <Text style={fieldStyles.labelStrong}>
-                {PRODUCT_PICKUP_UI.LOCATIONS_LIST_LABEL}
-              </Text>
-              {pickupLocations.map((point) => (
-                <View
-                  key={point.id}
-                  style={[styles.manualPoint, { borderColor: theme.colors.border }]}
-                >
-                  <Text style={[styles.manualPointLine, { color: theme.colors.text }]}>
-                    {point.address}
-                  </Text>
-                  <View style={styles.manualPointActions}>
-                    {point.isDefault ? (
-                      <Text
-                        style={[styles.manualPointHint, { color: theme.colors.action }]}
-                      >
-                        {PRODUCT_PICKUP_UI.LOCATION_DEFAULT}
-                      </Text>
-                    ) : (
-                      <Pressable
-                        accessibilityRole="radio"
-                        accessibilityState={{ checked: false, disabled }}
-                        disabled={disabled}
-                        onPress={() => setDefaultPoint(point.id)}
-                        style={styles.manualPointAction}
-                      >
-                        <Text
-                          style={[
-                            styles.manualPointHint,
-                            { color: theme.colors.action },
-                          ]}
-                        >
-                          {PRODUCT_PICKUP_UI.SET_DEFAULT_LOCATION}
-                        </Text>
-                      </Pressable>
-                    )}
-                    <Pressable
-                      accessibilityRole="button"
-                      disabled={disabled}
-                      onPress={() => removePickupPoint(point.id)}
-                      style={styles.manualPointAction}
-                    >
-                      <Text
-                        style={[styles.manualPointHint, { color: theme.colors.danger }]}
-                      >
-                        {PRODUCT_PICKUP_UI.REMOVE_LOCATION}
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
-              ))}
-              <Text style={fieldStyles.hint}>
-                {PRODUCT_PICKUP_UI.DEFAULT_LOCATION_HINT}
-              </Text>
-            </View>
-          ) : null}
-
-          {pickupLocations.length >= locationsLimit ? (
-            <Text style={fieldStyles.hint}>
-              {PRODUCT_PICKUP_UI.LOCATIONS_MAX(locationsLimit)}
-            </Text>
-          ) : null}
+            disabled={disabled}
+            displayOnly={addressLineDisplayOnly}
+            lineOpensMap={!addressLineDisplayOnly}
+            hideMapOpenButton
+            showMap
+            maxLength={PRODUCT_PICKUP_ADDRESS_MAX_LENGTH}
+          />
         </View>
       ) : null}
 
-      <Text style={fieldStyles.labelStrong}>
+      {mapPickerEnabled && pickupLocations.length >= locationsLimit ? (
+        <Text style={fieldStyles.hint}>
+          {PRODUCT_PICKUP_UI.LOCATIONS_MAX(locationsLimit)}
+        </Text>
+      ) : null}
+
+      <Text style={[styles.legend, { color: theme.colors.text }]}>
         {PRODUCT_PICKUP_UI.FULFILLMENT_LEGEND}
       </Text>
 
@@ -623,8 +586,12 @@ function MethodCheckRow({
       style={[
         styles.checkRow,
         {
-          borderColor: checked ? theme.colors.action : theme.colors.border,
-          backgroundColor: theme.colors.surfaceMuted,
+          borderColor: checked
+            ? theme.colors.action
+            : mixHexColors(theme.colors.border, theme.colors.surface, 0.15),
+          backgroundColor: checked
+            ? mixHexColors(theme.colors.action, theme.colors.surfaceMuted, 0.1)
+            : theme.colors.surfaceMuted,
           opacity: disabled || soon ? 0.72 : 1,
         },
       ]}
@@ -661,11 +628,13 @@ const styles = StyleSheet.create({
     // Паритет web `.product-pickup-location-fields { gap: 0.75rem }`.
     gap: 12,
   },
-  addressField: {
-    marginBottom: 0,
-  },
   savedBlock: {
     gap: 6,
+  },
+  legend: {
+    margin: 0,
+    fontSize: 15.2,
+    fontWeight: "700",
   },
   // Паритет web `.product-pickup-location-fields__add`: на всю ширину, action.
   addPointButton: {
@@ -681,29 +650,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "600",
   },
-  manualPoint: {
-    gap: 4,
-    padding: 12,
-    borderWidth: 1,
-    borderRadius: 10,
-  },
-  manualPointLine: {
-    fontSize: 14,
-    lineHeight: 19.6,
-  },
-  manualPointHint: {
-    fontSize: 12,
-  },
-  manualPointActions: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 12,
-  },
-  manualPointAction: {
-    minHeight: 32,
-    justifyContent: "center",
-  },
   methods: {
     gap: 8,
   },
@@ -716,24 +662,24 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
     borderRadius: 10,
     borderWidth: 1,
   },
   box: {
-    width: 20,
-    height: 20,
-    marginTop: 1,
+    width: 18,
+    height: 18,
+    marginTop: 2,
     borderRadius: 4,
     borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
   },
   tick: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "800",
-    lineHeight: 16,
+    lineHeight: 14,
   },
   checkLabel: {
     flex: 1,

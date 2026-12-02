@@ -420,6 +420,7 @@ export const useCheckoutFormStyles = createThemedStyles((theme, layout) => ({
     color: theme.colors.textSecondary,
     marginBottom: 4,
   },
+  // cart web: `.cart-fulfillment__details .checkout-form__input` → surface
   fieldInput: {
     borderWidth: CF_INPUT.borderWidth,
     borderColor: theme.colors.border,
@@ -428,7 +429,7 @@ export const useCheckoutFormStyles = createThemedStyles((theme, layout) => ({
     paddingVertical: CF_INPUT.paddingVertical,
     marginBottom: 0,
     fontSize: CF_INPUT.fontSize,
-    backgroundColor: theme.colors.surfaceMuted,
+    backgroundColor: theme.colors.surface,
     color: theme.colors.text,
   },
   fulfillmentRow: {
@@ -494,10 +495,10 @@ export const useCheckoutFormStyles = createThemedStyles((theme, layout) => ({
     borderColor: `${theme.colors.action}2E`,
     backgroundColor: theme.colors.surface,
   },
-  /** web cart: delivery tint = action 5% / border 18%. */
+  /** web cart delivery: без заливки, обводка action. */
   fulfillmentSectionDelivery: {
-    borderColor: `${theme.colors.action}2E`,
-    backgroundColor: theme.colors.actionSoft,
+    borderColor: theme.colors.action,
+    backgroundColor: "transparent",
   },
   fulfillmentSectionOff: {
     opacity: 0.55,

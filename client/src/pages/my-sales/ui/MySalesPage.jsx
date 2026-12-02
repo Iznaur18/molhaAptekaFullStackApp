@@ -5,7 +5,6 @@ import {
   filterMySales,
   isMySalesGroupFilter,
 } from "../../../entities/order/lib/filterMySales.js";
-import { summarizeMySales } from "../../../entities/order/lib/summarizeMySales.js";
 import {
   MY_ORDERS_LIST_FILTER_CLOSED,
   MY_ORDERS_LIST_FILTER_DONE,
@@ -38,10 +37,7 @@ import { useDebouncedValue } from "../../../shared/lib/useDebouncedValue.js";
 import { useRefetchOnVisible } from "../../../shared/lib/useRefetchOnVisible.js";
 import { SearchInput } from "../../../shared/ui/SearchInput/SearchInput.jsx";
 
-import { MySalesPageOverview } from "./MySalesPageOverview.jsx";
-
 import "./MySalesPage.css";
-import "./MySalesPageOverview.css";
 import { resolveOrderLineSellerId } from "@izibuy/shared-lib";
 import { reportClientIssue } from "../../../shared/lib/reportClientIssue.js";
 
@@ -125,28 +121,21 @@ export function MySalesPage({
     [serverStatusFilter, hasSearchQuery, debouncedSearchTerm],
   );
 
-  const overviewQuery = useMySalesQuery({ enabled: isAuthorized });
   const salesQuery = useMySalesQuery({
     status: salesParams.status,
     search: salesParams.search,
     enabled: isAuthorized,
   });
 
-  const allOrders = overviewQuery.data?.orders ?? EMPTY_ORDERS;
   const serverOrders = salesQuery.data?.orders ?? EMPTY_ORDERS;
-  const summary = useMemo(() => summarizeMySales(allOrders), [allOrders]);
   const filteredOrders = useMemo(
     () => filterMySales(serverOrders, { statusFilter, attentionOnly }),
     [serverOrders, statusFilter, attentionOnly],
   );
 
-  const totalServer = serverOrders.length;
   const totalVisible = filteredOrders.length;
   const hasClientFilters = isGroupFilter || attentionOnly;
   const hasFilters = Boolean(serverStatusFilter) || hasSearchQuery || hasClientFilters;
-  const summaryCountLabel = hasFilters
-    ? MY_SALES_PAGE_UI.COUNT_FILTERED(totalVisible, totalServer)
-    : MY_SALES_PAGE_UI.COUNT_ITEMS(totalServer);
 
   const phase = salesQuery.isPending
     ? "loading"
@@ -157,19 +146,13 @@ export function MySalesPage({
     salesQuery.error instanceof Error
       ? salesQuery.error.message
       : API_CLIENT_UI.FETCH_MY_SALES_FALLBACK;
-  const isRefreshing = salesQuery.isFetching || overviewQuery.isFetching;
 
   const reloadSales = useCallback(async () => {
-    await Promise.all([salesQuery.refetch(), overviewQuery.refetch()]);
+    await salesQuery.refetch();
     onQueueChanged?.();
-  }, [salesQuery, overviewQuery, onQueueChanged]);
+  }, [salesQuery, onQueueChanged]);
 
   useRefetchOnVisible(reloadSales, phase === "success");
-
-  const handleInProgressFilterClick = useCallback(() => {
-    setStatusFilter(MY_ORDERS_LIST_FILTER_IN_PROGRESS);
-    setAttentionOnly(false);
-  }, []);
 
   /** «Нужно действие» — отдельно от статуса: включая его, статус сбрасываем. */
   const handleAttentionOnlyChange = useCallback((value) => {
@@ -585,17 +568,6 @@ export function MySalesPage({
       ? MY_SALES_PAGE_UI.EMPTY_BY_FILTER
       : MY_SALES_PAGE_UI.EMPTY;
 
-  const overview = (
-    <MySalesPageOverview
-      inProgressCount={summary.inProgressCount}
-      attentionCount={summary.attentionCount}
-      totalAmountRub={summary.totalAmountRub}
-      attentionOnly={attentionOnly}
-      onInProgressFilterClick={handleInProgressFilterClick}
-      onAttentionFilterChange={handleAttentionOnlyChange}
-    />
-  );
-
   const attentionFilterHint =
     totalVisible > 0 && attentionOnly ? (
       <p className="my-sales-page__filter-hint">
@@ -605,7 +577,6 @@ export function MySalesPage({
 
   const toolbar = (
     <SalesToolbar
-      summaryCountLabel={summaryCountLabel}
       totalSalesCount={sellerTotalSalesCount}
       statusFilter={statusFilter}
       attentionOnly={attentionOnly}
@@ -617,10 +588,6 @@ export function MySalesPage({
       searchTerm={searchTerm}
       onSearchTermChange={setSearchTerm}
       isSearchPending={isSearchPending}
-      onRefresh={() => {
-        void reloadSales();
-      }}
-      isRefreshing={isRefreshing}
     />
   );
 
@@ -628,7 +595,6 @@ export function MySalesPage({
     return (
       <div className="my-sales-page">
         {toolbar}
-        {overview}
         <p className="my-sales-page__state">{MY_SALES_PAGE_UI.LOADING}</p>
       </div>
     );
@@ -638,7 +604,6 @@ export function MySalesPage({
     return (
       <div className="my-sales-page">
         {toolbar}
-        {overview}
         <p className="my-sales-page__state my-sales-page__state_error" role="alert">
           {error}
         </p>
@@ -649,7 +614,6 @@ export function MySalesPage({
   return (
     <div className="my-sales-page">
       {toolbar}
-      {overview}
       {attentionFilterHint}
       {totalVisible === 0 ? (
         <p className="my-sales-page__state">{emptyMessage}</p>
@@ -696,7 +660,6 @@ const SALES_STATUS_FILTER_OPTIONS = ORDER_STATUSES.map((status) => ({
 
 /**
  * @param {{
- *   summaryCountLabel: string;
  *   totalSalesCount: number;
  *   statusFilter: string;
  *   attentionOnly: boolean;
@@ -705,12 +668,9 @@ const SALES_STATUS_FILTER_OPTIONS = ORDER_STATUSES.map((status) => ({
  *   searchTerm: string;
  *   onSearchTermChange: (value: string) => void;
  *   isSearchPending: boolean;
- *   onRefresh?: () => void;
- *   isRefreshing?: boolean;
  * }} props
  */
 function SalesToolbar({
-  summaryCountLabel,
   totalSalesCount,
   statusFilter,
   attentionOnly,
@@ -719,8 +679,6 @@ function SalesToolbar({
   searchTerm,
   onSearchTermChange,
   isSearchPending,
-  onRefresh,
-  isRefreshing = false,
 }) {
   const exactStatusSelected =
     Boolean(statusFilter) && !isMySalesGroupFilter(statusFilter);
@@ -758,20 +716,6 @@ function SalesToolbar({
           <span className="my-sales-page__total-sales-count">
             {MY_SALES_PAGE_UI.TOTAL_SALES_COUNT(totalSalesCount)}
           </span>
-          <div className="my-sales-page__toolbar-meta-row">
-            <span className="my-sales-page__count">{summaryCountLabel}</span>
-            {typeof onRefresh === "function" ? (
-              <button
-                type="button"
-                className="my-sales-page__refresh"
-                onClick={onRefresh}
-                disabled={isRefreshing}
-                aria-busy={isRefreshing}
-              >
-                {MY_SALES_PAGE_UI.REFRESH}
-              </button>
-            ) : null}
-          </div>
         </div>
       </div>
 

@@ -1,4 +1,5 @@
 import { PROFILE_ACCOUNT_STACK_PAGE_LAYOUT as L } from "@/shared/lib/guestProfileLayout";
+import { mixHexColors } from "@/shared/lib/mixHexColors";
 import { createThemedStyles } from "@/shared/theme/createThemedStyles";
 
 /** Раздел «Доставка и оплата» — паритет web `DeliveryPaymentPage.css`. */
@@ -37,13 +38,13 @@ export const useDeliveryPaymentPageStyles = createThemedStyles((theme, layout) =
     paddingHorizontal: 16,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: mixHexColors(theme.colors.action, theme.colors.border, 0.16),
     backgroundColor: theme.colors.surface,
   },
   title: {
     fontSize: theme.typography.font4xl,
-    fontWeight: theme.typography.fontWeightBold,
-    letterSpacing: -0.32,
+    fontWeight: "800",
+    letterSpacing: -0.48,
     color: theme.colors.text,
   },
   intro: {
@@ -60,11 +61,11 @@ export const useDeliveryPaymentPageStyles = createThemedStyles((theme, layout) =
     backgroundColor: theme.colors.surfaceMuted,
   },
   statusOk: {
-    borderColor: theme.colors.success,
+    borderColor: mixHexColors(theme.colors.success, theme.colors.border, 0.28),
     backgroundColor: theme.colors.successSurface,
   },
   statusWarn: {
-    borderColor: theme.colors.warning,
+    borderColor: mixHexColors(theme.colors.warning, theme.colors.border, 0.28),
     backgroundColor: theme.colors.warningSurface,
   },
   statusText: {
@@ -80,47 +81,50 @@ export const useDeliveryPaymentPageStyles = createThemedStyles((theme, layout) =
     color: theme.colors.warningText,
   },
   block: {
-    gap: 12,
-    padding: 18,
+    gap: 14,
+    paddingVertical: 18,
+    paddingHorizontal: 16,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: theme.colors.border,
     backgroundColor: theme.colors.surface,
   },
   legend: {
-    fontSize: theme.typography.fontMd,
-    fontWeight: theme.typography.fontWeightBold,
+    fontSize: theme.typography.fontLg,
+    fontWeight: "800",
+    letterSpacing: -0.32,
     color: theme.colors.text,
   },
   blockHint: {
     fontSize: theme.typography.fontSm,
     lineHeight: 18,
-    color: theme.colors.textSecondary,
+    color: theme.colors.textMuted,
   },
   input: {
     borderWidth: 1,
     borderColor: theme.colors.border,
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    fontSize: theme.typography.fontLg,
+    borderRadius: 14,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    fontSize: theme.typography.fontMd,
+    lineHeight: 20,
     color: theme.colors.text,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.surfaceMuted,
   },
   method: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 15,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.surfaceMuted,
   },
   methodOn: {
-    borderColor: theme.colors.action,
-    backgroundColor: theme.colors.actionSurface,
+    borderColor: mixHexColors(theme.colors.action, theme.colors.border, 0.45),
+    backgroundColor: mixHexColors(theme.colors.action, theme.colors.surface, 0.07),
   },
   /** Паритет web `.delivery-payment-page__method-input` — отступ сверху у текста. */
   methodCheckbox: {
@@ -132,41 +136,44 @@ export const useDeliveryPaymentPageStyles = createThemedStyles((theme, layout) =
   },
   methodTitle: {
     fontSize: theme.typography.fontMd,
-    fontWeight: theme.typography.fontWeightSemibold,
+    fontWeight: "700",
+    letterSpacing: -0.16,
     color: theme.colors.text,
   },
   methodHint: {
     fontSize: theme.typography.fontSm,
     lineHeight: 18,
-    color: theme.colors.textSecondary,
+    color: theme.colors.textMuted,
   },
   methods: {
-    gap: 8,
+    gap: 10,
   },
+  /** Паритет web `.seller-delivery-tariff__modes`: колонка на узком экране. */
   tariffModes: {
-    flexDirection: "row",
+    flexDirection: "column",
     gap: 8,
   },
   tariffMode: {
-    flex: 1,
+    alignSelf: "stretch",
     alignItems: "center",
     paddingVertical: 10,
-    borderRadius: 10,
+    paddingHorizontal: 14,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: theme.colors.border,
     backgroundColor: theme.colors.surface,
   },
   tariffModeOn: {
     borderColor: theme.colors.action,
-    backgroundColor: theme.colors.action,
+    backgroundColor: theme.colors.actionSoft,
   },
   tariffModeText: {
-    fontSize: theme.typography.fontMd,
+    fontSize: theme.typography.fontSm,
     fontWeight: theme.typography.fontWeightSemibold,
     color: theme.colors.text,
   },
   tariffModeTextOn: {
-    color: theme.colors.onContrast,
+    color: theme.colors.action,
   },
   tariffGrid: {
     gap: 12,

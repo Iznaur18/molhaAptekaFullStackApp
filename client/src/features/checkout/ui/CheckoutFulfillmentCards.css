@@ -51,12 +51,8 @@
 }
 
 .cart-fulfillment__details .checkout-form__fulfillment-section--delivery {
-  background: color-mix(
-    in srgb,
-    var(--iz-color-action) 5%,
-    var(--iz-color-surface-elevated)
-  );
-  border-color: color-mix(in srgb, var(--iz-color-action) 18%, transparent);
+  background: transparent;
+  border-color: var(--iz-color-action);
 }
 
 .cart-fulfillment__details .checkout-form__fulfillment-split {

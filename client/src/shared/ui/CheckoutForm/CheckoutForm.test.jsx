@@ -159,7 +159,7 @@ describe("CheckoutForm", () => {
     ).toHaveAttribute("aria-checked", "false");
   });
 
-  it("курьер площадки: «Наличными» нет, есть пометка про карту", () => {
+  it("курьер площадки: «Наличными» нет", () => {
     renderWithProviders(
       <CheckoutForm
         {...baseProps}
@@ -171,8 +171,8 @@ describe("CheckoutForm", () => {
 
     expect(screen.queryByRole("radio", { name: /Наличными/ })).toBeNull();
     expect(
-      screen.getByText(CHECKOUT_FORM_UI.GITORG_COURIER_CARD_ONLY_HINT),
-    ).toBeTruthy();
+      screen.queryByText(CHECKOUT_FORM_UI.GITORG_COURIER_CARD_ONLY_HINT),
+    ).toBeNull();
   });
 
   it("самовывоз у курьерского продавца: наличные остаются", () => {

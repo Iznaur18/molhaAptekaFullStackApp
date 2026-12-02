@@ -7,9 +7,11 @@ import { CuratedListViewAllSheet } from "@/entities/curated-product-list/ui/Cura
 import type { BoostHomeProduct } from "@/entities/product/api/fetchProductPromotionBoostProducts";
 import {
   BOOST_HOME_ICON_GLYPH,
+  BOOST_HOME_SECTION_PADDING,
   BOOST_HOME_VIEW_ALL_ICON,
   resolveBoostHomeCardHeight,
   resolveBoostHomeCardWidth,
+  resolveBoostHomeShowHeadings,
 } from "@/entities/product/lib/boostProductsHomeLayout";
 import { BoostProductMiniCard } from "@/entities/product/ui/BoostProductMiniCard";
 import { HOME_PAGE_UI } from "@/shared/config/homePageUi";
@@ -30,12 +32,24 @@ export const BoostProductsHomeSection = ({
   const { layoutWidth, contentPaddingHorizontal } = useScreenLayout();
   const [isViewAllOpen, setIsViewAllOpen] = useState(false);
 
-  const cardWidth = useMemo(() => {
-    const scrollContainerWidth = layoutWidth - contentPaddingHorizontal * 2;
-    return resolveBoostHomeCardWidth(scrollContainerWidth);
-  }, [contentPaddingHorizontal, layoutWidth]);
+  const sectionWidth = useMemo(
+    () => layoutWidth - contentPaddingHorizontal * 2,
+    [contentPaddingHorizontal, layoutWidth],
+  );
+
+  const cardWidth = useMemo(
+    () => resolveBoostHomeCardWidth(sectionWidth),
+    [sectionWidth],
+  );
 
   const trackHeight = useMemo(() => resolveBoostHomeCardHeight(cardWidth), [cardWidth]);
+  const showHeadings = useMemo(
+    () =>
+      resolveBoostHomeShowHeadings(
+        Math.max(0, sectionWidth - BOOST_HOME_SECTION_PADDING * 2),
+      ),
+    [sectionWidth],
+  );
 
   if (products.length === 0) {
     return null;
@@ -50,14 +64,16 @@ export const BoostProductsHomeSection = ({
           <View style={styles.icon} accessibilityElementsHidden>
             <Zap size={BOOST_HOME_ICON_GLYPH} color={theme.colors.action} />
           </View>
-          <View style={styles.headings}>
-            <Text style={styles.title} numberOfLines={1}>
-              {title}
-            </Text>
-            <Text style={styles.subtitle} numberOfLines={2}>
-              {HOME_PAGE_UI.CATALOG_HOME_SECTION_BOOST_PRODUCTS_SUBTITLE}
-            </Text>
-          </View>
+          {showHeadings ? (
+            <View style={styles.headings}>
+              <Text style={styles.title} numberOfLines={1}>
+                {title}
+              </Text>
+              <Text style={styles.subtitle} numberOfLines={2}>
+                {HOME_PAGE_UI.CATALOG_HOME_SECTION_BOOST_PRODUCTS_SUBTITLE}
+              </Text>
+            </View>
+          ) : null}
           <Pressable
             style={styles.viewAll}
             onPress={() => setIsViewAllOpen(true)}

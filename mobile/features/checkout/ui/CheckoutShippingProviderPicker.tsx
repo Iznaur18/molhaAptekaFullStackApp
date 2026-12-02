@@ -176,10 +176,7 @@ export const CheckoutShippingProviderPicker = ({
 
   const selectedCards = cards.filter((card) => card.selected);
   const singleService = !canSwitch && selectedCards.length === 1;
-  /**
-   * Gitorg на товаре + своя доставка: плашка Bike (как web без Яндекса),
-   * даже если у продавца есть Яндекс — альтернативы чипами под плашкой.
-   */
+  /** Gitorg на товаре + своя доставка: только плашка Bike, без чипов Яндекс/СДЭК. */
   const gitorgOwnSelected =
     productCarrierIsGitorg && ownDeliverySelected && isCourierSelected;
 
@@ -301,36 +298,16 @@ export const CheckoutShippingProviderPicker = ({
     );
   };
 
-  if (singleService) {
-    return renderBadge(selectedCards[0]);
-  }
-
-  // Gitorg выбран: плашка как на web + чипы только внешних служб (вернуться
-  // на Gitorg — сбросить carrier через выбор… нет слота. Добавляем невидимый
-  // путь: чип «Курьеры Gitorg» среди альтернатив не нужен — badge уже он.
-  // Чтобы уйти на Яндекс и вернуться: в режиме не-gitorgOwn показываем полный ряд.
-  if (gitorgOwnSelected) {
-    const alternateCards = cards
-      .filter((card) => carrierIds.has(card.id))
-      .map((card) => ({ ...card, selectable: true }));
-    if (alternateCards.length === 0) {
-      return renderBadge({
-        id: COURIER_OPTION_ID,
-        label: CHECKOUT_FORM_UI.SHIPPING_PROVIDER_COURIER,
-        selected: true,
-        selectable: false,
-      });
-    }
-    return (
-      <View style={styles.gitorgStack}>
-        {renderBadge({
-          id: COURIER_OPTION_ID,
-          label: CHECKOUT_FORM_UI.SHIPPING_PROVIDER_COURIER,
-          selected: true,
-          selectable: false,
-        })}
-        {renderCarrierChips(alternateCards, { withLegend: false })}
-      </View>
+  if (singleService || gitorgOwnSelected) {
+    return renderBadge(
+      gitorgOwnSelected
+        ? {
+            id: COURIER_OPTION_ID,
+            label: CHECKOUT_FORM_UI.SHIPPING_PROVIDER_COURIER,
+            selected: true,
+            selectable: false,
+          }
+        : selectedCards[0],
     );
   }
 
@@ -338,10 +315,6 @@ export const CheckoutShippingProviderPicker = ({
 };
 
 const styles = StyleSheet.create({
-  gitorgStack: {
-    gap: 12,
-    marginTop: 4,
-  },
   root: {
     gap: 10,
     marginTop: 4,

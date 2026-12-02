@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { orderMatchesMyOrdersFilters } from "../../../entities/order/lib/filterMyOrders.js";
 import { projectMyOrdersSellerBlocks } from "../../../entities/order/lib/projectMyOrdersSellerBlocks.js";
-import { summarizeMyOrders } from "../../../entities/order/lib/summarizeMyOrders.js";
 import {
   MY_ORDERS_LIST_FILTER_CLOSED,
   MY_ORDERS_LIST_FILTER_DONE,
@@ -34,10 +33,7 @@ import {
 } from "../../../shared/config/appUiCopy.js";
 import { useRefetchOnVisible } from "../../../shared/lib/useRefetchOnVisible.js";
 
-import { MyOrdersPageOverview } from "./MyOrdersPageOverview.jsx";
-
 import "./MyOrdersPage.css";
-import "./MyOrdersPageOverview.css";
 
 const EMPTY_ORDERS = [];
 
@@ -73,10 +69,6 @@ export function MyOrdersPage({ isAuthorized, onSellerNameClick, onQueueChanged }
     () => projectMyOrdersSellerBlocks(allOrders),
     [allOrders],
   );
-  const summary = useMemo(
-    () => summarizeMyOrders(sellerBlocks.map((block) => block.order)),
-    [sellerBlocks],
-  );
   const filteredBlocks = useMemo(
     () =>
       sellerBlocks.filter((block) =>
@@ -104,7 +96,6 @@ export function MyOrdersPage({ isAuthorized, onSellerNameClick, onQueueChanged }
     ordersQuery.error instanceof Error
       ? ordersQuery.error.message
       : API_CLIENT_UI.FETCH_MY_ORDERS_FALLBACK;
-  const isRefreshing = ordersQuery.isFetching;
 
   const { openCatalogProductFromOrderLine } = useCatalogProductDetailsOpener();
 
@@ -120,16 +111,6 @@ export function MyOrdersPage({ isAuthorized, onSellerNameClick, onQueueChanged }
     const timerId = window.setTimeout(() => setLoyaltyFlash(""), 4000);
     return () => window.clearTimeout(timerId);
   }, [loyaltyFlash]);
-
-  // Повторное нажатие на плитку снимает фильтр.
-  const handleInProgressFilterClick = useCallback(() => {
-    setStatusFilter((current) =>
-      current === MY_ORDERS_LIST_FILTER_IN_PROGRESS
-        ? ""
-        : MY_ORDERS_LIST_FILTER_IN_PROGRESS,
-    );
-    setAttentionOnly(false);
-  }, []);
 
   /** «Нужно действие» — отдельно от статуса: включая его, статус сбрасываем. */
   const handleAttentionOnlyChange = useCallback((value) => {
@@ -284,18 +265,6 @@ export function MyOrdersPage({ isAuthorized, onSellerNameClick, onQueueChanged }
         ? MY_ORDERS_PAGE_UI.EMPTY_BY_FILTER
         : MY_ORDERS_PAGE_UI.EMPTY;
 
-  const overview = (
-    <MyOrdersPageOverview
-      inProgressCount={summary.inProgressCount}
-      attentionCount={summary.attentionCount}
-      totalAmountRub={summary.totalAmountRub}
-      attentionOnly={attentionOnly}
-      inProgressActive={statusFilter === MY_ORDERS_LIST_FILTER_IN_PROGRESS}
-      onInProgressFilterClick={handleInProgressFilterClick}
-      onAttentionFilterChange={handleAttentionOnlyChange}
-    />
-  );
-
   const attentionFilterHint =
     totalVisible > 0 && attentionOnly ? (
       <p className="my-orders-page__filter-hint">
@@ -313,10 +282,6 @@ export function MyOrdersPage({ isAuthorized, onSellerNameClick, onQueueChanged }
         setAttentionOnly(false);
       }}
       onAttentionOnlyChange={handleAttentionOnlyChange}
-      onRefresh={() => {
-        void reloadOrders();
-      }}
-      isRefreshing={isRefreshing}
     />
   );
 
@@ -324,7 +289,6 @@ export function MyOrdersPage({ isAuthorized, onSellerNameClick, onQueueChanged }
     return (
       <div className="my-orders-page">
         {toolbar}
-        {overview}
         <p className="my-orders-page__state">{MY_ORDERS_PAGE_UI.LOADING}</p>
       </div>
     );
@@ -334,7 +298,6 @@ export function MyOrdersPage({ isAuthorized, onSellerNameClick, onQueueChanged }
     return (
       <div className="my-orders-page">
         {toolbar}
-        {overview}
         <p className="my-orders-page__state my-orders-page__state_error" role="alert">
           {error}
         </p>
@@ -443,7 +406,6 @@ export function MyOrdersPage({ isAuthorized, onSellerNameClick, onQueueChanged }
   return (
     <div className="my-orders-page">
       {toolbar}
-      {overview}
       {attentionFilterHint}
       {loyaltyFlash ? (
         <p className="my-orders-page__loyalty-flash" role="status">
@@ -496,8 +458,6 @@ const ORDERS_STATUS_FILTER_OPTIONS = ORDER_STATUSES.map((status) => ({
  *   attentionOnly: boolean;
  *   onStatusFilterChange: (value: string) => void;
  *   onAttentionOnlyChange: (value: boolean) => void;
- *   onRefresh?: () => void;
- *   isRefreshing?: boolean;
  * }} props
  */
 function OrdersToolbar({
@@ -506,8 +466,6 @@ function OrdersToolbar({
   attentionOnly,
   onStatusFilterChange,
   onAttentionOnlyChange,
-  onRefresh,
-  isRefreshing = false,
 }) {
   const exactStatusSelected =
     Boolean(statusFilter) && !isMyOrdersListGroupFilter(statusFilter);
@@ -540,20 +498,7 @@ function OrdersToolbar({
     <div className="my-orders-page__toolbar">
       <div className="my-orders-page__toolbar-head">
         <h3 className="my-orders-page__heading">{MY_ORDERS_PAGE_UI.TITLE}</h3>
-        <div className="my-orders-page__toolbar-meta">
-          <span className="my-orders-page__count">{summaryCountLabel}</span>
-          {typeof onRefresh === "function" ? (
-            <button
-              type="button"
-              className="my-orders-page__refresh"
-              onClick={onRefresh}
-              disabled={isRefreshing}
-              aria-busy={isRefreshing}
-            >
-              {MY_ORDERS_PAGE_UI.REFRESH}
-            </button>
-          ) : null}
-        </div>
+        <span className="my-orders-page__count">{summaryCountLabel}</span>
       </div>
 
       <div

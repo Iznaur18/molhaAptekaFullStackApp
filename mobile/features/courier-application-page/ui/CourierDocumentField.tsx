@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Image, Text, View } from "react-native";
 
 import { uploadImage } from "@/entities/upload/api/uploadImage";
+import { useCourierApplicationPageStyles } from "@/features/courier-application-page/ui/courierApplicationPageStyles";
 import { pickGalleryImageAsset } from "@/features/image-upload/lib/pickGalleryImageAsset";
 import { COURIER_UI } from "@/shared/config";
-import { useServicesProfilePageStyles } from "@/shared/theme/servicesProfilePageStyles";
 import { AppButton } from "@/shared/ui/AppButton";
 
 const COURIER_DOCUMENT_PURPOSE = "courier-document";
@@ -24,7 +24,7 @@ export const CourierDocumentField = ({
   onChange,
   onError,
 }: CourierDocumentFieldProps) => {
-  const styles = useServicesProfilePageStyles();
+  const styles = useCourierApplicationPageStyles();
   const [previewUri, setPreviewUri] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const hasFile = Boolean(value);
@@ -47,11 +47,11 @@ export const CourierDocumentField = ({
 
   return (
     <View style={styles.docBox}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <Text style={styles.docLabel}>{label}</Text>
       {previewUri ? (
         <Image source={{ uri: previewUri }} style={styles.docPreview} />
       ) : hasFile ? (
-        <Text style={styles.ok}>{COURIER_UI.PHOTO_READY}</Text>
+        <Text style={styles.docReady}>{COURIER_UI.PHOTO_READY}</Text>
       ) : null}
       <AppButton
         label={

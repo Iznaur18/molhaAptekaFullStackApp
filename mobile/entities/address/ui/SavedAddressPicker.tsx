@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { CHECKOUT_SAVED_ADDRESS_CUSTOM_ID } from "@/entities/address/lib/deliveryAddressFromSaved";
 import { USER_SAVED_ADDRESSES_UI } from "@/shared/config";
+import { nestedHorizontalScrollProps } from "@/shared/lib/nestedHorizontalScrollProps";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
 
 export type SavedAddressPickerItem = {
@@ -21,10 +22,14 @@ type SavedAddressPickerProps = {
   /** Ниже этого числа адресов список не показываем. */
   minCount?: number;
   sectionLabel: string;
-  /** В режиме мультиселекта не показывается — там нет «другого адреса». */
+  /** Подпись под заголовком — паритет web `.saved-address-picker__hint`. */
+  sectionHint?: string | null;
+  /** «Указать другой на карте» — в multiSelect через `onOtherPress`. */
   otherLabel?: string;
+  otherSelected?: boolean;
+  onOtherPress?: () => void;
   /**
-   * Мультиселект: чекбоксы вместо радио, пункта «указать другой» нет.
+   * Мультиселект: чекбоксы вместо радио.
    * Так веб выбирает точки самовывоза при создании товара.
    */
   multiSelect?: boolean;
@@ -47,7 +52,10 @@ export const SavedAddressPicker = ({
   disabled = false,
   minCount = 1,
   sectionLabel,
+  sectionHint = null,
   otherLabel,
+  otherSelected = false,
+  onOtherPress,
   multiSelect = false,
   selectedIds = [],
   onToggle,
@@ -62,9 +70,10 @@ export const SavedAddressPicker = ({
     return null;
   }
 
-  const optionStyle = (active: boolean) => [
+  const optionStyle = (active: boolean, dashed = false) => [
     styles.option,
     isCarousel && styles.optionCarousel,
+    multiSelect && !isCarousel && styles.optionWithCheckbox,
     isCarousel
       ? {
           borderColor: active ? theme.colors.action : theme.colors.actionSoft,
@@ -72,7 +81,8 @@ export const SavedAddressPicker = ({
         }
       : {
           borderColor: active ? theme.colors.action : theme.colors.border,
-          backgroundColor: theme.colors.surface,
+          backgroundColor: dashed ? theme.colors.surfaceMuted : theme.colors.surface,
+          borderStyle: dashed ? ("dashed" as const) : ("solid" as const),
         },
     active && !isCarousel && { borderWidth: 2 },
     active && isCarousel && styles.optionCarouselActive,
@@ -82,6 +92,25 @@ export const SavedAddressPicker = ({
   const labelColor = (active: boolean) =>
     isCarousel ? (active ? theme.colors.text : theme.colors.action) : theme.colors.text;
 
+  const renderCheckbox = (active: boolean) =>
+    multiSelect && !isCarousel ? (
+      <View
+        style={[
+          styles.checkbox,
+          {
+            borderColor: active ? theme.colors.action : theme.colors.border,
+            backgroundColor: active ? theme.colors.action : "transparent",
+          },
+        ]}
+      >
+        {active ? (
+          <Text style={[styles.checkboxTick, { color: theme.colors.onContrast }]}>
+            ✓
+          </Text>
+        ) : null}
+      </View>
+    ) : null;
+
   const renderOption = (
     key: string,
     active: boolean,
@@ -89,6 +118,7 @@ export const SavedAddressPicker = ({
     onPress: () => void,
     content: ReactNode,
     accessibilityLabel?: string,
+    dashed = false,
   ) => (
     <Pressable
       key={key}
@@ -97,9 +127,14 @@ export const SavedAddressPicker = ({
       accessibilityLabel={accessibilityLabel}
       disabled={optionDisabled}
       onPress={onPress}
-      style={[optionStyle(active), optionDisabled && styles.optionDisabled]}
+      style={[optionStyle(active, dashed), optionDisabled && styles.optionDisabled]}
     >
-      {content}
+      {renderCheckbox(active)}
+      {multiSelect && !isCarousel ? (
+        <View style={styles.optionBody}>{content}</View>
+      ) : (
+        content
+      )}
     </Pressable>
   );
 
@@ -146,13 +181,20 @@ export const SavedAddressPicker = ({
                     ? theme.colors.textSecondary
                     : theme.colors.action,
               },
+              !isCarousel && styles.optionBadgeList,
             ]}
           >
             {USER_SAVED_ADDRESSES_UI.LABEL_DEFAULT}
           </Text>
         ) : null}
         {hint ? (
-          <Text style={[styles.optionBadge, { color: theme.colors.textMuted }]}>
+          <Text
+            style={[
+              styles.optionBadge,
+              !isCarousel && styles.optionBadgeList,
+              { color: theme.colors.textMuted },
+            ]}
+          >
             {hint}
           </Text>
         ) : null}
@@ -161,26 +203,41 @@ export const SavedAddressPicker = ({
     );
   });
 
-  const otherOption =
-    multiSelect || !otherLabel
-      ? null
-      : renderOption(
-          CHECKOUT_SAVED_ADDRESS_CUSTOM_ID,
-          selectedId === CHECKOUT_SAVED_ADDRESS_CUSTOM_ID,
-          disabled,
-          () => onSelect(CHECKOUT_SAVED_ADDRESS_CUSTOM_ID),
-          <Text
-            style={[
-              styles.optionLine,
-              isCarousel && styles.optionLineCarousel,
-              { color: labelColor(selectedId === CHECKOUT_SAVED_ADDRESS_CUSTOM_ID) },
-            ]}
-            numberOfLines={isCarousel ? 4 : undefined}
-          >
-            {otherLabel}
-          </Text>,
-          otherLabel,
-        );
+  const showOther =
+    Boolean(otherLabel) &&
+    (multiSelect ? typeof onOtherPress === "function" : true);
+
+  const otherOption = !showOther
+    ? null
+    : renderOption(
+        CHECKOUT_SAVED_ADDRESS_CUSTOM_ID,
+        multiSelect
+          ? otherSelected
+          : selectedId === CHECKOUT_SAVED_ADDRESS_CUSTOM_ID,
+        disabled,
+        () =>
+          multiSelect
+            ? onOtherPress?.()
+            : onSelect(CHECKOUT_SAVED_ADDRESS_CUSTOM_ID),
+        <Text
+          style={[
+            styles.optionLine,
+            isCarousel && styles.optionLineCarousel,
+            {
+              color: labelColor(
+                multiSelect
+                  ? otherSelected
+                  : selectedId === CHECKOUT_SAVED_ADDRESS_CUSTOM_ID,
+              ),
+            },
+          ]}
+          numberOfLines={isCarousel ? 4 : undefined}
+        >
+          {otherLabel}
+        </Text>,
+        otherLabel,
+        multiSelect,
+      );
 
   const listContent = (
     <>
@@ -192,14 +249,25 @@ export const SavedAddressPicker = ({
   return (
     <View style={[styles.root, isCarousel && styles.rootCarousel]}>
       {!isCarousel ? (
-        <Text style={[styles.label, { color: theme.colors.text }]}>{sectionLabel}</Text>
+        <>
+          <Text style={[styles.label, { color: theme.colors.text }]}>
+            {sectionLabel}
+          </Text>
+          {sectionHint ? (
+            <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
+              {sectionHint}
+            </Text>
+          ) : null}
+        </>
       ) : null}
       {isCarousel ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          style={styles.listCarouselScroll}
           contentContainerStyle={styles.listCarousel}
           accessibilityRole={multiSelect ? "list" : "radiogroup"}
+          {...nestedHorizontalScrollProps}
         >
           {listContent}
         </ScrollView>
@@ -226,11 +294,22 @@ const styles = StyleSheet.create({
     fontSize: 15.2,
     fontWeight: "700",
   },
+  hint: {
+    marginTop: -4,
+    fontSize: 13.6,
+    lineHeight: 19.7,
+  },
   list: {
     gap: 8,
   },
+  listCarouselScroll: {
+    // web `.saved-address-picker__list--carousel` ≈ 97px с карточками 4.5rem
+    minHeight: 97,
+    flexGrow: 0,
+  },
   listCarousel: {
     flexDirection: "row",
+    alignItems: "stretch",
     gap: 12,
     paddingRight: 4,
   },
@@ -242,14 +321,40 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 10,
   },
+  optionWithCheckbox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+  },
+  optionBody: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+  },
+  checkbox: {
+    width: 18,
+    height: 18,
+    marginTop: 2,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checkboxTick: {
+    fontSize: 12,
+    fontWeight: "800",
+    lineHeight: 14,
+  },
   optionCarousel: {
     width: 168,
-    minHeight: 72,
+    minHeight: 97,
     paddingHorizontal: 12,
     paddingVertical: 12,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
+    flexGrow: 0,
+    flexShrink: 0,
   },
   optionCarouselActive: {
     borderWidth: 2,
@@ -276,5 +381,8 @@ const styles = StyleSheet.create({
   optionBadge: {
     fontSize: 12,
     textAlign: "center",
+  },
+  optionBadgeList: {
+    textAlign: "left",
   },
 });

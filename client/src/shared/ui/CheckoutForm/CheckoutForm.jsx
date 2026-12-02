@@ -900,10 +900,6 @@ export function CheckoutForm({
                   <p className="checkout-form__hint checkout-form__hint--warning">
                     {CHECKOUT_FORM_UI.MIXED_CARRIERS_BLOCKED}
                   </p>
-                ) : gitorgCourierDelivery ? (
-                  <p className="checkout-form__hint">
-                    {CHECKOUT_FORM_UI.GITORG_COURIER_CARD_ONLY_HINT}
-                  </p>
                 ) : null}
 
                 {yandexChosen ? (

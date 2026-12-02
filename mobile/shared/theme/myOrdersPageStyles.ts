@@ -5,7 +5,6 @@ import { createThemedStyles } from "@/shared/theme/createThemedStyles";
 
 const CHIP_PADDING_VERTICAL = 4;
 const CHIP_PADDING_HORIZONTAL = 8;
-const OVERVIEW_TILE_RADIUS = 16;
 
 export const useMyOrdersPageStyles = createThemedStyles((theme, layout) => ({
   container: {
@@ -134,50 +133,6 @@ export const useMyOrdersPageStyles = createThemedStyles((theme, layout) => ({
     textAlign: "center",
     color: theme.colors.textMuted,
     marginBottom: theme.spacing[4],
-  },
-  overview: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 7.2,
-  },
-  overviewTile: {
-    flexGrow: 1,
-    flexBasis: "30%",
-    minWidth: 96,
-    gap: 2.4,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderRadius: OVERVIEW_TILE_RADIUS,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
-  },
-  overviewTileStatic: {
-    opacity: 1,
-  },
-  /** web `.my-orders-overview__tile_active` — action/actionSoft (live ≤640). */
-  overviewTileActive: {
-    borderColor: theme.colors.action,
-    backgroundColor: theme.colors.actionSoft,
-  },
-  overviewTileAttention: {
-    borderColor: "rgba(217, 119, 6, 0.45)",
-  },
-  overviewLabel: {
-    fontSize: 11.2,
-    fontWeight: theme.typography.fontWeightBold,
-    letterSpacing: 0.4,
-    textTransform: "uppercase",
-    color: theme.colors.textMuted,
-  },
-  overviewValue: {
-    fontSize: theme.typography.fontLg,
-    fontWeight: theme.typography.fontWeightBold,
-    color: theme.colors.text,
-    fontVariant: ["tabular-nums"],
-  },
-  overviewValueAttention: {
-    color: theme.colors.warningText,
   },
   filterHint: {
     fontSize: 13.1,

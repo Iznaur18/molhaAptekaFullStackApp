@@ -65,14 +65,21 @@ const cancelOrderButton = () =>
   screen.queryByRole("button", { name: ORDER_CARD_UI.ACTION_CANCEL_ORDER });
 
 describe("кнопка «Отменить заказ»", () => {
-  it("стоит в строке отправления первой — левее ступени продавца", () => {
+  it("стоит слева над «Получение», принять справа, не внутри actions", () => {
     const { container } = renderCard({ statuses: ["pending"] });
 
-    const buttons = [
-      ...container.querySelectorAll(".order-card__shipment-actions button"),
-    ];
-    expect(buttons[0]?.textContent).toBe(ORDER_CARD_UI.ACTION_CANCEL_ORDER);
-    expect(buttons.length).toBeGreaterThan(1);
+    const primary = container.querySelector(
+      ".order-card__shipment-primary-actions",
+    );
+    expect(primary?.querySelector("button")?.textContent).toBe(
+      ORDER_CARD_UI.ACTION_CANCEL_ORDER,
+    );
+    expect(
+      [...(primary?.querySelectorAll("button") ?? [])].map((btn) => btn.textContent),
+    ).toEqual([ORDER_CARD_UI.ACTION_CANCEL_ORDER, "Принять"]);
+    expect(
+      container.querySelector(".order-card__shipment-actions button")?.textContent,
+    ).not.toBe(ORDER_CARD_UI.ACTION_CANCEL_ORDER);
   });
 
   it("одна на весь заказ, сколько бы позиций в нём ни было", () => {

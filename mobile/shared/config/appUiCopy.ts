@@ -1433,14 +1433,25 @@ export const CHECKOUT_FORM_UI = {
 } as const;
 
 export const PRODUCT_PICKUP_UI = {
-  SAVED_ADDRESSES_LABEL: "Точки самовывоза из ваших адресов",
+  SAVED_ADDRESSES_LABEL: "Ваши адреса",
+  /** Товар едет к покупателю: адрес — место, откуда его заберут. */
+  SHIPPING_FROM_LABEL: "Адрес отправки",
+  SHIPPING_FROM_HINT: (carrier: string) =>
+    `Отсюда курьер службы ${carrier} заберёт товар. Выберите адрес ниже или добавьте новый.`,
+  SHIPPING_FROM_HINT_SELLER:
+    "Отсюда вы повезёте товар покупателю. Выберите адрес ниже или добавьте новый.",
+  SHIPPING_FROM_HINT_COURIER:
+    "Отсюда курьер Gitorg заберёт товар. Выберите адрес ниже или добавьте новый.",
+  SHIPPING_FROM_HINT_PICKUP: "Этот же адрес покупатель увидит как точку самовывоза.",
+  SHIPPING_FROM_UNKNOWN: (address: string) =>
+    `Проверьте адрес отправки: «${address}» не совпадает ни с одним адресом из ваших. Курьер приедет именно туда.`,
   SAVED_ADDRESS_OTHER: "Указать другой на карте",
   ADD_LOCATION: "Добавить точку на карте",
   REMOVE_LOCATION: "Убрать точку",
   ERROR_ADDRESS_NOT_ADDED:
     "Адрес в поле не добавлен в точки — нажмите «Добавить точку на карте» или очистите поле",
   PICKUP_MULTI_HINT: "Отметьте адреса, откуда покупатель сможет забрать товар",
-  LOCATION_DEFAULT: "Основная точка",
+  LOCATION_DEFAULT: "По умолчанию",
   SET_DEFAULT_LOCATION: "Сделать основной",
   LOCATIONS_LIST_LABEL: "Выбранные точки",
   DEFAULT_LOCATION_HINT: "Основная точка — адрес товара в карточке и в заказе",
@@ -1614,6 +1625,35 @@ export const ORDER_CARD_UI = {
   PAY_NOW: "Оплатить",
   PAY_NOW_AMOUNT: (formatted: string) => `Оплатить ${formatted} по СБП`,
   PAY_NOW_PENDING: "Открываем оплату…",
+  SHIPMENT_FEE_LABEL: "Курьеру за доставку",
+  SHIPMENT_FEE_RAISE: "+25 ₽",
+  SHIPMENT_FEE_HINT:
+    "Заказ долго никто не берёт? Поднимите сумму — снизить её потом нельзя.",
+  SHIPMENT_COURIER: "Курьер",
+  SHIPMENT_COURIER_CALL: "Позвонить курьеру",
+  SHIPMENT_COURIER_CAR: (make: unknown, color: unknown, plate: unknown) =>
+    [make, color, plate].filter(Boolean).join(", "),
+  SHIPMENT_COURIER_RATING: (rating: number) => `★ ${rating}`,
+  SHIPMENT_PAYMENT_CONFIRM: "Оплата получена",
+  SHIPMENT_PAY_TO: (requisites: string) => `Перевести продавцу: ${requisites}`,
+  SHIPMENT_PAY_TO_HINT: "Курьер отдаст заказ, когда продавец подтвердит перевод.",
+  SHIPMENT_PAYMENT_RECEIVED_BY_SELLER: "Продавец подтвердил, что перевод дошёл",
+  SHIPMENT_PAYMENT_RECEIVED_HINT: "Больше переводить ничего не нужно.",
+  SHIPMENT_BUYER_CODE: (code: string) => `Код для курьера: ${code}`,
+  SHIPMENT_BUYER_CODE_HINT:
+    "Назовите его курьеру при получении — заказ закроется автоматически.",
+  COURIER_CONFIRM_VIA_CODE_HINT:
+    "Заказ закроет курьер, когда введёт ваш код. Кнопка «Подтвердить» здесь не нужна.",
+  SHIPMENT_ISSUE_CODE: "Выдать код курьеру",
+  SHIPMENT_REPLACE_COURIER: "Сменить курьера",
+  SHIPMENT_REPLACE_CONFIRM:
+    "Сменить курьера? Заказ вернётся в общий список, а этот курьер больше не сможет его взять.",
+  SHIPMENT_CODE_SHOWN: (code: string) => `Назовите курьеру: ${code}`,
+  AWAITING_COURIER: "Ищем курьера",
+  AWAITING_COURIER_BUYER_HINT:
+    "Ищем курьера. Можно поднять оплату за доставку — так заказ быстрее возьмут.",
+  AWAITING_COURIER_SELLER_HINT:
+    "Ждём, пока курьер примет заказ в «Свободные заказы».",
   ACTION_PENDING: "Сохраняем…",
   CANCEL_CONFIRM: "Отменить заказ покупателя?",
   BUYER_CANCEL_CONFIRM: "Отменить заказ?",

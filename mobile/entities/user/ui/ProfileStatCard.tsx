@@ -26,40 +26,70 @@ export const ProfileStatCard = ({
   const gradient = resolveProfileStatIconGradient(row.id);
   const clickable = typeof onPress === "function";
 
-  const content = (
+  const iconNode = icon ? (
+    <View style={styles.statIcon}>
+      <GradientFill colors={gradient} />
+      <Feather name={icon} size={15} color="#ffffff" />
+    </View>
+  ) : null;
+
+  const chevronNode = clickable ? (
+    <View style={styles.statChevron} accessibilityElementsHidden>
+      <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+    </View>
+  ) : null;
+
+  const textNode = (
+    <View style={[styles.statText, isWide && styles.statCardWideBody]}>
+      <Text
+        style={[styles.statLabel, !isWide && styles.statLabelCompact]}
+        numberOfLines={isWide ? 1 : 2}
+      >
+        {row.label}
+      </Text>
+      <Text
+        style={[
+          styles.statValue,
+          isEmpty && styles.statValueEmpty,
+          isWide && styles.statValueWide,
+          !isWide && styles.statValueCompact,
+        ]}
+        numberOfLines={isWide ? 3 : 1}
+      >
+        {row.value}
+      </Text>
+    </View>
+  );
+
+  /** Паритет web `@media (max-width: 683px)`: icon/chevron сверху, text на всю ширину. */
+  const content = isWide ? (
     <>
-      {icon ? (
-        <View style={styles.statIcon}>
-          <GradientFill colors={gradient} />
-          <Feather name={icon} size={15} color="#ffffff" />
-        </View>
-      ) : null}
-      <View style={[styles.statText, isWide && styles.statCardWideBody]}>
-        <Text style={styles.statLabel} numberOfLines={isWide ? 1 : 2}>
-          {row.label}
-        </Text>
-        <Text
-          style={[
-            styles.statValue,
-            isEmpty && styles.statValueEmpty,
-            isWide && styles.statValueWide,
-          ]}
-          numberOfLines={isWide ? 3 : 1}
-        >
-          {row.value}
-        </Text>
+      {iconNode}
+      {textNode}
+      {chevronNode}
+    </>
+  ) : (
+    <>
+      <View style={styles.statCardTop}>
+        {iconNode}
+        <View style={styles.statCardTopSpacer} />
+        {chevronNode}
       </View>
-      {clickable ? (
-        <View style={styles.statChevron} accessibilityElementsHidden>
-          <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
-        </View>
-      ) : null}
+      {textNode}
     </>
   );
 
   if (!clickable) {
     return (
-      <View style={[styles.statCard, isWide && styles.statCardWide]}>{content}</View>
+      <View
+        style={[
+          styles.statCard,
+          !isWide && styles.statCardCompact,
+          isWide && styles.statCardWide,
+        ]}
+      >
+        {content}
+      </View>
     );
   }
 
@@ -67,6 +97,7 @@ export const ProfileStatCard = ({
     <Pressable
       style={({ pressed }) => [
         styles.statCard,
+        !isWide && styles.statCardCompact,
         isWide && styles.statCardWide,
         pressed ? styles.statCardPressed : null,
       ]}
