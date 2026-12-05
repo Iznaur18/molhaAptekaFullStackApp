@@ -184,24 +184,41 @@ export const SafeDealPage = () => {
             <View
               style={[
                 styles.status,
+                status === "none" && styles.statusNone,
                 status === "pending" && styles.statusPending,
                 status === "approved" && styles.statusApproved,
                 status === "rejected" && styles.statusRejected,
               ]}
             >
-              <Text style={styles.statusText}>{STATUS_LABEL[status]}</Text>
+              <Text
+                style={[
+                  styles.statusText,
+                  status === "none" && styles.statusTextNone,
+                  status === "pending" && styles.statusTextPending,
+                  status === "approved" && styles.statusTextApproved,
+                  status === "rejected" && styles.statusTextRejected,
+                ]}
+              >
+                {STATUS_LABEL[status]}
+              </Text>
             </View>
           </View>
 
-          <View style={styles.card}>
-            <Text style={styles.text}>{SAFE_DEAL_UI.INTRO}</Text>
-            <Text style={styles.sectionTitle}>{SAFE_DEAL_UI.WHY_HEADING}</Text>
-            {SAFE_DEAL_UI.WHY_ITEMS.map((item) => (
-              <View key={item} style={styles.bulletRow}>
-                <Text style={styles.bullet}>•</Text>
-                <Text style={[styles.text, { flex: 1 }]}>{item}</Text>
+          <View style={styles.messages}>
+            <Text style={styles.intro}>{SAFE_DEAL_UI.INTRO}</Text>
+
+            <View style={styles.why}>
+              <Text style={styles.sectionTitle}>{SAFE_DEAL_UI.WHY_HEADING}</Text>
+              <View style={styles.whyList}>
+                {SAFE_DEAL_UI.WHY_ITEMS.map((item) => (
+                  <View key={item} style={styles.bulletRow}>
+                    <Text style={styles.bullet}>•</Text>
+                    <Text style={styles.whyItem}>{item}</Text>
+                  </View>
+                ))}
               </View>
-            ))}
+            </View>
+
             {isApproved ? (
               <Text style={styles.approved}>{SAFE_DEAL_UI.APPROVED_HINT}</Text>
             ) : null}
@@ -212,7 +229,7 @@ export const SafeDealPage = () => {
             ) : null}
           </View>
 
-          <View style={styles.card}>
+          <View style={styles.form}>
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>{SAFE_DEAL_UI.FIELD_LEGAL_FORM}</Text>
               {/* Вариантов два — две кнопки вместо выпадающего списка. */}
@@ -278,12 +295,12 @@ export const SafeDealPage = () => {
                 editable={!isFieldsDisabled}
                 accessibilityLabel={SAFE_DEAL_UI.FIELD_INN}
               />
-              <Text style={[styles.muted, innError ? styles.hintError : null]}>
+              <Text style={[styles.hint, innError ? styles.hintError : null]}>
                 {innError || innHint}
               </Text>
             </View>
 
-            <Text style={styles.muted}>{SAFE_DEAL_UI.LEGAL_NOTE}</Text>
+            <Text style={styles.legal}>{SAFE_DEAL_UI.LEGAL_NOTE}</Text>
 
             {error ? (
               <Text style={styles.error} accessibilityRole="alert">
@@ -306,11 +323,11 @@ export const SafeDealPage = () => {
               />
             ) : null}
             {isPending ? (
-              <Text style={styles.muted}>{SAFE_DEAL_UI.PENDING_HINT}</Text>
+              <Text style={styles.pending}>{SAFE_DEAL_UI.PENDING_HINT}</Text>
             ) : null}
           </View>
 
-          <Text style={styles.muted}>{SAFE_DEAL_UI.PRIVACY_NOTE}</Text>
+          <Text style={styles.privacy}>{SAFE_DEAL_UI.PRIVACY_NOTE}</Text>
         </View>
       </ProfileAccountScrollBody>
 

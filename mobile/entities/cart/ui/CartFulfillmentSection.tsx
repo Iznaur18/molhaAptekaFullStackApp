@@ -150,8 +150,7 @@ export const CartCheckoutDock = ({
     0,
   );
   const gitorgCourierFeeRub = Number(courierFeeRub) || 0;
-  const showGitorgCourierFeeInTotal =
-    deliveryCost == null && gitorgCourierFeeRub > 0;
+  const showGitorgCourierFeeInTotal = deliveryCost == null && gitorgCourierFeeRub > 0;
 
   return (
     <View>

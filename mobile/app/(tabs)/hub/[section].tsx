@@ -57,6 +57,19 @@ export default function HubSectionScreen() {
       return;
     }
 
+    if (sectionId === "installment-payments") {
+      router.replace("/hub/installment" as never);
+      return;
+    }
+
+    if (sectionId === "installment-sales") {
+      router.replace({
+        pathname: "/hub/installment",
+        params: { side: "sales" },
+      } as never);
+      return;
+    }
+
     if (!isProfileSectionId(sectionId)) {
       return;
     }
@@ -112,7 +125,11 @@ export default function HubSectionScreen() {
     );
   }
 
-  if (PROFILE_SECTION_EXTERNAL_ROUTES[sectionId]) {
+  if (
+    sectionId === "installment-payments" ||
+    sectionId === "installment-sales" ||
+    PROFILE_SECTION_EXTERNAL_ROUTES[sectionId]
+  ) {
     return wrap(
       <View style={{ flex: 1 }}>
         <ScreenLoadingState message={AUTH_UI.SESSION_CHECK} />

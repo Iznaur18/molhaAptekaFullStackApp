@@ -159,9 +159,7 @@ export const CourierApplicationPage = () => {
               {COURIER_UI.TITLE}
             </Text>
             <View style={[styles.badge, styles[badgeStyleKey(status)]]}>
-              <Text
-                style={[styles.badgeText, styles[badgeTextStyleKey(status)]]}
-              >
+              <Text style={[styles.badgeText, styles[badgeTextStyleKey(status)]]}>
                 {STATUS_LABEL[status] ?? status}
               </Text>
             </View>
@@ -252,9 +250,7 @@ export const CourierApplicationPage = () => {
                     label={label}
                     value={form[field]}
                     disabled={isPending || submitMutation.isPending}
-                    onChange={(url) =>
-                      setForm((prev) => ({ ...prev, [field]: url }))
-                    }
+                    onChange={(url) => setForm((prev) => ({ ...prev, [field]: url }))}
                     onError={setError}
                   />
                 ))}

@@ -92,13 +92,13 @@ export function buildWebPushClickPath(params) {
       kind.includes("overdue") ||
       kind.includes("seller_message"))
   ) {
-    return `/installment-payments`;
+    return `/profile/installment`;
   }
   if (
     kind.includes("installment") &&
     (kind.includes("seller") || kind.includes("early"))
   ) {
-    return `/installment-sales`;
+    return `/profile/installment?side=sales`;
   }
   if (kind.includes("installment_dispute")) {
     return `/installment-disputes`;

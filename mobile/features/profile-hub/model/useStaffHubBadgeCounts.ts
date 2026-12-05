@@ -114,6 +114,7 @@ export const useStaffHubBadgeCounts = (
       auction: userActions.auction,
       "my-sales": userActions.mySales,
       "my-orders": userActions.myOrders,
+      installment: userActions.installmentPayments + userActions.installmentSales,
       "installment-payments": userActions.installmentPayments,
       "installment-sales": userActions.installmentSales,
     };

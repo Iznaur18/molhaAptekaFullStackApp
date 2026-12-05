@@ -122,6 +122,10 @@ export const INSTALLMENT_UI = {
   SEND_MESSAGE: "Написать продавцу",
   MESSAGE_PLACEHOLDER: "Сообщение…",
   ACTION_PENDING: "Сохраняем…",
+  PAGE_TITLE: "Рассрочка",
+  VIEW_FILTER_LABEL: "Раздел рассрочки",
+  VIEW_FILTER_PURCHASES: "Покупки",
+  VIEW_FILTER_SALES: "Продажи",
   PAYMENTS_PAGE_TITLE: "Покупки - Рассрочка",
   /** @param {number} count */
   COUNT_CONTRACTS: (count) => `${count} договоров`,

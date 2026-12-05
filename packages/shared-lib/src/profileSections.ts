@@ -41,7 +41,11 @@ export const PROFILE_SECTION_COURIER = "courier";
 export const PROFILE_SECTION_COURIER_MODERATION = "courier-moderation";
 /** «Обзор» — свободные заказы и активные доставки курьера. */
 export const PROFILE_SECTION_COURIER_OVERVIEW = "courier-overview";
+/** Единая вкладка рассрочки (покупки/продажи — чипы внутри). */
+export const PROFILE_SECTION_INSTALLMENT = "installment";
+/** @deprecated deep-link → installment?side=purchases */
 export const PROFILE_SECTION_INSTALLMENT_PAYMENTS = "installment-payments";
+/** @deprecated deep-link → installment?side=sales */
 export const PROFILE_SECTION_INSTALLMENT_SALES = "installment-sales";
 export const PROFILE_SECTION_INSTALLMENT_DISPUTES = "installment-disputes";
 /** Споры по доставке: товар у курьера, а курьер пропал. */
@@ -87,6 +91,7 @@ export const PROFILE_SECTION_IDS = [
   PROFILE_SECTION_COURIER,
   PROFILE_SECTION_COURIER_MODERATION,
   PROFILE_SECTION_COURIER_OVERVIEW,
+  PROFILE_SECTION_INSTALLMENT,
   PROFILE_SECTION_INSTALLMENT_PAYMENTS,
   PROFILE_SECTION_INSTALLMENT_SALES,
   PROFILE_SECTION_INSTALLMENT_DISPUTES,
@@ -104,8 +109,7 @@ export const PROFILE_TRADE_SECTION_ORDER = [
   PROFILE_SECTION_MY_ORDERS,
   PROFILE_SECTION_DEAL_REQUESTS,
   PROFILE_SECTION_AUCTION,
-  PROFILE_SECTION_INSTALLMENT_PAYMENTS,
-  PROFILE_SECTION_INSTALLMENT_SALES,
+  PROFILE_SECTION_INSTALLMENT,
 ] as const;
 
 export const PROFILE_ACCOUNT_SECTION_ORDER = [

@@ -176,21 +176,12 @@ export const buildProfileNavGroups = (
           },
         ];
       }
-      if (sectionId === "installment-payments" && access.canUseInstallmentPayments) {
+      if (sectionId === "installment" && access.canUseInstallment) {
         return [
           {
             sectionId,
-            label: MY_PROFILE_PAGE_UI.TAB_INSTALLMENT_PAYMENTS,
-            badgeCount: badgeCounts["installment-payments"],
-          },
-        ];
-      }
-      if (sectionId === "installment-sales" && access.canUseInstallmentSales) {
-        return [
-          {
-            sectionId,
-            label: MY_PROFILE_PAGE_UI.TAB_INSTALLMENT_SALES,
-            badgeCount: badgeCounts["installment-sales"],
+            label: MY_PROFILE_PAGE_UI.TAB_INSTALLMENT,
+            badgeCount: badgeCounts.installment,
           },
         ];
       }

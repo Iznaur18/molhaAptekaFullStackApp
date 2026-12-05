@@ -49,8 +49,7 @@ import "./MyProfilePage.css";
  * onEditProfileClick?: () => void;
  * onMyProductsClick?: () => void;
  * onMySalesClick?: () => void;
- * onInstallmentPaymentsClick?: () => void;
- * onInstallmentSalesClick?: () => void;
+ * onInstallmentClick?: () => void;
  * onInstallmentDisputesClick?: () => void;
  * onMyOrdersClick?: () => void;
  * onAuctionClick?: () => void;
@@ -116,8 +115,7 @@ export function MyProfilePage({
   onEditProfileClick,
   onMyProductsClick,
   onMySalesClick,
-  onInstallmentPaymentsClick,
-  onInstallmentSalesClick,
+  onInstallmentClick,
   onInstallmentDisputesClick,
   onMyOrdersClick,
   onAuctionClick,
@@ -236,8 +234,7 @@ export function MyProfilePage({
     onMySalesClick,
     onMyOrdersClick,
     onAuctionClick,
-    onInstallmentPaymentsClick,
-    onInstallmentSalesClick,
+    onInstallmentClick,
     onProductModerationClick,
     onIntroAdModerationClick,
     onSellerPersonalCategoryModerationClick,

@@ -33,10 +33,7 @@ export const ProductCardRatingRow = ({
   const iconColor = theme.colors.textMuted;
   const rootStyle = [styles.root, isCatalogGrid && styles.rootCatalogGrid];
   const textStyle = [styles.text, isCatalogGrid && styles.textCatalogGrid];
-  const accessibilityLabel = formatProductReviewRatingLine(
-    averageRating,
-    reviewCount,
-  );
+  const accessibilityLabel = formatProductReviewRatingLine(averageRating, reviewCount);
 
   return (
     <View

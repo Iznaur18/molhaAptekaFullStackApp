@@ -49,6 +49,7 @@ const PROFILE_NAV_ICON_MAP: Partial<Record<ProfileNavIconKey, LucideIcon>> = {
   "my-orders": ShoppingBag,
   "deal-requests": ClipboardCheck,
   auction: Gavel,
+  installment: CreditCard,
   "installment-payments": CreditCard,
   "installment-sales": Wallet,
   subscriptions: Users,
@@ -89,6 +90,5 @@ const PROFILE_NAV_ICON_MAP: Partial<Record<ProfileNavIconKey, LucideIcon>> = {
   "delete-account": Trash2,
 };
 
-export const resolveProfileNavIconName = (
-  sectionId: ProfileNavIconKey,
-): LucideIcon => PROFILE_NAV_ICON_MAP[sectionId] ?? ChevronRight;
+export const resolveProfileNavIconName = (sectionId: ProfileNavIconKey): LucideIcon =>
+  PROFILE_NAV_ICON_MAP[sectionId] ?? ChevronRight;

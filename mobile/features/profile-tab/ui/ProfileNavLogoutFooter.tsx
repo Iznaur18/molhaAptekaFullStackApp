@@ -1,23 +1,13 @@
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import {
-  Modal,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Modal, Pressable, Text, TextInput, View } from "react-native";
 
 import { useLogoutMutation } from "@/entities/session/model/useLogoutMutation";
 import { useAuthSessionQuery } from "@/entities/session/model/useAuthSessionQuery";
 import { useDeleteAccountMutation } from "@/entities/user/model/useDeleteAccountMutation";
 import { resolveProfileNavIconName } from "@/features/profile-hub/lib/profileNavIcons";
 import { buildProfileNavItemPresentation } from "@/features/profile-hub/lib/profileNavItemPresentation";
-import {
-  API_CLIENT_UI,
-  DELETE_ACCOUNT_UI,
-  MY_PROFILE_PAGE_UI,
-} from "@/shared/config";
+import { API_CLIENT_UI, DELETE_ACCOUNT_UI, MY_PROFILE_PAGE_UI } from "@/shared/config";
 import { formatApiErrorMessage } from "@/shared/lib";
 import { useAppThemeSettings } from "@/shared/theme/AppThemeProvider";
 import {

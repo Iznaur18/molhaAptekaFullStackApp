@@ -1165,6 +1165,10 @@ export const RAFFLE_PARTICIPANTS_SHEET_UI = {
 } as const;
 
 export const INSTALLMENT_UI = {
+  PAGE_TITLE: "Рассрочка",
+  VIEW_FILTER_LABEL: "Раздел рассрочки",
+  VIEW_FILTER_PURCHASES: "Покупки",
+  VIEW_FILTER_SALES: "Продажи",
   TAB: "Рассрочка",
   SHORTCUT: "В рассрочку",
   BADGE: "Рассрочка",
@@ -1670,8 +1674,7 @@ export const ORDER_CARD_UI = {
   AWAITING_COURIER: "Ищем курьера",
   AWAITING_COURIER_BUYER_HINT:
     "Ищем курьера. Можно поднять оплату за доставку — так заказ быстрее возьмут.",
-  AWAITING_COURIER_SELLER_HINT:
-    "Ждём, пока курьер примет заказ в «Свободные заказы».",
+  AWAITING_COURIER_SELLER_HINT: "Ждём, пока курьер примет заказ в «Свободные заказы».",
   ACTION_PENDING: "Сохраняем…",
   CANCEL_CONFIRM: "Отменить заказ покупателя?",
   BUYER_CANCEL_CONFIRM: "Отменить заказ?",
@@ -1928,6 +1931,7 @@ export const MY_PROFILE_PAGE_UI = {
   TAB_PRODUCT_PROMOTIONS: "Продвижение",
   TAB_RAFFLES: "Розыгрыши",
   TAB_DATA_CONFIRMATION: "Подтверждение",
+  TAB_INSTALLMENT: "Рассрочка",
   TAB_INSTALLMENT_PAYMENTS: "Покупки - Рассрочка",
   TAB_INSTALLMENT_SALES: "Продажи - Рассрочка",
   TAB_INSTALLMENT_DISPUTES: "Споры",

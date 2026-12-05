@@ -334,7 +334,8 @@ export const useBuyerOrderCardActions = ({
     setPendingActionKey(actionKey);
     setItemActionErrors((prev) => ({ ...prev, [actionKey]: "" }));
     try {
-      const orders = (queryClient.getQueryData(orderQueryKeys.my()) ?? []) as OrderRecord[];
+      const orders = (queryClient.getQueryData(orderQueryKeys.my()) ??
+        []) as OrderRecord[];
       const order = orders.find((row) => row._id === orderId);
       const sellerId = order?.items?.length
         ? resolveOrderLineSellerId(order.items[0])

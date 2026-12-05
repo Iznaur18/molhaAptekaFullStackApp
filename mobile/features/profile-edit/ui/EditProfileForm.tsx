@@ -149,9 +149,7 @@ export const EditProfileForm = ({
   const tryChangePasswordIfNeeded = async (): Promise<
     { ok: true; message: string } | { ok: false; message: string } | null
   > => {
-    const hasValues = Boolean(
-      currentPassword || newPassword || newPasswordConfirm,
-    );
+    const hasValues = Boolean(currentPassword || newPassword || newPasswordConfirm);
     if (!hasValues) {
       return null;
     }
@@ -452,537 +450,544 @@ export const EditProfileForm = ({
             </View>
           </View>
 
-      {/* Зона: оформление профиля (аватар + фон) */}
-      {section(
-        EDIT_PROFILE_UI.SECTION_APPEARANCE,
-        <View style={styles.mediaCard}>
-          <ProfileAvatarUpload
-            avatarUrl={form.userAvatarUrl}
-            disabled={isSubmitting}
-            onAvatarUrlChange={(url) => updateField("userAvatarUrl", url)}
-            onError={setErrorMessage}
-          />
-          <ProfileBackgroundUpload
-            mode={form.backgroundMode}
-            presetId={form.backgroundPresetId}
-            imageUrl={form.backgroundImageUrl}
-            focus={form.userBackgroundFocus}
-            disabled={isSubmitting}
-            onModeChange={(m) => updateField("backgroundMode", m)}
-            onPresetChange={(id) => updateField("backgroundPresetId", id)}
-            onImageUrlChange={(url) => updateField("backgroundImageUrl", url)}
-            onFocusChange={(nextFocus) => updateField("userBackgroundFocus", nextFocus)}
-            onError={setErrorMessage}
-          />
-        </View>,
-      )}
-
-      {/* Зона: аккаунт (email + никнейм) */}
-      {section(
-        EDIT_PROFILE_UI.SECTION_ACCOUNT,
-        <>
-          <View style={styles.field}>
-            {fieldLabel(EDIT_PROFILE_UI.LABEL_EMAIL)}
-            <TextInput
-              style={styles.input}
-              value={form.email}
-              onChangeText={(value) => {
-                updateField("email", value.trim().toLowerCase());
-                setEmailLocalVerified(false);
-                setEmailBindOtpSent(false);
-                setEmailBindCode("");
-                setEmailBindNotice("");
-              }}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="email-address"
-              editable={!isSubmitting && !emailBindLoading}
-              placeholderTextColor={theme.colors.textMuted}
-            />
-            {showEmailVerify ? (
-              <View style={{ gap: 8, marginTop: 4 }}>
-                {!emailBindOtpSent ? (
-                  <Pressable
-                    onPress={() => void handleRequestEmailBind()}
-                    disabled={isSubmitting || emailBindLoading}
-                  >
-                    <Text style={styles.hint}>
-                      {emailBindLoading
-                        ? EDIT_PROFILE_UI.EMAIL_VERIFY_SEND_LOADING
-                        : EDIT_PROFILE_UI.EMAIL_VERIFY_SEND}
-                    </Text>
-                  </Pressable>
-                ) : (
-                  <>
-                    <TextInput
-                      style={styles.input}
-                      value={emailBindCode}
-                      onChangeText={(value) =>
-                        setEmailBindCode(
-                          keepDigitsOnly(value).slice(0, BIND_CODE_LENGTH),
-                        )
-                      }
-                      keyboardType="number-pad"
-                      textContentType="oneTimeCode"
-                      maxLength={BIND_CODE_LENGTH}
-                      placeholder={EDIT_PROFILE_UI.EMAIL_VERIFY_CODE_PLACEHOLDER}
-                      placeholderTextColor={theme.colors.textMuted}
-                      editable={!emailBindLoading}
-                    />
-                    <AppButton
-                      label={EDIT_PROFILE_UI.EMAIL_VERIFY_CONFIRM}
-                      variant="secondary"
-                      onPress={() => void handleConfirmEmailBind()}
-                      disabled={emailBindLoading}
-                    />
-                  </>
-                )}
-                {emailBindNotice ? (
-                  <Text style={[styles.feedback, styles.feedbackSuccess]}>
-                    {emailBindNotice}
-                  </Text>
-                ) : null}
-              </View>
-            ) : isEmailVerified ? (
-              <Text style={styles.hint}>{EDIT_PROFILE_UI.EMAIL_VERIFIED}</Text>
-            ) : null}
-          </View>
-          <View style={styles.field}>
-            {fieldLabel(EDIT_PROFILE_UI.LABEL_USERNAME)}
-            <TextInput
-              style={styles.input}
-              value={form.userName}
-              onChangeText={(value) =>
-                updateField("userName", sanitizeUserNameInputLive(value))
-              }
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!isSubmitting}
-              placeholderTextColor={theme.colors.textMuted}
-            />
-            <Text style={styles.hint}>{EDIT_PROFILE_UI.USERNAME_HINT}</Text>
-          </View>
-          <View style={[styles.field, styles.passwordBlock]}>
-            <Text style={styles.subsectionTitle}>
-              {EDIT_PROFILE_UI.SECTION_PASSWORD}
-            </Text>
-            <View style={styles.field}>
-              <Text style={styles.label}>
-                {EDIT_PROFILE_UI.LABEL_CURRENT_PASSWORD}
-              </Text>
-              <PasswordTextInput
-                value={currentPassword}
-                onChangeText={(value) => {
-                  setCurrentPassword(value);
-                  setPasswordChangeNotice("");
-                  setErrorMessage("");
-                  setSuccessMessage("");
-                }}
-                textContentType="password"
-                editable={!isSubmitting}
-                style={styles.passwordField}
-              />
-            </View>
-            <View style={styles.field}>
-              <Text style={styles.label}>{EDIT_PROFILE_UI.LABEL_NEW_PASSWORD}</Text>
-              <PasswordTextInput
-                value={newPassword}
-                onChangeText={(value) => {
-                  setNewPassword(value);
-                  setPasswordChangeNotice("");
-                  setErrorMessage("");
-                  setSuccessMessage("");
-                }}
-                textContentType="newPassword"
-                editable={!isSubmitting}
-                style={styles.passwordField}
-              />
-            </View>
-            <View style={styles.field}>
-              <Text style={styles.label}>
-                {EDIT_PROFILE_UI.LABEL_NEW_PASSWORD_CONFIRM}
-              </Text>
-              <PasswordTextInput
-                value={newPasswordConfirm}
-                onChangeText={(value) => {
-                  setNewPasswordConfirm(value);
-                  setPasswordChangeNotice("");
-                  setErrorMessage("");
-                  setSuccessMessage("");
-                }}
-                textContentType="newPassword"
-                editable={!isSubmitting}
-                style={styles.passwordField}
-              />
-            </View>
-            {passwordChangeNotice ? (
-              <Text style={[styles.feedback, styles.feedbackSuccess]}>
-                {passwordChangeNotice}
-              </Text>
-            ) : null}
-            <AppButton
-              label={
-                passwordChangeLoading
-                  ? EDIT_PROFILE_UI.PASSWORD_CHANGE_LOADING
-                  : EDIT_PROFILE_UI.PASSWORD_CHANGE_SUBMIT
-              }
-              variant="secondary"
-              onPress={() => void handleChangePasswordClick()}
-              disabled={isSubmitting || passwordChangeLoading}
-            />
-          </View>
-        </>,
-      )}
-
-      {/* Зона: личные данные (телефон, дата рождения, пол) */}
-      {section(
-        EDIT_PROFILE_UI.SECTION_BUSINESS_HOURS,
-        <>
-          <View style={styles.field}>
-            <View style={styles.switchRow}>
-              <Text style={styles.label}>
-                {EDIT_PROFILE_UI.LABEL_BUSINESS_HOURS_ENABLED}
-              </Text>
-              <Switch
-                value={form.userBusinessHoursEnabled}
-                onValueChange={(value) =>
-                  updateField("userBusinessHoursEnabled", value)
-                }
+          {/* Зона: оформление профиля (аватар + фон) */}
+          {section(
+            EDIT_PROFILE_UI.SECTION_APPEARANCE,
+            <View style={styles.mediaCard}>
+              <ProfileAvatarUpload
+                avatarUrl={form.userAvatarUrl}
                 disabled={isSubmitting}
+                onAvatarUrlChange={(url) => updateField("userAvatarUrl", url)}
+                onError={setErrorMessage}
               />
-            </View>
-          </View>
-          {form.userBusinessHoursEnabled ? (
+              <ProfileBackgroundUpload
+                mode={form.backgroundMode}
+                presetId={form.backgroundPresetId}
+                imageUrl={form.backgroundImageUrl}
+                focus={form.userBackgroundFocus}
+                disabled={isSubmitting}
+                onModeChange={(m) => updateField("backgroundMode", m)}
+                onPresetChange={(id) => updateField("backgroundPresetId", id)}
+                onImageUrlChange={(url) => updateField("backgroundImageUrl", url)}
+                onFocusChange={(nextFocus) =>
+                  updateField("userBackgroundFocus", nextFocus)
+                }
+                onError={setErrorMessage}
+              />
+            </View>,
+          )}
+
+          {/* Зона: аккаунт (email + никнейм) */}
+          {section(
+            EDIT_PROFILE_UI.SECTION_ACCOUNT,
             <>
               <View style={styles.field}>
-                <Text style={styles.label}>
-                  {EDIT_PROFILE_UI.LABEL_BUSINESS_HOURS_DAYS}
-                </Text>
-                <View style={styles.weekdayRow}>
-                  {USER_BUSINESS_HOURS_WEEKDAY_LABELS_RU.map((label, index) => {
-                    const selected = form.userBusinessHoursWeekdays.includes(index);
-                    return (
+                {fieldLabel(EDIT_PROFILE_UI.LABEL_EMAIL)}
+                <TextInput
+                  style={styles.input}
+                  value={form.email}
+                  onChangeText={(value) => {
+                    updateField("email", value.trim().toLowerCase());
+                    setEmailLocalVerified(false);
+                    setEmailBindOtpSent(false);
+                    setEmailBindCode("");
+                    setEmailBindNotice("");
+                  }}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="email-address"
+                  editable={!isSubmitting && !emailBindLoading}
+                  placeholderTextColor={theme.colors.textMuted}
+                />
+                {showEmailVerify ? (
+                  <View style={{ gap: 8, marginTop: 4 }}>
+                    {!emailBindOtpSent ? (
                       <Pressable
-                        key={label}
-                        style={[
-                          styles.weekdayChip,
-                          selected ? styles.weekdayChipSelected : null,
-                        ]}
-                        disabled={isSubmitting}
-                        onPress={() => {
-                          const next = selected
-                            ? form.userBusinessHoursWeekdays.filter(
-                                (day) => day !== index,
-                              )
-                            : [...form.userBusinessHoursWeekdays, index].sort(
-                                (a, b) => a - b,
-                              );
-                          updateField("userBusinessHoursWeekdays", next);
-                        }}
+                        onPress={() => void handleRequestEmailBind()}
+                        disabled={isSubmitting || emailBindLoading}
                       >
-                        <Text
-                          style={[
-                            styles.weekdayChipText,
-                            selected ? styles.weekdayChipTextSelected : null,
-                          ]}
-                        >
-                          {label}
+                        <Text style={styles.hint}>
+                          {emailBindLoading
+                            ? EDIT_PROFILE_UI.EMAIL_VERIFY_SEND_LOADING
+                            : EDIT_PROFILE_UI.EMAIL_VERIFY_SEND}
                         </Text>
                       </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-              <View style={styles.field}>
-                <Text style={styles.label}>
-                  {EDIT_PROFILE_UI.LABEL_BUSINESS_HOURS_OPEN}
-                </Text>
-                <TextInput
-                  style={styles.input}
-                  value={form.userBusinessHoursOpenTime}
-                  onChangeText={(value) =>
-                    updateField("userBusinessHoursOpenTime", value)
-                  }
-                  editable={!isSubmitting}
-                  placeholder="09:00"
-                  placeholderTextColor={theme.colors.textMuted}
-                />
-              </View>
-              <View style={styles.field}>
-                <Text style={styles.label}>
-                  {EDIT_PROFILE_UI.LABEL_BUSINESS_HOURS_CLOSE}
-                </Text>
-                <TextInput
-                  style={styles.input}
-                  value={form.userBusinessHoursCloseTime}
-                  onChangeText={(value) =>
-                    updateField("userBusinessHoursCloseTime", value)
-                  }
-                  editable={!isSubmitting}
-                  placeholder="18:00"
-                  placeholderTextColor={theme.colors.textMuted}
-                />
-              </View>
-              <Text style={styles.hint}>{EDIT_PROFILE_UI.HINT_BUSINESS_HOURS}</Text>
-            </>
-          ) : null}
-        </>,
-      )}
-
-      {section(
-        EDIT_PROFILE_UI.SECTION_PERSONAL,
-        <>
-          <View style={styles.field}>
-            {fieldLabel(EDIT_PROFILE_UI.LABEL_FULL_NAME)}
-            <TextInput
-              style={styles.input}
-              value={form.userFullName}
-              onChangeText={(value) => updateField("userFullName", value)}
-              editable={!isSubmitting}
-              placeholder="Иван Иванов"
-              placeholderTextColor={theme.colors.textMuted}
-              maxLength={USER_FULL_NAME_MAX_LENGTH}
-              autoComplete="name"
-            />
-            <Text style={styles.hint}>{EDIT_PROFILE_UI.HINT_FULL_NAME}</Text>
-          </View>
-          <View style={styles.field}>
-            {fieldLabel(EDIT_PROFILE_UI.LABEL_PHONE)}
-            <TextInput
-              style={styles.input}
-              value={form.userPhoneNumber}
-              onChangeText={(value) => {
-                updateField("userPhoneNumber", maskRuPhoneInput(value));
-                setPhoneLocalVerified(false);
-                setPhoneBindOtpSent(false);
-                setPhoneBindCode("");
-                setPhoneBindNotice("");
-              }}
-              keyboardType="phone-pad"
-              editable={!isSubmitting && !phoneBindLoading}
-              placeholder={AUTH_UI.PHONE_PLACEHOLDER}
-              placeholderTextColor={theme.colors.textMuted}
-            />
-            {showPhoneVerify ? (
-              <View style={{ gap: 8, marginTop: 4 }}>
-                {!phoneBindOtpSent ? (
-                  <Pressable
-                    onPress={() => void handleRequestPhoneBind()}
-                    disabled={isSubmitting || phoneBindLoading}
-                  >
-                    <Text style={styles.hint}>
-                      {phoneBindLoading
-                        ? EDIT_PROFILE_UI.PHONE_VERIFY_SEND_LOADING
-                        : EDIT_PROFILE_UI.PHONE_VERIFY_SEND}
-                    </Text>
-                  </Pressable>
-                ) : (
-                  <>
-                    <TextInput
-                      style={styles.input}
-                      value={phoneBindCode}
-                      onChangeText={(value) =>
-                        setPhoneBindCode(
-                          keepDigitsOnly(value).slice(0, BIND_CODE_LENGTH),
-                        )
-                      }
-                      keyboardType="number-pad"
-                      textContentType="oneTimeCode"
-                      maxLength={BIND_CODE_LENGTH}
-                      placeholder={EDIT_PROFILE_UI.PHONE_VERIFY_CODE_PLACEHOLDER}
-                      placeholderTextColor={theme.colors.textMuted}
-                      editable={!phoneBindLoading}
-                    />
-                    <AppButton
-                      label={EDIT_PROFILE_UI.PHONE_VERIFY_BUTTON}
-                      variant="secondary"
-                      onPress={() => void handleConfirmPhoneBind()}
-                      disabled={phoneBindLoading}
-                    />
-                  </>
-                )}
-                {phoneBindNotice ? (
-                  <Text style={[styles.feedback, styles.feedbackSuccess]}>
-                    {phoneBindNotice}
-                  </Text>
+                    ) : (
+                      <>
+                        <TextInput
+                          style={styles.input}
+                          value={emailBindCode}
+                          onChangeText={(value) =>
+                            setEmailBindCode(
+                              keepDigitsOnly(value).slice(0, BIND_CODE_LENGTH),
+                            )
+                          }
+                          keyboardType="number-pad"
+                          textContentType="oneTimeCode"
+                          maxLength={BIND_CODE_LENGTH}
+                          placeholder={EDIT_PROFILE_UI.EMAIL_VERIFY_CODE_PLACEHOLDER}
+                          placeholderTextColor={theme.colors.textMuted}
+                          editable={!emailBindLoading}
+                        />
+                        <AppButton
+                          label={EDIT_PROFILE_UI.EMAIL_VERIFY_CONFIRM}
+                          variant="secondary"
+                          onPress={() => void handleConfirmEmailBind()}
+                          disabled={emailBindLoading}
+                        />
+                      </>
+                    )}
+                    {emailBindNotice ? (
+                      <Text style={[styles.feedback, styles.feedbackSuccess]}>
+                        {emailBindNotice}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : isEmailVerified ? (
+                  <Text style={styles.hint}>{EDIT_PROFILE_UI.EMAIL_VERIFIED}</Text>
                 ) : null}
               </View>
-            ) : null}
-          </View>
-          <BirthDateField
-            label={EDIT_PROFILE_UI.LABEL_BIRTH_DATE}
-            value={form.userBirthDate}
-            disabled={isSubmitting}
-            onChange={(next) => updateField("userBirthDate", next)}
-          />
-          <View style={styles.field}>
-            {fieldLabel(EDIT_PROFILE_UI.LABEL_GENDER)}
-            <Pressable
-              ref={genderControlRef}
-              style={[
-                styles.selectTrigger,
-                isSubmitting && styles.selectTriggerDisabled,
-              ]}
-              disabled={isSubmitting}
-              accessibilityRole="button"
-              accessibilityLabel={EDIT_PROFILE_UI.LABEL_GENDER}
-              accessibilityState={{ expanded: genderMenuOpen, disabled: isSubmitting }}
-              onPress={() => {
-                if (isSubmitting) return;
-                if (genderMenuOpen) {
-                  setGenderMenuOpen(false);
-                  return;
-                }
-                genderControlRef.current?.measureInWindow((x, y, width, height) => {
-                  setGenderMenuAnchor({ x, y, width, height });
-                  setGenderMenuOpen(true);
-                });
-              }}
-            >
-              <Text style={styles.selectValue} numberOfLines={1}>
-                {USER_GENDER_LABEL_RU[form.userGender]}
-              </Text>
-              <Text style={styles.selectChevron}>{genderMenuOpen ? "▴" : "▾"}</Text>
-            </Pressable>
-            <Modal
-              visible={genderMenuOpen}
-              transparent
-              animationType="fade"
-              onRequestClose={() => setGenderMenuOpen(false)}
-            >
-              <Pressable
-                style={styles.selectBackdrop}
-                onPress={() => setGenderMenuOpen(false)}
-                accessibilityLabel={EDIT_PROFILE_UI.CANCEL}
-              />
-              {genderMenuAnchor ? (
-                <View
-                  style={[
-                    styles.selectMenu,
-                    {
-                      top: genderMenuAnchor.y + genderMenuAnchor.height + 4,
-                      left: genderMenuAnchor.x,
-                      width: genderMenuAnchor.width,
-                    },
-                  ]}
-                >
-                  {GENDER_OPTIONS.map((option, index) => {
-                    const selected = form.userGender === option;
-                    const isLast = index === GENDER_OPTIONS.length - 1;
-                    return (
+              <View style={styles.field}>
+                {fieldLabel(EDIT_PROFILE_UI.LABEL_USERNAME)}
+                <TextInput
+                  style={styles.input}
+                  value={form.userName}
+                  onChangeText={(value) =>
+                    updateField("userName", sanitizeUserNameInputLive(value))
+                  }
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  editable={!isSubmitting}
+                  placeholderTextColor={theme.colors.textMuted}
+                />
+                <Text style={styles.hint}>{EDIT_PROFILE_UI.USERNAME_HINT}</Text>
+              </View>
+              <View style={[styles.field, styles.passwordBlock]}>
+                <Text style={styles.subsectionTitle}>
+                  {EDIT_PROFILE_UI.SECTION_PASSWORD}
+                </Text>
+                <View style={styles.field}>
+                  <Text style={styles.label}>
+                    {EDIT_PROFILE_UI.LABEL_CURRENT_PASSWORD}
+                  </Text>
+                  <PasswordTextInput
+                    value={currentPassword}
+                    onChangeText={(value) => {
+                      setCurrentPassword(value);
+                      setPasswordChangeNotice("");
+                      setErrorMessage("");
+                      setSuccessMessage("");
+                    }}
+                    textContentType="password"
+                    editable={!isSubmitting}
+                    style={styles.passwordField}
+                  />
+                </View>
+                <View style={styles.field}>
+                  <Text style={styles.label}>{EDIT_PROFILE_UI.LABEL_NEW_PASSWORD}</Text>
+                  <PasswordTextInput
+                    value={newPassword}
+                    onChangeText={(value) => {
+                      setNewPassword(value);
+                      setPasswordChangeNotice("");
+                      setErrorMessage("");
+                      setSuccessMessage("");
+                    }}
+                    textContentType="newPassword"
+                    editable={!isSubmitting}
+                    style={styles.passwordField}
+                  />
+                </View>
+                <View style={styles.field}>
+                  <Text style={styles.label}>
+                    {EDIT_PROFILE_UI.LABEL_NEW_PASSWORD_CONFIRM}
+                  </Text>
+                  <PasswordTextInput
+                    value={newPasswordConfirm}
+                    onChangeText={(value) => {
+                      setNewPasswordConfirm(value);
+                      setPasswordChangeNotice("");
+                      setErrorMessage("");
+                      setSuccessMessage("");
+                    }}
+                    textContentType="newPassword"
+                    editable={!isSubmitting}
+                    style={styles.passwordField}
+                  />
+                </View>
+                {passwordChangeNotice ? (
+                  <Text style={[styles.feedback, styles.feedbackSuccess]}>
+                    {passwordChangeNotice}
+                  </Text>
+                ) : null}
+                <AppButton
+                  label={
+                    passwordChangeLoading
+                      ? EDIT_PROFILE_UI.PASSWORD_CHANGE_LOADING
+                      : EDIT_PROFILE_UI.PASSWORD_CHANGE_SUBMIT
+                  }
+                  variant="secondary"
+                  onPress={() => void handleChangePasswordClick()}
+                  disabled={isSubmitting || passwordChangeLoading}
+                />
+              </View>
+            </>,
+          )}
+
+          {/* Зона: личные данные (телефон, дата рождения, пол) */}
+          {section(
+            EDIT_PROFILE_UI.SECTION_BUSINESS_HOURS,
+            <>
+              <View style={styles.field}>
+                <View style={styles.switchRow}>
+                  <Text style={styles.label}>
+                    {EDIT_PROFILE_UI.LABEL_BUSINESS_HOURS_ENABLED}
+                  </Text>
+                  <Switch
+                    value={form.userBusinessHoursEnabled}
+                    onValueChange={(value) =>
+                      updateField("userBusinessHoursEnabled", value)
+                    }
+                    disabled={isSubmitting}
+                  />
+                </View>
+              </View>
+              {form.userBusinessHoursEnabled ? (
+                <>
+                  <View style={styles.field}>
+                    <Text style={styles.label}>
+                      {EDIT_PROFILE_UI.LABEL_BUSINESS_HOURS_DAYS}
+                    </Text>
+                    <View style={styles.weekdayRow}>
+                      {USER_BUSINESS_HOURS_WEEKDAY_LABELS_RU.map((label, index) => {
+                        const selected = form.userBusinessHoursWeekdays.includes(index);
+                        return (
+                          <Pressable
+                            key={label}
+                            style={[
+                              styles.weekdayChip,
+                              selected ? styles.weekdayChipSelected : null,
+                            ]}
+                            disabled={isSubmitting}
+                            onPress={() => {
+                              const next = selected
+                                ? form.userBusinessHoursWeekdays.filter(
+                                    (day) => day !== index,
+                                  )
+                                : [...form.userBusinessHoursWeekdays, index].sort(
+                                    (a, b) => a - b,
+                                  );
+                              updateField("userBusinessHoursWeekdays", next);
+                            }}
+                          >
+                            <Text
+                              style={[
+                                styles.weekdayChipText,
+                                selected ? styles.weekdayChipTextSelected : null,
+                              ]}
+                            >
+                              {label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                  <View style={styles.field}>
+                    <Text style={styles.label}>
+                      {EDIT_PROFILE_UI.LABEL_BUSINESS_HOURS_OPEN}
+                    </Text>
+                    <TextInput
+                      style={styles.input}
+                      value={form.userBusinessHoursOpenTime}
+                      onChangeText={(value) =>
+                        updateField("userBusinessHoursOpenTime", value)
+                      }
+                      editable={!isSubmitting}
+                      placeholder="09:00"
+                      placeholderTextColor={theme.colors.textMuted}
+                    />
+                  </View>
+                  <View style={styles.field}>
+                    <Text style={styles.label}>
+                      {EDIT_PROFILE_UI.LABEL_BUSINESS_HOURS_CLOSE}
+                    </Text>
+                    <TextInput
+                      style={styles.input}
+                      value={form.userBusinessHoursCloseTime}
+                      onChangeText={(value) =>
+                        updateField("userBusinessHoursCloseTime", value)
+                      }
+                      editable={!isSubmitting}
+                      placeholder="18:00"
+                      placeholderTextColor={theme.colors.textMuted}
+                    />
+                  </View>
+                  <Text style={styles.hint}>{EDIT_PROFILE_UI.HINT_BUSINESS_HOURS}</Text>
+                </>
+              ) : null}
+            </>,
+          )}
+
+          {section(
+            EDIT_PROFILE_UI.SECTION_PERSONAL,
+            <>
+              <View style={styles.field}>
+                {fieldLabel(EDIT_PROFILE_UI.LABEL_FULL_NAME)}
+                <TextInput
+                  style={styles.input}
+                  value={form.userFullName}
+                  onChangeText={(value) => updateField("userFullName", value)}
+                  editable={!isSubmitting}
+                  placeholder="Иван Иванов"
+                  placeholderTextColor={theme.colors.textMuted}
+                  maxLength={USER_FULL_NAME_MAX_LENGTH}
+                  autoComplete="name"
+                />
+                <Text style={styles.hint}>{EDIT_PROFILE_UI.HINT_FULL_NAME}</Text>
+              </View>
+              <View style={styles.field}>
+                {fieldLabel(EDIT_PROFILE_UI.LABEL_PHONE)}
+                <TextInput
+                  style={styles.input}
+                  value={form.userPhoneNumber}
+                  onChangeText={(value) => {
+                    updateField("userPhoneNumber", maskRuPhoneInput(value));
+                    setPhoneLocalVerified(false);
+                    setPhoneBindOtpSent(false);
+                    setPhoneBindCode("");
+                    setPhoneBindNotice("");
+                  }}
+                  keyboardType="phone-pad"
+                  editable={!isSubmitting && !phoneBindLoading}
+                  placeholder={AUTH_UI.PHONE_PLACEHOLDER}
+                  placeholderTextColor={theme.colors.textMuted}
+                />
+                {showPhoneVerify ? (
+                  <View style={{ gap: 8, marginTop: 4 }}>
+                    {!phoneBindOtpSent ? (
                       <Pressable
-                        key={option}
-                        style={[
-                          styles.selectMenuItem,
-                          isLast && styles.selectMenuItemLast,
-                          selected && styles.selectMenuItemActive,
-                        ]}
-                        onPress={() => {
-                          updateField("userGender", option);
-                          setGenderMenuOpen(false);
-                        }}
+                        onPress={() => void handleRequestPhoneBind()}
+                        disabled={isSubmitting || phoneBindLoading}
                       >
-                        <Text
-                          style={[
-                            styles.selectMenuItemText,
-                            selected && styles.selectMenuItemTextActive,
-                          ]}
-                          numberOfLines={1}
-                        >
-                          {USER_GENDER_LABEL_RU[option]}
+                        <Text style={styles.hint}>
+                          {phoneBindLoading
+                            ? EDIT_PROFILE_UI.PHONE_VERIFY_SEND_LOADING
+                            : EDIT_PROFILE_UI.PHONE_VERIFY_SEND}
                         </Text>
                       </Pressable>
-                    );
-                  })}
-                </View>
-              ) : null}
-            </Modal>
-          </View>
-          <RuRegionSelect
-            value={form.userRegionCode}
-            disabled={isSubmitting}
-            required
-            label={EDIT_PROFILE_UI.LABEL_REGION}
-            onChange={(userRegionCode) => updateField("userRegionCode", userRegionCode)}
-          />
-          <Text style={styles.hint}>{EDIT_PROFILE_UI.HINT_REGION}</Text>
-          <UserSavedAddressesEditor
-            value={form.savedAddresses}
-            autoStartAdd={focusAddress}
-            disabled={isSubmitting}
-            onEditingChange={setAddressDraftOpen}
-            onChange={(savedAddresses) => {
-              setForm((prev) => {
-                const defaultAddress =
-                  savedAddresses.find((item) => item.isDefault) ?? null;
-                return {
-                  ...prev,
-                  savedAddresses,
-                  ...(defaultAddress?.regionCode
-                    ? { userRegionCode: defaultAddress.regionCode }
-                    : {}),
-                };
-              });
-              setErrorMessage("");
-              setSuccessMessage("");
-            }}
-          />
-        </>,
-        (event) => {
-          addressOffsetRef.current = event.nativeEvent.layout.y;
-        },
-      )}
+                    ) : (
+                      <>
+                        <TextInput
+                          style={styles.input}
+                          value={phoneBindCode}
+                          onChangeText={(value) =>
+                            setPhoneBindCode(
+                              keepDigitsOnly(value).slice(0, BIND_CODE_LENGTH),
+                            )
+                          }
+                          keyboardType="number-pad"
+                          textContentType="oneTimeCode"
+                          maxLength={BIND_CODE_LENGTH}
+                          placeholder={EDIT_PROFILE_UI.PHONE_VERIFY_CODE_PLACEHOLDER}
+                          placeholderTextColor={theme.colors.textMuted}
+                          editable={!phoneBindLoading}
+                        />
+                        <AppButton
+                          label={EDIT_PROFILE_UI.PHONE_VERIFY_BUTTON}
+                          variant="secondary"
+                          onPress={() => void handleConfirmPhoneBind()}
+                          disabled={phoneBindLoading}
+                        />
+                      </>
+                    )}
+                    {phoneBindNotice ? (
+                      <Text style={[styles.feedback, styles.feedbackSuccess]}>
+                        {phoneBindNotice}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : null}
+              </View>
+              <BirthDateField
+                label={EDIT_PROFILE_UI.LABEL_BIRTH_DATE}
+                value={form.userBirthDate}
+                disabled={isSubmitting}
+                onChange={(next) => updateField("userBirthDate", next)}
+              />
+              <View style={styles.field}>
+                {fieldLabel(EDIT_PROFILE_UI.LABEL_GENDER)}
+                <Pressable
+                  ref={genderControlRef}
+                  style={[
+                    styles.selectTrigger,
+                    isSubmitting && styles.selectTriggerDisabled,
+                  ]}
+                  disabled={isSubmitting}
+                  accessibilityRole="button"
+                  accessibilityLabel={EDIT_PROFILE_UI.LABEL_GENDER}
+                  accessibilityState={{
+                    expanded: genderMenuOpen,
+                    disabled: isSubmitting,
+                  }}
+                  onPress={() => {
+                    if (isSubmitting) return;
+                    if (genderMenuOpen) {
+                      setGenderMenuOpen(false);
+                      return;
+                    }
+                    genderControlRef.current?.measureInWindow((x, y, width, height) => {
+                      setGenderMenuAnchor({ x, y, width, height });
+                      setGenderMenuOpen(true);
+                    });
+                  }}
+                >
+                  <Text style={styles.selectValue} numberOfLines={1}>
+                    {USER_GENDER_LABEL_RU[form.userGender]}
+                  </Text>
+                  <Text style={styles.selectChevron}>{genderMenuOpen ? "▴" : "▾"}</Text>
+                </Pressable>
+                <Modal
+                  visible={genderMenuOpen}
+                  transparent
+                  animationType="fade"
+                  onRequestClose={() => setGenderMenuOpen(false)}
+                >
+                  <Pressable
+                    style={styles.selectBackdrop}
+                    onPress={() => setGenderMenuOpen(false)}
+                    accessibilityLabel={EDIT_PROFILE_UI.CANCEL}
+                  />
+                  {genderMenuAnchor ? (
+                    <View
+                      style={[
+                        styles.selectMenu,
+                        {
+                          top: genderMenuAnchor.y + genderMenuAnchor.height + 4,
+                          left: genderMenuAnchor.x,
+                          width: genderMenuAnchor.width,
+                        },
+                      ]}
+                    >
+                      {GENDER_OPTIONS.map((option, index) => {
+                        const selected = form.userGender === option;
+                        const isLast = index === GENDER_OPTIONS.length - 1;
+                        return (
+                          <Pressable
+                            key={option}
+                            style={[
+                              styles.selectMenuItem,
+                              isLast && styles.selectMenuItemLast,
+                              selected && styles.selectMenuItemActive,
+                            ]}
+                            onPress={() => {
+                              updateField("userGender", option);
+                              setGenderMenuOpen(false);
+                            }}
+                          >
+                            <Text
+                              style={[
+                                styles.selectMenuItemText,
+                                selected && styles.selectMenuItemTextActive,
+                              ]}
+                              numberOfLines={1}
+                            >
+                              {USER_GENDER_LABEL_RU[option]}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ) : null}
+                </Modal>
+              </View>
+              <RuRegionSelect
+                value={form.userRegionCode}
+                disabled={isSubmitting}
+                required
+                label={EDIT_PROFILE_UI.LABEL_REGION}
+                onChange={(userRegionCode) =>
+                  updateField("userRegionCode", userRegionCode)
+                }
+              />
+              <Text style={styles.hint}>{EDIT_PROFILE_UI.HINT_REGION}</Text>
+              <UserSavedAddressesEditor
+                value={form.savedAddresses}
+                autoStartAdd={focusAddress}
+                disabled={isSubmitting}
+                onEditingChange={setAddressDraftOpen}
+                onChange={(savedAddresses) => {
+                  setForm((prev) => {
+                    const defaultAddress =
+                      savedAddresses.find((item) => item.isDefault) ?? null;
+                    return {
+                      ...prev,
+                      savedAddresses,
+                      ...(defaultAddress?.regionCode
+                        ? { userRegionCode: defaultAddress.regionCode }
+                        : {}),
+                    };
+                  });
+                  setErrorMessage("");
+                  setSuccessMessage("");
+                }}
+              />
+            </>,
+            (event) => {
+              addressOffsetRef.current = event.nativeEvent.layout.y;
+            },
+          )}
 
-      {/* Зона: уведомления */}
-      {section(
-        EDIT_PROFILE_UI.SECTION_NOTIFICATIONS,
-        <View style={styles.switchRow}>
-          <View style={styles.switchTextWrap}>
-            <Text style={styles.switchLabel}>
-              {EDIT_PROFILE_UI.LABEL_NOTIFICATIONS}
-            </Text>
-          </View>
-          <Switch
-            value={form.notificationsEnabled}
-            onValueChange={(value) => updateField("notificationsEnabled", value)}
-            disabled={isSubmitting}
-          />
-        </View>,
-      )}
+          {/* Зона: уведомления */}
+          {section(
+            EDIT_PROFILE_UI.SECTION_NOTIFICATIONS,
+            <View style={styles.switchRow}>
+              <View style={styles.switchTextWrap}>
+                <Text style={styles.switchLabel}>
+                  {EDIT_PROFILE_UI.LABEL_NOTIFICATIONS}
+                </Text>
+              </View>
+              <Switch
+                value={form.notificationsEnabled}
+                onValueChange={(value) => updateField("notificationsEnabled", value)}
+                disabled={isSubmitting}
+              />
+            </View>,
+          )}
 
-      {/* Зона: о себе */}
-      {section(
-        EDIT_PROFILE_UI.SECTION_ABOUT,
-        <View style={styles.field}>
-          {fieldLabel(EDIT_PROFILE_UI.LABEL_NOTES)}
-          <TextInput
-            style={[styles.input, styles.inputMultiline]}
-            value={form.notesAboutUser}
-            onChangeText={(value) => updateField("notesAboutUser", value)}
-            multiline
-            maxLength={NOTES_ABOUT_USER_MAX_CHARS}
-            editable={!isSubmitting}
-            placeholderTextColor={theme.colors.textMuted}
-          />
-          <Text
-            style={[
-              styles.charMeter,
-              notesChars > NOTES_ABOUT_USER_MAX_CHARS && styles.charMeterOver,
-            ]}
-          >
-            {EDIT_PROFILE_UI.CHARS_USED(notesChars, NOTES_ABOUT_USER_MAX_CHARS)}
-          </Text>
-        </View>,
-      )}
+          {/* Зона: о себе */}
+          {section(
+            EDIT_PROFILE_UI.SECTION_ABOUT,
+            <View style={styles.field}>
+              {fieldLabel(EDIT_PROFILE_UI.LABEL_NOTES)}
+              <TextInput
+                style={[styles.input, styles.inputMultiline]}
+                value={form.notesAboutUser}
+                onChangeText={(value) => updateField("notesAboutUser", value)}
+                multiline
+                maxLength={NOTES_ABOUT_USER_MAX_CHARS}
+                editable={!isSubmitting}
+                placeholderTextColor={theme.colors.textMuted}
+              />
+              <Text
+                style={[
+                  styles.charMeter,
+                  notesChars > NOTES_ABOUT_USER_MAX_CHARS && styles.charMeterOver,
+                ]}
+              >
+                {EDIT_PROFILE_UI.CHARS_USED(notesChars, NOTES_ABOUT_USER_MAX_CHARS)}
+              </Text>
+            </View>,
+          )}
 
-      {section(
-        EDIT_PROFILE_UI.SECTION_SOCIAL,
-        <EditProfileSocialLinksFields
-          form={form}
-          onChange={(fieldId, value) => updateField(fieldId, value)}
-          disabled={isSubmitting}
-        />,
-      )}
+          {section(
+            EDIT_PROFILE_UI.SECTION_SOCIAL,
+            <EditProfileSocialLinksFields
+              form={form}
+              onChange={(fieldId, value) => updateField(fieldId, value)}
+              disabled={isSubmitting}
+            />,
+          )}
         </ScrollView>
 
         <View
@@ -1015,9 +1020,7 @@ export const EditProfileForm = ({
             <View style={styles.footerAction}>
               <AppButton
                 label={
-                  isSubmitting
-                    ? EDIT_PROFILE_UI.SUBMIT_LOADING
-                    : EDIT_PROFILE_UI.SUBMIT
+                  isSubmitting ? EDIT_PROFILE_UI.SUBMIT_LOADING : EDIT_PROFILE_UI.SUBMIT
                 }
                 variant="primary"
                 onPress={() => void handleSubmit()}

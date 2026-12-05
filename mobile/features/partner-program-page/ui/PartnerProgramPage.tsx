@@ -209,8 +209,8 @@ export const PartnerProgramPage = () => {
           <View style={styles.actionsRow}>
             <AppButton
               label={PARTNER_PROGRAM_PAGE_UI.COPY_BUTTON}
-              variant="secondary"
-              style={styles.actionButton}
+              variant="contrast"
+              style={[styles.actionButton, styles.copyButton]}
               onPress={handleCopy}
             />
             <AppButton
@@ -235,7 +235,6 @@ export const PartnerProgramPage = () => {
           activeTabId={activeTabId}
           onTabChange={setActiveTabId}
           ariaLabel={PARTNER_PROGRAM_PAGE_UI.TABS_ARIA}
-          variant="segment"
         />
 
         {activeTabId === TAB_REFERRALS ? (

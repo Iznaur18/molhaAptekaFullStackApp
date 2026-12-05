@@ -48,6 +48,7 @@ export const PROFILE_NAV_ITEM_META = {
   "my-orders": { icon: ShoppingBag },
   "deal-requests": { icon: ClipboardCheck },
   auction: { icon: Gavel },
+  installment: { icon: CreditCard },
   "installment-payments": { icon: CreditCard },
   "installment-sales": { icon: Wallet },
   subscriptions: { icon: Users },

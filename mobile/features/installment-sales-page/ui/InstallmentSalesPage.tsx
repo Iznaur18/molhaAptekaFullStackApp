@@ -1,7 +1,8 @@
+import type { ProfileSectionId } from "@izibuy/shared-lib";
 import { useFocusEffect } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { ThemedRefreshControl } from "@/shared/ui/ThemedRefreshControl";
 
@@ -27,7 +28,15 @@ import { ScreenErrorState, ScreenLoadingState } from "@/shared/ui/ScreenStates";
 
 const EMPTY_INSTALLMENT_CONTRACTS: InstallmentContract[] = [];
 
-export const InstallmentSalesPage = () => {
+type InstallmentSalesPageProps = {
+  activeSectionId?: ProfileSectionId;
+  leadingSlot?: ReactNode;
+};
+
+export const InstallmentSalesPage = ({
+  activeSectionId = "installment-sales",
+  leadingSlot = null,
+}: InstallmentSalesPageProps = {}) => {
   const router = useRouter();
   const styles = useInstallmentPaymentsPageStyles();
   const { isDrawerLayout } = useProfileAdaptiveLayout();
@@ -130,11 +139,12 @@ export const InstallmentSalesPage = () => {
   const listHeader = (
     <View style={styles.header}>
       <ProfileMobileSectionToggle
-        activeLabel={MY_PROFILE_PAGE_UI.TAB_INSTALLMENT_SALES}
+        activeLabel={MY_PROFILE_PAGE_UI.TAB_INSTALLMENT}
         onPress={() => setNavSheetVisible(true)}
       />
+      {leadingSlot}
       <InstallmentPaymentsPageToolbar
-        title={INSTALLMENT_UI.SALES_PAGE_TITLE}
+        title={INSTALLMENT_UI.PAGE_TITLE}
         statusFilter={statusFilter}
         onStatusFilterChange={(value) => {
           setStatusFilter(value);
@@ -245,7 +255,7 @@ export const InstallmentSalesPage = () => {
 
       <ProfileMobileNavSheet
         visible={navSheetVisible}
-        activeSectionId="installment-sales"
+        activeSectionId={activeSectionId}
         onClose={() => setNavSheetVisible(false)}
         onOverviewPress={() => router.replace("/(tabs)/me")}
       />

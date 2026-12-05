@@ -43,10 +43,7 @@ test("my sales page mirrors web toolbar, search and seller order card", () => {
 
   // Дефолт «В работе» — web и mobile.
   assert.match(page, /useState\(MY_ORDERS_LIST_FILTER_IN_PROGRESS\)/);
-  assert.match(
-    webPage,
-    /useState\(MY_ORDERS_LIST_FILTER_IN_PROGRESS\)/,
-  );
+  assert.match(webPage, /useState\(MY_ORDERS_LIST_FILTER_IN_PROGRESS\)/);
 
   const pageStyles = readMobileFile("shared/theme/mySalesPageStyles.ts");
   assert.match(pageStyles, /MY_SALES_PAGE_LAYOUT/);

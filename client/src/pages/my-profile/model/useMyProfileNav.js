@@ -30,8 +30,7 @@ import { getActiveProfileNavLabel } from "../lib/getActiveProfileNavLabel.js";
  *   onMySalesClick?: () => void;
  *   onMyOrdersClick?: () => void;
  *   onAuctionClick?: () => void;
- *   onInstallmentPaymentsClick?: () => void;
- *   onInstallmentSalesClick?: () => void;
+ *   onInstallmentClick?: () => void;
  *   onProductModerationClick?: () => void;
  *   onIntroAdModerationClick?: () => void;
  *   onSellerPersonalCategoryModerationClick?: () => void;
@@ -85,8 +84,7 @@ export function useMyProfileNav({
   onMySalesClick,
   onMyOrdersClick,
   onAuctionClick,
-  onInstallmentPaymentsClick,
-  onInstallmentSalesClick,
+  onInstallmentClick,
   onProductModerationClick,
   onIntroAdModerationClick,
   onSellerPersonalCategoryModerationClick,
@@ -125,9 +123,7 @@ export function useMyProfileNav({
 
   const canUseMyProducts = isProfileReady && Boolean(onMyProductsClick);
   const canUseMySales = isProfileReady && Boolean(onMySalesClick);
-  const canUseInstallmentPayments =
-    isProfileReady && Boolean(onInstallmentPaymentsClick);
-  const canUseInstallmentSales = isProfileReady && Boolean(onInstallmentSalesClick);
+  const canUseInstallment = isProfileReady && Boolean(onInstallmentClick);
   const canUseMyOrders = isProfileReady && Boolean(onMyOrdersClick);
   const canUseAuction = isProfileReady && Boolean(onAuctionClick);
   const canUseEditProfile = isProfileReady && Boolean(onEditProfileClick);
@@ -219,8 +215,7 @@ export function useMyProfileNav({
         canUseMySales,
         canUseMyOrders,
         canUseAuction,
-        canUseInstallmentPayments,
-        canUseInstallmentSales,
+        canUseInstallment,
         canUseProductModeration,
         canUseProductReports,
         canUseProductPromotions,
@@ -275,8 +270,7 @@ export function useMyProfileNav({
         onMySalesClick,
         onMyOrdersClick,
         onAuctionClick,
-        onInstallmentPaymentsClick,
-        onInstallmentSalesClick,
+        onInstallmentClick,
         onProductModerationClick,
         onIntroAdModerationClick,
         onSellerPersonalCategoryModerationClick,
@@ -327,8 +321,7 @@ export function useMyProfileNav({
       canUseInstallmentDisputes,
       canUseShipmentDisputes,
       canUseShippingCarriers,
-      canUseInstallmentPayments,
-      canUseInstallmentSales,
+      canUseInstallment,
       canUseLoyaltyPoints,
       canUsePartnerProgram,
       canUseAdvertising,
@@ -366,8 +359,7 @@ export function useMyProfileNav({
       onInstallmentDisputesClick,
       onShipmentDisputesClick,
       onShippingCarriersClick,
-      onInstallmentPaymentsClick,
-      onInstallmentSalesClick,
+      onInstallmentClick,
       onLoyaltyPointsClick,
       onPartnerProgramClick,
       onAdvertisingClick,

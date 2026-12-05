@@ -97,10 +97,7 @@ const WheelColumn = ({
           onPress={() => onSelect(option.value)}
           style={{ paddingVertical: 10, paddingHorizontal: 6 }}
         >
-          <Text
-            style={[itemStyle, active && itemActiveStyle]}
-            numberOfLines={1}
-          >
+          <Text style={[itemStyle, active && itemActiveStyle]} numberOfLines={1}>
             {option.label}
           </Text>
         </Pressable>
@@ -147,9 +144,7 @@ export const BirthDateField = ({
     [],
   );
 
-  const displayValue = value.trim()
-    ? value
-    : EDIT_PROFILE_UI.PLACEHOLDER_BIRTH_DATE;
+  const displayValue = value.trim() ? value : EDIT_PROFILE_UI.PLACEHOLDER_BIRTH_DATE;
 
   const openPicker = () => {
     if (disabled) return;
@@ -231,10 +226,7 @@ export const BirthDateField = ({
         animationType="fade"
         onRequestClose={() => setOpen(false)}
       >
-        <Pressable
-          style={styles.birthDateBackdrop}
-          onPress={() => setOpen(false)}
-        />
+        <Pressable style={styles.birthDateBackdrop} onPress={() => setOpen(false)} />
         <View style={styles.birthDateSheet}>
           <Text style={styles.birthDateSheetTitle}>{label}</Text>
           <View style={styles.birthDateWheels}>

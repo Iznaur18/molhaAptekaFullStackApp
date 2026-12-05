@@ -68,9 +68,7 @@ describe("кнопка «Отменить заказ»", () => {
   it("стоит слева над «Получение», принять справа, не внутри actions", () => {
     const { container } = renderCard({ statuses: ["pending"] });
 
-    const primary = container.querySelector(
-      ".order-card__shipment-primary-actions",
-    );
+    const primary = container.querySelector(".order-card__shipment-primary-actions");
     expect(primary?.querySelector("button")?.textContent).toBe(
       ORDER_CARD_UI.ACTION_CANCEL_ORDER,
     );

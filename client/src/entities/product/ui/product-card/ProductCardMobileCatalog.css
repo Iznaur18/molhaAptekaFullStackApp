@@ -18,7 +18,8 @@
     --product-card-mobile-footer-gap: 0;
     --product-card-mobile-text-stack-height: calc(
       var(--product-card-mobile-body-gap) + var(--product-card-mobile-price-height) +
-        var(--product-card-mobile-body-gap) + var(--product-card-mobile-heading-height) +
+        var(--product-card-mobile-body-gap) +
+        var(--product-card-mobile-heading-height) +
         var(--product-card-mobile-body-gap) + var(--product-card-mobile-meta-height) +
         var(--product-card-mobile-body-gap) + var(--product-card-mobile-fields-height)
     );
@@ -413,7 +414,8 @@
     --product-card-mobile-seller-name-pull-up: var(--product-card-mobile-body-gap);
     --product-card-mobile-text-stack-height: calc(
       var(--product-card-mobile-body-gap) + var(--product-card-mobile-price-height) +
-        var(--product-card-mobile-body-gap) + var(--product-card-mobile-heading-height) +
+        var(--product-card-mobile-body-gap) +
+        var(--product-card-mobile-heading-height) +
         var(--product-card-mobile-body-gap) + var(--product-card-mobile-meta-height) +
         var(--product-card-mobile-body-gap) + var(--product-card-mobile-fields-height) -
         var(--product-card-mobile-seller-name-pull-up)

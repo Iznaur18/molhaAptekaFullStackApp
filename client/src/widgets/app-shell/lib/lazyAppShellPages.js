@@ -66,14 +66,9 @@ export const LazyCourierOverviewPage = lazyNamedExport(
   "CourierOverviewPage",
 );
 
-export const LazyInstallmentPaymentsPage = lazyNamedExport(
-  () => import("../../../pages/installment-payments/ui/InstallmentPaymentsPage.jsx"),
-  "InstallmentPaymentsPage",
-);
-
-export const LazyInstallmentSalesPage = lazyNamedExport(
-  () => import("../../../pages/installment-sales/ui/InstallmentSalesPage.jsx"),
-  "InstallmentSalesPage",
+export const LazyInstallmentPage = lazyNamedExport(
+  () => import("../../../pages/installment/ui/InstallmentPage.jsx"),
+  "InstallmentPage",
 );
 
 export const LazyInstallmentDisputesPage = lazyNamedExport(

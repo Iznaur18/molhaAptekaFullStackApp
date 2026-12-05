@@ -162,10 +162,7 @@ export const ProfileBackgroundUpload = ({
           <Pressable
             onPress={handlePickAndUpload}
             disabled={disabled || isBusy}
-            style={[
-              styles.uploadBtn,
-              (disabled || isBusy) && styles.uploadBtnDisabled,
-            ]}
+            style={[styles.uploadBtn, (disabled || isBusy) && styles.uploadBtnDisabled]}
           >
             {isBusy ? (
               <ActivityIndicator color={theme.colors.action} />

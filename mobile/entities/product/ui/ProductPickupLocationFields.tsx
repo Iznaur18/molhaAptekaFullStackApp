@@ -386,9 +386,7 @@ export const ProductPickupLocationFields = ({
               shipsToBuyer
                 ? shippingFromHint
                 : PRODUCT_PICKUP_UI.SHIPPING_FROM_HINT_SELLER
-            }${
-              pickupEnabled ? ` ${PRODUCT_PICKUP_UI.SHIPPING_FROM_HINT_PICKUP}` : ""
-            }`}
+            }${pickupEnabled ? ` ${PRODUCT_PICKUP_UI.SHIPPING_FROM_HINT_PICKUP}` : ""}`}
             otherLabel={PRODUCT_PICKUP_UI.SAVED_ADDRESS_OTHER}
             otherSelected={false}
             onOtherPress={openCustomMap}
@@ -429,7 +427,11 @@ export const ProductPickupLocationFields = ({
       ) : null}
 
       {mapPickerEnabled ? (
-        <View style={CUSTOM_MAP_HOST_STYLE} pointerEvents="box-none" collapsable={false}>
+        <View
+          style={CUSTOM_MAP_HOST_STYLE}
+          pointerEvents="box-none"
+          collapsable={false}
+        >
           <AddressSuggestInput
             ref={addressInputRef}
             value={toAddressValue(address, lat, lon, selectedFromSuggest)}

@@ -69,6 +69,7 @@ export const HOME_PAGE_UI = {
   TITLE_ADVERTISING: "Реклама в intro",
   TITLE_PRODUCT_REPORTS: "Жалобы",
   TITLE_DATA_CONFIRMATION: "Подтверждение данных",
+  TITLE_INSTALLMENT: "Рассрочка",
   TITLE_INSTALLMENT_PAYMENTS: "Покупки - Рассрочка",
   TITLE_INSTALLMENT_SALES: "Продажи - Рассрочка",
   TITLE_INSTALLMENT_DISPUTES: "Споры по рассрочке",

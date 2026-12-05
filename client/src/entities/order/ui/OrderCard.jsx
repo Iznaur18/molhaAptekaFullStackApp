@@ -1062,83 +1062,83 @@ export function OrderCard({
             </span>
           </div>
           <div className="order-card__shipment-actions">
-          {disputeOpened ? (
-            <span className="order-card__shipment-label">
-              {SHIPMENT_DISPUTE_UI.OPENED}
-            </span>
-          ) : canOpenDispute ? (
-            <ConfirmButton
-              className="order-card__item-action-button order-card__item-action-button_cancel"
-              label={SHIPMENT_DISPUTE_UI.OPEN}
-              pendingLabel={ORDER_CARD_UI.ACTION_PENDING}
-              isPending={isShipmentActionPending}
-              question={SHIPMENT_DISPUTE_UI.OPEN_CONFIRM}
-              onConfirm={() => onOpenDispute({ orderId: order._id })}
-              disabled={isShipmentActionPending}
-              variant="popover"
-            />
-          ) : null}
-          {canShipSellerDelivery ? (
-            <button
-              type="button"
-              className="order-card__item-action-button"
-              onClick={() => {
-                void handleShipSellerDelivery();
-              }}
-              disabled={isShipPending || isShipmentActionPending}
-            >
-              {isShipPending
-                ? ORDER_CARD_UI.ACTION_PENDING
-                : ORDER_CARD_UI.ACTION_SHIPPED}
-            </button>
-          ) : null}
-          {canMarkSellerDelivered ? (
-            <button
-              type="button"
-              className="order-card__item-action-button"
-              onClick={() => {
-                void handleMarkSellerDelivered();
-              }}
-              disabled={isDeliverPending || isShipmentActionPending}
-            >
-              {isDeliverPending
-                ? ORDER_CARD_UI.ACTION_PENDING
-                : ORDER_CARD_UI.ACTION_DELIVERED}
-            </button>
-          ) : null}
-          {canHandPickupToBuyer ? (
-            <button
-              type="button"
-              className="order-card__item-action-button"
-              onClick={() => {
-                void handleHandPickupToBuyer();
-              }}
-              disabled={isHandPickupPending || isShipmentActionPending}
-            >
-              {isHandPickupPending
-                ? ORDER_CARD_UI.ACTION_PENDING
-                : ORDER_CARD_UI.ACTION_HANDED_TO_BUYER}
-            </button>
-          ) : null}
-          {canConfirmShipment ? (
-            <button
-              type="button"
-              className="order-card__item-action-button"
-              onClick={() => {
-                void handleConfirmShipment();
-              }}
-              disabled={isConfirmPending || isShipmentActionPending}
-            >
-              {isConfirmPending
-                ? ORDER_CARD_UI.ACTION_PENDING
-                : ORDER_CARD_UI.ACTION_CONFIRM}
-            </button>
-          ) : null}
-          {shipmentActionError ? (
-            <span className="order-card__item-action-error" role="alert">
-              {shipmentActionError}
-            </span>
-          ) : null}
+            {disputeOpened ? (
+              <span className="order-card__shipment-label">
+                {SHIPMENT_DISPUTE_UI.OPENED}
+              </span>
+            ) : canOpenDispute ? (
+              <ConfirmButton
+                className="order-card__item-action-button order-card__item-action-button_cancel"
+                label={SHIPMENT_DISPUTE_UI.OPEN}
+                pendingLabel={ORDER_CARD_UI.ACTION_PENDING}
+                isPending={isShipmentActionPending}
+                question={SHIPMENT_DISPUTE_UI.OPEN_CONFIRM}
+                onConfirm={() => onOpenDispute({ orderId: order._id })}
+                disabled={isShipmentActionPending}
+                variant="popover"
+              />
+            ) : null}
+            {canShipSellerDelivery ? (
+              <button
+                type="button"
+                className="order-card__item-action-button"
+                onClick={() => {
+                  void handleShipSellerDelivery();
+                }}
+                disabled={isShipPending || isShipmentActionPending}
+              >
+                {isShipPending
+                  ? ORDER_CARD_UI.ACTION_PENDING
+                  : ORDER_CARD_UI.ACTION_SHIPPED}
+              </button>
+            ) : null}
+            {canMarkSellerDelivered ? (
+              <button
+                type="button"
+                className="order-card__item-action-button"
+                onClick={() => {
+                  void handleMarkSellerDelivered();
+                }}
+                disabled={isDeliverPending || isShipmentActionPending}
+              >
+                {isDeliverPending
+                  ? ORDER_CARD_UI.ACTION_PENDING
+                  : ORDER_CARD_UI.ACTION_DELIVERED}
+              </button>
+            ) : null}
+            {canHandPickupToBuyer ? (
+              <button
+                type="button"
+                className="order-card__item-action-button"
+                onClick={() => {
+                  void handleHandPickupToBuyer();
+                }}
+                disabled={isHandPickupPending || isShipmentActionPending}
+              >
+                {isHandPickupPending
+                  ? ORDER_CARD_UI.ACTION_PENDING
+                  : ORDER_CARD_UI.ACTION_HANDED_TO_BUYER}
+              </button>
+            ) : null}
+            {canConfirmShipment ? (
+              <button
+                type="button"
+                className="order-card__item-action-button"
+                onClick={() => {
+                  void handleConfirmShipment();
+                }}
+                disabled={isConfirmPending || isShipmentActionPending}
+              >
+                {isConfirmPending
+                  ? ORDER_CARD_UI.ACTION_PENDING
+                  : ORDER_CARD_UI.ACTION_CONFIRM}
+              </button>
+            ) : null}
+            {shipmentActionError ? (
+              <span className="order-card__item-action-error" role="alert">
+                {shipmentActionError}
+              </span>
+            ) : null}
           </div>
         </div>
       </div>

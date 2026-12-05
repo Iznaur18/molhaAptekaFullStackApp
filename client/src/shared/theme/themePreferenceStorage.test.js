@@ -45,12 +45,16 @@ describe("themePreferenceStorage", () => {
   });
 
   it("persists and loads preference", () => {
-    saveThemePreference("light");
-    expect(loadThemePreference()).toBe("light");
     saveThemePreference("dark");
     expect(loadThemePreference()).toBe("dark");
     saveThemePreference("custom");
     expect(loadThemePreference()).toBe("custom");
+  });
+
+  it("migrates stored light to custom", () => {
+    localStorage.setItem("app-theme-preference", "light");
+    expect(loadThemePreference()).toBe("custom");
+    expect(localStorage.getItem("app-theme-preference")).toBe("custom");
   });
 
   it("legacy system follows OS without rewriting storage", () => {

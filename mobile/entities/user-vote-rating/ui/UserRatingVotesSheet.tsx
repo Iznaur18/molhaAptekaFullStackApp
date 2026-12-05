@@ -178,11 +178,7 @@ export const UserRatingVotesSheet = ({
           accessibilityLabel={USER_RATING_VOTES_SHEET_UI.CLOSE}
         />
         <Animated.View
-          style={[
-            styles.sheet,
-            sheetAnimatedStyle,
-            { maxWidth: sheetMaxWidth },
-          ]}
+          style={[styles.sheet, sheetAnimatedStyle, { maxWidth: sheetMaxWidth }]}
           accessibilityViewIsModal
         >
           <View style={styles.header}>

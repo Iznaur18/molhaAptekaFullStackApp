@@ -1,6 +1,7 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { useModalSectionTabsStyles } from "@/shared/theme/modalChromeStyles";
+import { nestedHorizontalScrollProps } from "@/shared/lib/nestedHorizontalScrollProps";
 
 type ModalSectionTab = {
   id: string;
@@ -70,12 +71,16 @@ export const ModalSectionTabs = ({
   }
 
   return (
-    <View
-      style={[styles.row, variant === "inHeader" && styles.rowInHeader]}
+    <ScrollView
+      horizontal
+      style={styles.scroll}
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={[styles.row, variant === "inHeader" && styles.rowInHeader]}
       accessibilityRole="tablist"
       accessibilityLabel={ariaLabel}
+      {...nestedHorizontalScrollProps}
     >
       {tabNodes}
-    </View>
+    </ScrollView>
   );
 };

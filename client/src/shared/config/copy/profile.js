@@ -65,6 +65,7 @@ export const MY_PROFILE_PAGE_UI = {
   TAB_PRODUCT_PROMOTIONS: "Продвижение",
   TAB_RAFFLES: "Розыгрыши",
   TAB_DATA_CONFIRMATION: "Подтверждение",
+  TAB_INSTALLMENT: "Рассрочка",
   TAB_INSTALLMENT_PAYMENTS: "Покупки - Рассрочка",
   TAB_INSTALLMENT_SALES: "Продажи - Рассрочка",
   TAB_INSTALLMENT_DISPUTES: "Споры",

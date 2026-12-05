@@ -16,6 +16,11 @@ export const resolveThemePreferenceFromSystem = (): ThemePreference =>
 export const loadThemePreference = async (): Promise<ThemePreference> => {
   try {
     const raw = await SecureStore.getItemAsync(THEME_PREFERENCE_KEY);
+    // Светлая тема скрыта в UI — старый выбор → custom.
+    if (raw === "light") {
+      await saveThemePreference("custom");
+      return "custom";
+    }
     if (isThemePreference(raw)) {
       return raw;
     }

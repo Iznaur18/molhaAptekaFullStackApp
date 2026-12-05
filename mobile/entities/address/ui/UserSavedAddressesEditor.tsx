@@ -246,9 +246,7 @@ export const UserSavedAddressesEditor = ({
                   onPress={() => startEdit(item.id)}
                   style={[styles.actionEdit, disabled && styles.actionDisabled]}
                 >
-                  <Text style={styles.actionText}>
-                    {USER_SAVED_ADDRESSES_UI.EDIT}
-                  </Text>
+                  <Text style={styles.actionText}>{USER_SAVED_ADDRESSES_UI.EDIT}</Text>
                 </Pressable>
               </View>
             </View>

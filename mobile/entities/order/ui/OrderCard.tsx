@@ -566,8 +566,7 @@ export const OrderCard = ({
   const sellerDeliveryFeeRub = Number(shipmentOwn?.sellerDeliveryFeeRub) || 0;
   const courierDeliveryFeeRub =
     shipmentOwn?.courierDelivery === true ? deliveryFeeRub : 0;
-  const hasBillableItems =
-    itemsSummary.totalAmount > 0 || itemsSummary.pointsTotal > 0;
+  const hasBillableItems = itemsSummary.totalAmount > 0 || itemsSummary.pointsTotal > 0;
   const orderDeliveryRub = hasBillableItems
     ? sellerDeliveryFeeRub + courierDeliveryFeeRub
     : 0;
@@ -746,9 +745,7 @@ export const OrderCard = ({
 
     return (
       <View key={`extras-${index}`} style={styles.itemExtras}>
-        {showName ? (
-          <Text style={styles.itemExtrasName}>{productName}</Text>
-        ) : null}
+        {showName ? <Text style={styles.itemExtrasName}>{productName}</Text> : null}
         {loyaltyPerUnit > 0 ? (
           <Text style={styles.itemLoyalty}>
             {ORDER_CARD_UI.LOYALTY_POINTS_LINE(loyaltyPerUnit)}
@@ -1285,83 +1282,83 @@ export const OrderCard = ({
               </View>
               {hasShipmentActions ? (
                 <View style={styles.shipmentActions}>
-                {shipItemIndexes.length > 0 ? (
-                  <Pressable
-                    style={[
-                      styles.actionButton,
-                      compact ? styles.actionButtonCompact : null,
-                      isShipmentBusy && styles.actionDisabled,
-                    ]}
-                    onPress={() => void runForItems(shipItemIndexes, onMarkShipped)}
-                    disabled={isShipmentBusy}
-                  >
-                    <Text style={styles.actionButtonText}>
-                      {isShipPending
-                        ? ORDER_CARD_UI.ACTION_PENDING
-                        : ORDER_CARD_UI.ACTION_SHIPPED}
-                    </Text>
-                  </Pressable>
-                ) : null}
-                {deliverItemIndexes.length > 0 ? (
-                  <Pressable
-                    style={[
-                      styles.actionButton,
-                      compact ? styles.actionButtonCompact : null,
-                      isShipmentBusy && styles.actionDisabled,
-                    ]}
-                    onPress={() =>
-                      void runForItems(deliverItemIndexes, onMarkDelivered)
-                    }
-                    disabled={isShipmentBusy}
-                  >
-                    <Text style={styles.actionButtonText}>
-                      {isDeliverPending
-                        ? ORDER_CARD_UI.ACTION_PENDING
-                        : ORDER_CARD_UI.ACTION_DELIVERED}
-                    </Text>
-                  </Pressable>
-                ) : null}
-                {handOverItemIndexes.length > 0 ? (
-                  <Pressable
-                    style={[
-                      styles.actionButton,
-                      compact ? styles.actionButtonCompact : null,
-                      isShipmentBusy && styles.actionDisabled,
-                    ]}
-                    onPress={() =>
-                      void runForItems(handOverItemIndexes, onMarkDelivered)
-                    }
-                    disabled={isShipmentBusy}
-                  >
-                    <Text style={styles.actionButtonText}>
-                      {isHandOverPending
-                        ? ORDER_CARD_UI.ACTION_PENDING
-                        : ORDER_CARD_UI.ACTION_HANDED_TO_BUYER}
-                    </Text>
-                  </Pressable>
-                ) : null}
-                {canConfirmShipment ? (
-                  <Pressable
-                    style={[
-                      styles.actionButton,
-                      compact ? styles.actionButtonCompact : null,
-                      isShipmentBusy && styles.actionDisabled,
-                    ]}
-                    onPress={() =>
-                      void runForItems(confirmItemIndexes, onConfirmDelivered)
-                    }
-                    disabled={isShipmentBusy}
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.actionButtonText}>
-                      {isConfirmPending
-                        ? ORDER_CARD_UI.ACTION_PENDING
-                        : ORDER_CARD_UI.ACTION_CONFIRM}
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            ) : null}
+                  {shipItemIndexes.length > 0 ? (
+                    <Pressable
+                      style={[
+                        styles.actionButton,
+                        compact ? styles.actionButtonCompact : null,
+                        isShipmentBusy && styles.actionDisabled,
+                      ]}
+                      onPress={() => void runForItems(shipItemIndexes, onMarkShipped)}
+                      disabled={isShipmentBusy}
+                    >
+                      <Text style={styles.actionButtonText}>
+                        {isShipPending
+                          ? ORDER_CARD_UI.ACTION_PENDING
+                          : ORDER_CARD_UI.ACTION_SHIPPED}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  {deliverItemIndexes.length > 0 ? (
+                    <Pressable
+                      style={[
+                        styles.actionButton,
+                        compact ? styles.actionButtonCompact : null,
+                        isShipmentBusy && styles.actionDisabled,
+                      ]}
+                      onPress={() =>
+                        void runForItems(deliverItemIndexes, onMarkDelivered)
+                      }
+                      disabled={isShipmentBusy}
+                    >
+                      <Text style={styles.actionButtonText}>
+                        {isDeliverPending
+                          ? ORDER_CARD_UI.ACTION_PENDING
+                          : ORDER_CARD_UI.ACTION_DELIVERED}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  {handOverItemIndexes.length > 0 ? (
+                    <Pressable
+                      style={[
+                        styles.actionButton,
+                        compact ? styles.actionButtonCompact : null,
+                        isShipmentBusy && styles.actionDisabled,
+                      ]}
+                      onPress={() =>
+                        void runForItems(handOverItemIndexes, onMarkDelivered)
+                      }
+                      disabled={isShipmentBusy}
+                    >
+                      <Text style={styles.actionButtonText}>
+                        {isHandOverPending
+                          ? ORDER_CARD_UI.ACTION_PENDING
+                          : ORDER_CARD_UI.ACTION_HANDED_TO_BUYER}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  {canConfirmShipment ? (
+                    <Pressable
+                      style={[
+                        styles.actionButton,
+                        compact ? styles.actionButtonCompact : null,
+                        isShipmentBusy && styles.actionDisabled,
+                      ]}
+                      onPress={() =>
+                        void runForItems(confirmItemIndexes, onConfirmDelivered)
+                      }
+                      disabled={isShipmentBusy}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.actionButtonText}>
+                        {isConfirmPending
+                          ? ORDER_CARD_UI.ACTION_PENDING
+                          : ORDER_CARD_UI.ACTION_CONFIRM}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
             </View>
           </View>
 
@@ -1377,7 +1374,9 @@ export const OrderCard = ({
                 <Bike size={18} strokeWidth={2.25} color={theme.colors.action} />
               </View>
               <View style={styles.courierBody}>
-                <Text style={styles.courierLabel}>{ORDER_CARD_UI.SHIPMENT_COURIER}</Text>
+                <Text style={styles.courierLabel}>
+                  {ORDER_CARD_UI.SHIPMENT_COURIER}
+                </Text>
                 <View style={styles.courierNameRow}>
                   {onCourierNameClick && shipmentOwn?.courierId ? (
                     <Pressable

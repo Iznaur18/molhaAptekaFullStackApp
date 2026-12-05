@@ -204,21 +204,16 @@ export const SavedAddressPicker = ({
   });
 
   const showOther =
-    Boolean(otherLabel) &&
-    (multiSelect ? typeof onOtherPress === "function" : true);
+    Boolean(otherLabel) && (multiSelect ? typeof onOtherPress === "function" : true);
 
   const otherOption = !showOther
     ? null
     : renderOption(
         CHECKOUT_SAVED_ADDRESS_CUSTOM_ID,
-        multiSelect
-          ? otherSelected
-          : selectedId === CHECKOUT_SAVED_ADDRESS_CUSTOM_ID,
+        multiSelect ? otherSelected : selectedId === CHECKOUT_SAVED_ADDRESS_CUSTOM_ID,
         disabled,
         () =>
-          multiSelect
-            ? onOtherPress?.()
-            : onSelect(CHECKOUT_SAVED_ADDRESS_CUSTOM_ID),
+          multiSelect ? onOtherPress?.() : onSelect(CHECKOUT_SAVED_ADDRESS_CUSTOM_ID),
         <Text
           style={[
             styles.optionLine,

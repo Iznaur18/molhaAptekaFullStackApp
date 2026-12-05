@@ -44,7 +44,10 @@ export const PROFILE_TAB_DATA_CONFIRMATION_REQUESTS = "data-confirmation-request
 export const PROFILE_TAB_COURIER = "courier";
 export const PROFILE_TAB_COURIER_MODERATION = "courier-moderation";
 export const PROFILE_TAB_COURIER_OVERVIEW = "courier-overview";
+export const PROFILE_TAB_INSTALLMENT = "installment";
+/** @deprecated → PROFILE_TAB_INSTALLMENT */
 export const PROFILE_TAB_INSTALLMENT_PAYMENTS = "installment-payments";
+/** @deprecated → PROFILE_TAB_INSTALLMENT */
 export const PROFILE_TAB_INSTALLMENT_SALES = "installment-sales";
 export const PROFILE_TAB_INSTALLMENT_DISPUTES = "installment-disputes";
 export const PROFILE_TAB_SHIPMENT_DISPUTES = "shipment-disputes";
@@ -101,8 +104,7 @@ export const PROFILE_TAB_VALUES = [
   PROFILE_TAB_COURIER_MODERATION,
   PROFILE_TAB_SAFE_DEAL_MODERATION,
   PROFILE_TAB_COURIER_OVERVIEW,
-  PROFILE_TAB_INSTALLMENT_PAYMENTS,
-  PROFILE_TAB_INSTALLMENT_SALES,
+  PROFILE_TAB_INSTALLMENT,
   PROFILE_TAB_INSTALLMENT_DISPUTES,
   PROFILE_TAB_SHIPMENT_DISPUTES,
   PROFILE_TAB_SHIPPING_CARRIERS,
@@ -113,5 +115,11 @@ export const PROFILE_TAB_VALUES = [
  */
 export function normalizeProfileTab(raw) {
   if (!raw) return PROFILE_TAB_OVERVIEW;
+  if (
+    raw === PROFILE_TAB_INSTALLMENT_PAYMENTS ||
+    raw === PROFILE_TAB_INSTALLMENT_SALES
+  ) {
+    return PROFILE_TAB_INSTALLMENT;
+  }
   return PROFILE_TAB_VALUES.includes(raw) ? raw : PROFILE_TAB_OVERVIEW;
 }

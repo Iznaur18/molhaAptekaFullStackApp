@@ -277,7 +277,9 @@
   min-width: 0;
 }
 
-.order-card__shipment-primary-actions > .confirm-button > .order-card__item-action-button {
+.order-card__shipment-primary-actions
+  > .confirm-button
+  > .order-card__item-action-button {
   white-space: nowrap;
 }
 
