@@ -35,6 +35,21 @@ export const formatProductReviewRatingLine = (
   ).replace("{count}", `${parts.count} ${pluralizeRuReview(parts.count)}`);
 };
 
+/** Компактный бейдж: «★ 4.5 · 12» (без «отзывов»). */
+export const formatProductReviewRatingBadgeLabel = (
+  averageRating: unknown,
+  reviewCount: unknown,
+): string => {
+  const parts = getProductReviewRatingParts(averageRating, reviewCount);
+  if (!parts) {
+    return "";
+  }
+  return PRODUCT_REVIEW_UI.RATING_BADGE.replace(
+    "{rating}",
+    String(parts.rating),
+  ).replace("{count}", String(parts.count));
+};
+
 export const formatProductReviewCountLabel = (reviewCount: unknown): string => {
   const count = Number(reviewCount) || 0;
   if (count <= 0) {

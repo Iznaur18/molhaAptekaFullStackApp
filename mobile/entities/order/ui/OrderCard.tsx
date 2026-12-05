@@ -15,6 +15,7 @@ import {
   resolveOrderShippingTrackingUrl,
 } from "@molha/api-contract";
 import {
+  buildOrderStatusFromItems,
   canCancelOrderItem,
   canMarkOrderItemReturned,
   resolveOrderLineAffiliateSellerLine,
@@ -62,7 +63,7 @@ import { formatLoyaltyPointsAmount } from "@molha/api-contract";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
 import { useOrderCardStyles } from "@/shared/theme/commerceScreenStyles";
 import { CommerceCardExpandToggle } from "@/shared/ui/CommerceCardExpandToggle";
-import { Store, Truck } from "@/shared/ui/productDetailsLucideIcons";
+import { Bike, Phone, Store, Truck } from "@/shared/ui/productDetailsLucideIcons";
 import {
   formatRuPhoneDisplayOrEmpty,
   toRuPhoneTelHref,
@@ -153,6 +154,7 @@ type OrderCardProps = {
   statusSlot?: ReactNode;
   onBuyerNameClick?: (userId: string) => void;
   onSellerNameClick?: (userId: string) => void;
+  onCourierNameClick?: (userId: string) => void;
   onProductClick?: (item: unknown) => void;
   onConfirmDelivered?: (ctx: OrderItemActionContext) => void | Promise<void>;
   onCancelItem?: (ctx: OrderItemActionContext) => void | Promise<void>;
@@ -169,6 +171,20 @@ type OrderCardProps = {
   }) => void | Promise<void>;
   /** Покупатель оплачивает заказ с предоплатой по СБП. */
   onPayOrder?: (ctx: { orderId: string }) => void | Promise<void>;
+  /** Покупатель поднимает сумму курьеру Gitorg — паритет web. */
+  onRaiseDeliveryFee?: (ctx: {
+    orderId: string;
+    sellerId: string;
+    deliveryFeeRub: number;
+  }) => void | Promise<void>;
+  /** Продавец выдаёт код передачи курьеру. */
+  onIssueHandoverCode?: (ctx: { orderId: string }) => void | Promise<void>;
+  /** Сменить назначенного курьера — заказ снова в общий список. */
+  onReplaceCourier?: (ctx: { orderId: string }) => void | Promise<void>;
+  /** Продавец подтверждает перевод «картой при получении». */
+  onConfirmPayment?: (ctx: { orderId: string }) => void | Promise<void>;
+  /** Код, только что выданный продавцом (живёт в state страницы). */
+  issuedHandoverCode?: string;
   /** Tap по шапке карточки → экран деталей заказа. */
   onOpenOrder?: (orderId: string) => void;
   pendingActionKey?: string | null;
@@ -201,7 +217,7 @@ const formatPrepaymentDue = (value: string | null): string => {
 /** Ключ действия над отправлением целиком — рядом с ключами позиций. */
 export const orderShipmentActionKey = (
   orderId: string,
-  action: "advance" | "pay" | "cancel",
+  action: "advance" | "pay" | "cancel" | "fee" | "shipment",
 ) => `${orderId}:${action}`;
 
 const formatLoyaltyPoints = (value: unknown) => Math.floor(Number(value) || 0);
@@ -464,6 +480,7 @@ export const OrderCard = ({
   statusSlot = null,
   onBuyerNameClick,
   onSellerNameClick,
+  onCourierNameClick,
   onProductClick,
   onConfirmDelivered,
   onCancelItem,
@@ -473,6 +490,11 @@ export const OrderCard = ({
   onMarkDelivered,
   onAdvanceShipment,
   onPayOrder,
+  onRaiseDeliveryFee,
+  onIssueHandoverCode,
+  onReplaceCourier,
+  onConfirmPayment,
+  issuedHandoverCode = "",
   onOpenOrder,
   pendingActionKey = null,
   itemActionErrors = {},
@@ -512,21 +534,77 @@ export const OrderCard = ({
     (Array.isArray(order.shipments) ? order.shipments : []).find(
       (row) => row?.sellerId != null && String(row.sellerId) === shipment.sellerId,
     ) ?? null;
+  const shipmentCourier =
+    shipmentOwn?.courier && typeof shipmentOwn.courier === "object"
+      ? (shipmentOwn.courier as {
+          userName?: unknown;
+          rating?: unknown;
+          vehicleMake?: unknown;
+          vehicleColor?: unknown;
+          vehiclePlate?: unknown;
+          phone?: unknown;
+        })
+      : null;
+  const courierCarLabel = shipmentCourier
+    ? ORDER_CARD_UI.SHIPMENT_COURIER_CAR(
+        shipmentCourier.vehicleMake,
+        shipmentCourier.vehicleColor,
+        shipmentCourier.vehiclePlate,
+      )
+    : "";
+  const courierPhoneHref = shipmentCourier
+    ? toRuPhoneTelHref(shipmentCourier.phone as string)
+    : "";
+  const courierPhoneDisplay = shipmentCourier
+    ? formatRuPhoneDisplayOrEmpty(shipmentCourier.phone as string)
+    : "";
   const shipmentFulfillment =
     (shipmentOwn?.fulfillmentMethod as string | undefined) ?? order.fulfillmentMethod;
   const isDeliveryShipment = shipmentFulfillment === "delivery";
+  // Паритет web: в шапке товары + доставка (курьер / продавец).
+  const deliveryFeeRub = Number(shipmentOwn?.deliveryFeeRub) || 0;
+  const sellerDeliveryFeeRub = Number(shipmentOwn?.sellerDeliveryFeeRub) || 0;
+  const courierDeliveryFeeRub =
+    shipmentOwn?.courierDelivery === true ? deliveryFeeRub : 0;
+  const hasBillableItems = itemsSummary.totalAmount > 0 || itemsSummary.pointsTotal > 0;
+  const orderDeliveryRub = hasBillableItems
+    ? sellerDeliveryFeeRub + courierDeliveryFeeRub
+    : 0;
+  const orderTotalWithDeliveryRub = itemsSummary.totalAmount + orderDeliveryRub;
   const orderTotalText =
     itemsSummary.pointsTotal > 0
-      ? formatLoyaltyPointsAmount(itemsSummary.pointsTotal)
-      : formatPriceRub(itemsSummary.totalAmount);
+      ? orderDeliveryRub > 0
+        ? `${formatLoyaltyPointsAmount(itemsSummary.pointsTotal)} + ${formatPriceRub(orderDeliveryRub)}`
+        : formatLoyaltyPointsAmount(itemsSummary.pointsTotal)
+      : formatPriceRub(orderTotalWithDeliveryRub);
+  const shipmentStatusNow = buildOrderStatusFromItems(items);
+  const awaitingGitorgCourier =
+    shipmentOwn?.courierDelivery === true &&
+    !shipmentOwn?.courierId &&
+    shipmentStatusNow === "ready_to_ship";
+  const canRaiseFee =
+    attentionRole === "buyer" &&
+    Boolean(onRaiseDeliveryFee) &&
+    shipmentOwn?.courierDelivery === true &&
+    !shipmentOwn?.courierId &&
+    (shipmentStatusNow === "pending" ||
+      shipmentStatusNow === "accepted" ||
+      shipmentStatusNow === "assembling" ||
+      shipmentStatusNow === "ready_to_ship");
   const advanceKey = orderShipmentActionKey(order._id, "advance");
   const payKey = orderShipmentActionKey(order._id, "pay");
   const cancelOrderKey = orderShipmentActionKey(order._id, "cancel");
+  const feeKey = orderShipmentActionKey(order._id, "fee");
+  const courierActionKey = orderShipmentActionKey(order._id, "shipment");
   const buyerId = resolveBuyerId(order.userBuyerId) ?? "";
   // Одна кнопка на весь заказ продавца — как на сайте, не построчно.
   const canCancelOrder = Boolean(onCancelOrder) && shipment.canCancelOrder;
   const isCancelOrderPending = pendingActionKey === cancelOrderKey;
   const cancelOrderError = itemActionErrors[cancelOrderKey] ?? "";
+  const isFeePending = pendingActionKey === feeKey;
+  const feeError = itemActionErrors[feeKey] ?? "";
+  const isCourierActionPending = pendingActionKey === courierActionKey;
+  const courierActionError = itemActionErrors[courierActionKey] ?? "";
   const isItemPending = (itemIndex: number) =>
     pendingActionKey === `${order._id}:${itemIndex}`;
   const shipmentAdvance = onAdvanceShipment ? shipment.advance : null;
@@ -551,6 +629,38 @@ export const OrderCard = ({
           .map((row) => row.itemIndex)
       : [];
   const canConfirmShipment = confirmItemIndexes.length > 0;
+  const canIssueCode =
+    attentionRole === "seller" &&
+    Boolean(onIssueHandoverCode) &&
+    shipmentStatusNow === "courier_assigned";
+  const canReplaceCourier =
+    Boolean(onReplaceCourier) && shipmentStatusNow === "courier_assigned";
+  const canConfirmPayment =
+    attentionRole === "seller" &&
+    Boolean(onConfirmPayment) &&
+    order.paymentMethod === "cardOnDelivery" &&
+    shipmentOwn?.courierDelivery === true &&
+    !shipmentOwn?.paymentConfirmedAt &&
+    (shipmentStatusNow === "in_delivery" || shipmentStatusNow === "delivered");
+  const paymentConfirmed = Boolean(shipmentOwn?.paymentConfirmedAt);
+  const payToRequisites =
+    attentionRole === "buyer"
+      ? String(shipmentOwn?.sellerPayoutRequisites ?? "").trim()
+      : "";
+  // Только курьер + «картой при получении» — как web OrderCard.
+  const showBuyerPayToSeller =
+    attentionRole === "buyer" &&
+    order.paymentMethod === "cardOnDelivery" &&
+    shipmentOwn?.courierDelivery === true &&
+    Boolean(payToRequisites) &&
+    !paymentConfirmed;
+  const showBuyerPaymentReceived =
+    attentionRole === "buyer" &&
+    order.paymentMethod === "cardOnDelivery" &&
+    shipmentOwn?.courierDelivery === true &&
+    paymentConfirmed;
+  const buyerDeliveryCode =
+    attentionRole === "buyer" ? String(shipmentOwn?.deliveryCode ?? "").trim() : "";
   const isAdvancePending = pendingActionKey === advanceKey;
   const isShipPending = shipItemIndexes.some(isItemPending);
   const isDeliverPending = deliverItemIndexes.some(isItemPending);
@@ -562,13 +672,13 @@ export const OrderCard = ({
     isDeliverPending ||
     isHandOverPending ||
     isConfirmPending ||
-    isCancelOrderPending;
+    isCancelOrderPending ||
+    isCourierActionPending;
   // Ошибка отгрузки или выдачи привязана к позиции и показывается у неё.
   const shipmentActionError = itemActionErrors[advanceKey] ?? "";
+  // Accept/cancel над «Получение»; в shipmentActions — отгрузка/выдача/подтверждение.
   const hasShipmentActions =
-    canCancelOrder ||
     canConfirmShipment ||
-    Boolean(shipmentAdvance) ||
     shipItemIndexes.length > 0 ||
     deliverItemIndexes.length > 0 ||
     handOverItemIndexes.length > 0;
@@ -621,12 +731,21 @@ export const OrderCard = ({
       item: source,
       attentionRole,
     });
+    const showName = Boolean(options.showName && items.length > 1);
+    const hasExtras =
+      showName ||
+      loyaltyPerUnit > 0 ||
+      Boolean(affiliateSellerLine) ||
+      Boolean(deliveredAtText) ||
+      Boolean(confirmedAtText) ||
+      Boolean(returnedByLabel);
+    if (!hasExtras) {
+      return null;
+    }
 
     return (
       <View key={`extras-${index}`} style={styles.itemExtras}>
-        {options.showName && items.length > 1 ? (
-          <Text style={styles.itemExtrasName}>{productName}</Text>
-        ) : null}
+        {showName ? <Text style={styles.itemExtrasName}>{productName}</Text> : null}
         {loyaltyPerUnit > 0 ? (
           <Text style={styles.itemLoyalty}>
             {ORDER_CARD_UI.LOYALTY_POINTS_LINE(loyaltyPerUnit)}
@@ -641,10 +760,6 @@ export const OrderCard = ({
             {affiliateSellerLine}
           </Text>
         ) : null}
-        <Text style={styles.itemStatus}>
-          {ORDER_CARD_UI.ITEM_STATUS_LABEL}:{" "}
-          {resolveOrderStatusLabelRu(source.status, attentionRole)}
-        </Text>
         {deliveredAtText ? (
           <Text style={styles.itemTimestamp}>
             {ORDER_CARD_UI.ITEM_DELIVERED_AT_LABEL}: {deliveredAtText}
@@ -840,13 +955,6 @@ export const OrderCard = ({
               </Text>
             ) : null}
 
-            {showSecondaryInline ? (
-              <Text style={styles.itemStatus}>
-                {ORDER_CARD_UI.ITEM_STATUS_LABEL}:{" "}
-                {resolveOrderStatusLabelRu(source.status, attentionRole)}
-              </Text>
-            ) : null}
-
             {showSecondaryInline && deliveredAtText ? (
               <Text style={styles.itemTimestamp}>
                 {ORDER_CARD_UI.ITEM_DELIVERED_AT_LABEL}: {deliveredAtText}
@@ -1018,29 +1126,13 @@ export const OrderCard = ({
             </>
           ) : null}
 
-          {/* web `.order-card__shipment-row` — способ + действия над позициями. */}
-          <View style={styles.shipmentRow}>
-            <View style={styles.shipmentMethod}>
-              <View style={styles.shipmentIcon} accessibilityElementsHidden>
-                {isDeliveryShipment ? (
-                  <Truck size={18} strokeWidth={2} color={theme.colors.action} />
-                ) : (
-                  <Store size={18} strokeWidth={2} color={theme.colors.action} />
-                )}
-              </View>
-              <View style={styles.shipmentMethodCopy}>
-                <Text style={styles.shipmentMethodCaption}>
-                  {ORDER_CARD_UI.SHIPMENT_HEADING}
-                </Text>
-                <Text style={styles.shipmentMethodValue}>
-                  {isDeliveryShipment
-                    ? ORDER_CARD_UI.SHIPMENT_DELIVERY
-                    : ORDER_CARD_UI.SHIPMENT_PICKUP}
-                </Text>
-              </View>
-            </View>
-            {hasShipmentActions || shipmentActionError || cancelOrderError ? (
-              <View style={styles.shipmentActions}>
+          {/* Отменить слева / принять справа — над способом получения. */}
+          <View style={styles.shipmentBlock}>
+            {canCancelOrder ||
+            shipmentAdvance ||
+            cancelOrderError ||
+            shipmentActionError ? (
+              <View style={styles.shipmentPrimaryActions}>
                 {canCancelOrder ? (
                   <ConfirmButton
                     variant="popover"
@@ -1075,6 +1167,7 @@ export const OrderCard = ({
                   <Pressable
                     style={[
                       styles.actionButton,
+                      styles.shipmentPrimaryActionEnd,
                       compact ? styles.actionButtonCompact : null,
                       isShipmentBusy && styles.actionDisabled,
                     ]}
@@ -1093,90 +1186,239 @@ export const OrderCard = ({
                     </Text>
                   </Pressable>
                 ) : null}
-                {shipItemIndexes.length > 0 ? (
-                  <Pressable
-                    style={[
-                      styles.actionButton,
-                      compact ? styles.actionButtonCompact : null,
-                      isShipmentBusy && styles.actionDisabled,
-                    ]}
-                    onPress={() => void runForItems(shipItemIndexes, onMarkShipped)}
-                    disabled={isShipmentBusy}
-                  >
-                    <Text style={styles.actionButtonText}>
-                      {isShipPending
-                        ? ORDER_CARD_UI.ACTION_PENDING
-                        : ORDER_CARD_UI.ACTION_SHIPPED}
-                    </Text>
-                  </Pressable>
-                ) : null}
-                {deliverItemIndexes.length > 0 ? (
-                  <Pressable
-                    style={[
-                      styles.actionButton,
-                      compact ? styles.actionButtonCompact : null,
-                      isShipmentBusy && styles.actionDisabled,
-                    ]}
-                    onPress={() =>
-                      void runForItems(deliverItemIndexes, onMarkDelivered)
-                    }
-                    disabled={isShipmentBusy}
-                  >
-                    <Text style={styles.actionButtonText}>
-                      {isDeliverPending
-                        ? ORDER_CARD_UI.ACTION_PENDING
-                        : ORDER_CARD_UI.ACTION_DELIVERED}
-                    </Text>
-                  </Pressable>
-                ) : null}
-                {handOverItemIndexes.length > 0 ? (
-                  <Pressable
-                    style={[
-                      styles.actionButton,
-                      compact ? styles.actionButtonCompact : null,
-                      isShipmentBusy && styles.actionDisabled,
-                    ]}
-                    onPress={() =>
-                      void runForItems(handOverItemIndexes, onMarkDelivered)
-                    }
-                    disabled={isShipmentBusy}
-                  >
-                    <Text style={styles.actionButtonText}>
-                      {isHandOverPending
-                        ? ORDER_CARD_UI.ACTION_PENDING
-                        : ORDER_CARD_UI.ACTION_HANDED_TO_BUYER}
-                    </Text>
-                  </Pressable>
-                ) : null}
-                {canConfirmShipment ? (
-                  <Pressable
-                    style={[
-                      styles.actionButton,
-                      compact ? styles.actionButtonCompact : null,
-                      isShipmentBusy && styles.actionDisabled,
-                    ]}
-                    onPress={() =>
-                      void runForItems(confirmItemIndexes, onConfirmDelivered)
-                    }
-                    disabled={isShipmentBusy}
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.actionButtonText}>
-                      {isConfirmPending
-                        ? ORDER_CARD_UI.ACTION_PENDING
-                        : ORDER_CARD_UI.ACTION_CONFIRM}
-                    </Text>
-                  </Pressable>
+                {cancelOrderError ? (
+                  <Text style={styles.itemError}>{cancelOrderError}</Text>
                 ) : null}
                 {shipmentActionError ? (
                   <Text style={styles.itemError}>{shipmentActionError}</Text>
                 ) : null}
-                {cancelOrderError ? (
-                  <Text style={styles.itemError}>{cancelOrderError}</Text>
+              </View>
+            ) : null}
+            {/* Сменить слева / выдать код справа — над способом получения.
+                Выданный код — отдельным блоком ниже, над курьером. */}
+            {canReplaceCourier || (canIssueCode && !issuedHandoverCode) ? (
+              <View style={styles.shipmentPrimaryActions}>
+                {canReplaceCourier ? (
+                  <ConfirmButton
+                    variant="popover"
+                    label={ORDER_CARD_UI.SHIPMENT_REPLACE_COURIER}
+                    pendingLabel={ORDER_CARD_UI.ACTION_PENDING}
+                    isPending={isCourierActionPending}
+                    question={ORDER_CARD_UI.SHIPMENT_REPLACE_CONFIRM}
+                    onConfirm={() => onReplaceCourier?.({ orderId: order._id })}
+                    disabled={isShipmentBusy}
+                    triggerStyle={[
+                      styles.actionButton,
+                      styles.actionButtonCancel,
+                      compact ? styles.actionButtonCompact : null,
+                      isShipmentBusy && styles.actionDisabled,
+                    ]}
+                    triggerTextStyle={[
+                      styles.actionButtonText,
+                      styles.actionButtonTextCancel,
+                    ]}
+                  />
+                ) : null}
+                {canIssueCode && !issuedHandoverCode ? (
+                  <Pressable
+                    style={[
+                      styles.actionButton,
+                      styles.shipmentPrimaryActionEnd,
+                      compact ? styles.actionButtonCompact : null,
+                      isShipmentBusy && styles.actionDisabled,
+                    ]}
+                    onPress={() => onIssueHandoverCode?.({ orderId: order._id })}
+                    disabled={isShipmentBusy}
+                  >
+                    <Text style={styles.actionButtonText} numberOfLines={1}>
+                      {ORDER_CARD_UI.SHIPMENT_ISSUE_CODE}
+                    </Text>
+                  </Pressable>
+                ) : null}
+                {courierActionError ? (
+                  <Text style={styles.itemError}>{courierActionError}</Text>
                 ) : null}
               </View>
             ) : null}
+            {/* «Оплата получена» — на всю ширину над способом получения. */}
+            {canConfirmPayment ? (
+              <Pressable
+                style={[
+                  styles.actionButton,
+                  styles.shipmentPaymentAction,
+                  compact ? styles.actionButtonCompact : null,
+                  isShipmentBusy && styles.actionDisabled,
+                ]}
+                onPress={() => onConfirmPayment?.({ orderId: order._id })}
+                disabled={isShipmentBusy}
+              >
+                <Text style={styles.actionButtonText}>
+                  {isCourierActionPending
+                    ? ORDER_CARD_UI.ACTION_PENDING
+                    : ORDER_CARD_UI.SHIPMENT_PAYMENT_CONFIRM}
+                </Text>
+              </Pressable>
+            ) : null}
+            {/* web `.order-card__shipment-row` — способ + действия над позициями. */}
+            <View style={styles.shipmentRow}>
+              <View style={styles.shipmentMethod}>
+                <View style={styles.shipmentIcon} accessibilityElementsHidden>
+                  {isDeliveryShipment ? (
+                    <Truck size={18} strokeWidth={2} color={theme.colors.action} />
+                  ) : (
+                    <Store size={18} strokeWidth={2} color={theme.colors.action} />
+                  )}
+                </View>
+                <View style={styles.shipmentMethodCopy}>
+                  <Text style={styles.shipmentMethodCaption}>
+                    {ORDER_CARD_UI.SHIPMENT_HEADING}
+                  </Text>
+                  <Text style={styles.shipmentMethodValue}>
+                    {isDeliveryShipment
+                      ? ORDER_CARD_UI.SHIPMENT_DELIVERY
+                      : ORDER_CARD_UI.SHIPMENT_PICKUP}
+                  </Text>
+                </View>
+              </View>
+              {hasShipmentActions ? (
+                <View style={styles.shipmentActions}>
+                  {shipItemIndexes.length > 0 ? (
+                    <Pressable
+                      style={[
+                        styles.actionButton,
+                        compact ? styles.actionButtonCompact : null,
+                        isShipmentBusy && styles.actionDisabled,
+                      ]}
+                      onPress={() => void runForItems(shipItemIndexes, onMarkShipped)}
+                      disabled={isShipmentBusy}
+                    >
+                      <Text style={styles.actionButtonText}>
+                        {isShipPending
+                          ? ORDER_CARD_UI.ACTION_PENDING
+                          : ORDER_CARD_UI.ACTION_SHIPPED}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  {deliverItemIndexes.length > 0 ? (
+                    <Pressable
+                      style={[
+                        styles.actionButton,
+                        compact ? styles.actionButtonCompact : null,
+                        isShipmentBusy && styles.actionDisabled,
+                      ]}
+                      onPress={() =>
+                        void runForItems(deliverItemIndexes, onMarkDelivered)
+                      }
+                      disabled={isShipmentBusy}
+                    >
+                      <Text style={styles.actionButtonText}>
+                        {isDeliverPending
+                          ? ORDER_CARD_UI.ACTION_PENDING
+                          : ORDER_CARD_UI.ACTION_DELIVERED}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  {handOverItemIndexes.length > 0 ? (
+                    <Pressable
+                      style={[
+                        styles.actionButton,
+                        compact ? styles.actionButtonCompact : null,
+                        isShipmentBusy && styles.actionDisabled,
+                      ]}
+                      onPress={() =>
+                        void runForItems(handOverItemIndexes, onMarkDelivered)
+                      }
+                      disabled={isShipmentBusy}
+                    >
+                      <Text style={styles.actionButtonText}>
+                        {isHandOverPending
+                          ? ORDER_CARD_UI.ACTION_PENDING
+                          : ORDER_CARD_UI.ACTION_HANDED_TO_BUYER}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  {canConfirmShipment ? (
+                    <Pressable
+                      style={[
+                        styles.actionButton,
+                        compact ? styles.actionButtonCompact : null,
+                        isShipmentBusy && styles.actionDisabled,
+                      ]}
+                      onPress={() =>
+                        void runForItems(confirmItemIndexes, onConfirmDelivered)
+                      }
+                      disabled={isShipmentBusy}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.actionButtonText}>
+                        {isConfirmPending
+                          ? ORDER_CARD_UI.ACTION_PENDING
+                          : ORDER_CARD_UI.ACTION_CONFIRM}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
           </View>
+
+          {issuedHandoverCode ? (
+            <Text style={styles.handoverCode}>
+              {ORDER_CARD_UI.SHIPMENT_CODE_SHOWN(issuedHandoverCode)}
+            </Text>
+          ) : null}
+
+          {shipmentCourier ? (
+            <View style={styles.courierBlock}>
+              <View style={styles.courierAvatar} accessibilityElementsHidden>
+                <Bike size={18} strokeWidth={2.25} color={theme.colors.action} />
+              </View>
+              <View style={styles.courierBody}>
+                <Text style={styles.courierLabel}>
+                  {ORDER_CARD_UI.SHIPMENT_COURIER}
+                </Text>
+                <View style={styles.courierNameRow}>
+                  {onCourierNameClick && shipmentOwn?.courierId ? (
+                    <Pressable
+                      onPress={() => onCourierNameClick(String(shipmentOwn.courierId))}
+                      accessibilityRole="link"
+                    >
+                      <Text style={styles.courierNameLink}>
+                        {String(shipmentCourier.userName ?? "")}
+                      </Text>
+                    </Pressable>
+                  ) : (
+                    <Text style={styles.courierName}>
+                      {String(shipmentCourier.userName ?? "")}
+                    </Text>
+                  )}
+                  {shipmentCourier.rating != null ? (
+                    <Text style={styles.courierRating}>
+                      {ORDER_CARD_UI.SHIPMENT_COURIER_RATING(
+                        Number(shipmentCourier.rating),
+                      )}
+                    </Text>
+                  ) : null}
+                </View>
+                {courierCarLabel ? (
+                  <Text style={styles.courierCar}>{courierCarLabel}</Text>
+                ) : null}
+              </View>
+              {courierPhoneHref ? (
+                <Pressable
+                  style={styles.courierPhone}
+                  onPress={() => {
+                    void Linking.openURL(courierPhoneHref);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${ORDER_CARD_UI.SHIPMENT_COURIER_CALL} ${courierPhoneDisplay}`}
+                >
+                  <Phone size={16} strokeWidth={2.25} color={theme.colors.onContrast} />
+                  <Text style={styles.courierPhoneText}>{courierPhoneDisplay}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
 
           {shipment.awaitingPrepayment ? (
             <View style={styles.awaitingPrepayment}>
@@ -1220,6 +1462,86 @@ export const OrderCard = ({
                 </Pressable>
               ) : null}
               {payError ? <Text style={styles.itemError}>{payError}</Text> : null}
+            </View>
+          ) : null}
+
+          {awaitingGitorgCourier ? (
+            <View style={styles.awaitingCourier}>
+              <Text style={styles.awaitingCourierTitle}>
+                {ORDER_CARD_UI.AWAITING_COURIER}
+              </Text>
+              <Text style={styles.awaitingCourierHint}>
+                {attentionRole === "seller"
+                  ? ORDER_CARD_UI.AWAITING_COURIER_SELLER_HINT
+                  : ORDER_CARD_UI.AWAITING_COURIER_BUYER_HINT}
+              </Text>
+            </View>
+          ) : null}
+
+          {canRaiseFee ? (
+            <View style={styles.feeBlock}>
+              <View style={styles.feeCopy}>
+                <Text style={styles.feeLabel}>{ORDER_CARD_UI.SHIPMENT_FEE_LABEL}</Text>
+                <Text style={styles.feeValue}>{formatPriceRub(deliveryFeeRub)}</Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: isFeePending, busy: isFeePending }}
+                disabled={isFeePending}
+                onPress={() =>
+                  onRaiseDeliveryFee?.({
+                    orderId: order._id,
+                    sellerId: shipment.sellerId,
+                    deliveryFeeRub: Math.max(100, deliveryFeeRub) + 25,
+                  })
+                }
+                style={[styles.feeRaise, isFeePending && styles.actionDisabled]}
+              >
+                <Text style={styles.feeRaiseText}>
+                  {ORDER_CARD_UI.SHIPMENT_FEE_RAISE}
+                </Text>
+              </Pressable>
+              <Text style={styles.feeHint}>{ORDER_CARD_UI.SHIPMENT_FEE_HINT}</Text>
+              {feeError ? <Text style={styles.itemError}>{feeError}</Text> : null}
+            </View>
+          ) : null}
+
+          {showBuyerPaymentReceived ? (
+            <View style={styles.paymentDoneBox}>
+              <Text style={styles.paymentDoneTitle}>
+                {ORDER_CARD_UI.SHIPMENT_PAYMENT_RECEIVED_BY_SELLER}
+              </Text>
+              <Text style={styles.paymentDoneHint}>
+                {ORDER_CARD_UI.SHIPMENT_PAYMENT_RECEIVED_HINT}
+              </Text>
+            </View>
+          ) : showBuyerPayToSeller ? (
+            <View style={styles.buyerPayBox}>
+              <Text style={styles.buyerPayTitle} selectable>
+                {ORDER_CARD_UI.SHIPMENT_PAY_TO(payToRequisites)}
+              </Text>
+              <Text style={styles.buyerPayHint}>
+                {ORDER_CARD_UI.SHIPMENT_PAY_TO_HINT}
+              </Text>
+            </View>
+          ) : null}
+
+          {buyerDeliveryCode ? (
+            <View style={styles.buyerPayBox}>
+              <Text style={styles.buyerPayTitle} selectable>
+                {ORDER_CARD_UI.SHIPMENT_BUYER_CODE(buyerDeliveryCode)}
+              </Text>
+              <Text style={styles.buyerPayHint}>
+                {ORDER_CARD_UI.SHIPMENT_BUYER_CODE_HINT}
+              </Text>
+            </View>
+          ) : attentionRole === "buyer" &&
+            shipmentOwn?.courierDelivery === true &&
+            shipmentStatusNow === ORDER_STATUS_DELIVERED ? (
+            <View style={styles.buyerPayBox}>
+              <Text style={styles.buyerPayHint}>
+                {ORDER_CARD_UI.COURIER_CONFIRM_VIA_CODE_HINT}
+              </Text>
             </View>
           ) : null}
 

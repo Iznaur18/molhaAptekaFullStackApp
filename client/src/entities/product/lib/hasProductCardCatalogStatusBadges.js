@@ -36,6 +36,7 @@ export function hasProductCardCatalogStatusBadges(vm) {
   return (
     shouldShowProductCardStatusSlot(vm) ||
     Boolean(vm.nearDistanceLabel) ||
+    Boolean(vm.hasReviewRating) ||
     vm.showAuctionBadge ||
     vm.showInstallmentBadge ||
     vm.showWholesaleBadge ||

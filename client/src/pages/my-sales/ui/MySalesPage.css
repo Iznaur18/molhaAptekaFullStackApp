@@ -45,26 +45,29 @@
   color: var(--iz-color-text);
 }
 
-.my-sales-page__count {
-  flex-shrink: 0;
-  font-size: 0.85rem;
-  color: var(--iz-color-text-muted);
-}
-
-.my-sales-page__toolbar-meta-row {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.45rem;
-}
-
+/**
+ * Паритет mobile `OrderStatusChipRow` ≤640: ряд не wrap, скролл вбок.
+ * Всегда (не только media): в профиле колонка узкая при широком window.
+ */
 .my-sales-page__status-chips {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.375rem;
+  margin: 0 -0.75rem;
+  padding: 0.15rem 0.75rem 0.25rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.my-sales-page__status-chips::-webkit-scrollbar {
+  display: none;
 }
 
 .my-sales-page__status-chip {
+  flex: 0 0 auto;
+  white-space: nowrap;
   margin: 0;
   padding: 0.25rem 0.5rem;
   border: 1px solid var(--iz-color-border);
@@ -85,6 +88,23 @@
 .my-sales-page__status-chip:hover {
   border-color: color-mix(in srgb, var(--iz-color-success) 35%, var(--iz-color-border));
   background: var(--iz-color-success-surface);
+}
+
+/* «Ещё статусы» — раскрывает подробные статусы под группами. */
+.my-sales-page__status-more {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  border: 1px dashed var(--iz-color-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--iz-color-text-secondary);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
 }
 
 .my-sales-page__search {
@@ -124,21 +144,6 @@
 }
 
 @import "./MySalesPageMobile.css";
-
-/* «Ещё статусы» — раскрывает подробные статусы под группами. */
-.my-sales-page__status-more {
-  margin: 0;
-  padding: 0.25rem 0.5rem;
-  border: 1px dashed var(--iz-color-border);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--iz-color-text-secondary);
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 600;
-  line-height: 1.3;
-  cursor: pointer;
-}
 
 .my-sales-page__status-chips_all {
   margin-top: 0.375rem;

@@ -9,6 +9,7 @@ import {
   MY_PROFILE_SIDEBAR_WIDTH,
   PROFILE_OVERVIEW_LAYOUT as O,
 } from "@/shared/lib/guestProfileLayout";
+import { mixHexColors } from "@/shared/lib/mixHexColors";
 import { PRODUCT_DETAILS_SELLER_PRODUCTS_CAROUSEL_LAYOUT as SPC } from "@/entities/product/lib/productDetailsSellerProductsCarouselLayout";
 import { USER_PROFILE_PURCHASES_LAYOUT as UPP } from "@/entities/user/lib/userProfilePurchasesLayout";
 export { USER_PROFILE_PURCHASES_TRACK_HEIGHT } from "@/entities/user/lib/userProfilePurchasesLayout";
@@ -471,32 +472,102 @@ export const useProfileMobileNavSheetStyles = createThemedStyles((theme, layout)
     padding: theme.spacing[4],
     gap: theme.spacing[4],
   },
-  logoutFooter: {
+  /** web `.my-profile-page__nav-group_logout` — без карточки-обёртки. */
+  logoutGroup: {
     marginTop: S.groupMarginTop,
-    marginHorizontal: S.navPaddingX,
-    padding: theme.spacing[3],
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surfaceMuted,
-    gap: theme.spacing[3],
+    paddingTop: S.groupPaddingTop,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
+    gap: 2.4,
   },
   logoutError: {
     color: theme.colors.danger,
     fontSize: theme.typography.fontBase,
     textAlign: "center",
+    paddingHorizontal: S.itemPaddingX,
   },
   logoutConfirm: {
-    gap: theme.spacing[3],
+    gap: 10.4,
+    padding: 5.6,
   },
   logoutQuestion: {
-    fontSize: theme.typography.fontMd,
-    fontWeight: theme.typography.fontWeightSemibold,
+    margin: 0,
+    fontSize: 13.6,
+    lineHeight: 19,
     color: theme.colors.text,
-    textAlign: "center",
   },
   logoutActions: {
-    gap: theme.spacing[2],
+    gap: 5.6,
+  },
+  /** web `.my-profile-page__logout-yes` — мягкий danger. */
+  logoutYes: {
+    width: "100%",
+    paddingVertical: 7.2,
+    paddingHorizontal: 12,
+    borderRadius: 8.8,
+    borderWidth: 1,
+    borderColor: mixHexColors(theme.colors.danger, theme.colors.border, 0.45),
+    backgroundColor: mixHexColors(theme.colors.danger, theme.colors.surface, 0.12),
+    alignItems: "center",
+  },
+  logoutYesText: {
+    fontSize: 13.6,
+    fontWeight: theme.typography.fontWeightSemibold,
+    color: theme.colors.text,
+  },
+  /** web `.my-profile-page__logout-cancel` — залитый danger. */
+  logoutCancel: {
+    width: "100%",
+    paddingVertical: 7.2,
+    paddingHorizontal: 12,
+    borderRadius: 8.8,
+    borderWidth: 1,
+    borderColor: theme.colors.danger,
+    backgroundColor: theme.colors.danger,
+    alignItems: "center",
+  },
+  logoutCancelText: {
+    fontSize: 13.6,
+    fontWeight: theme.typography.fontWeightSemibold,
+    color: theme.colors.onContrast,
+  },
+  deleteModalRoot: {
+    flex: 1,
+    justifyContent: "center",
+    paddingHorizontal: 20,
+  },
+  deleteModalBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.45)",
+  },
+  deleteModalCard: {
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
+    padding: 16,
+    gap: 12,
+    zIndex: 1,
+  },
+  deleteModalTitle: {
+    fontSize: 18,
+    fontWeight: theme.typography.fontWeightBold,
+    color: theme.colors.text,
+  },
+  deleteModalHint: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: theme.colors.textMuted,
+  },
+  deleteModalInput: {
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 16,
+    color: theme.colors.text,
+    backgroundColor: theme.colors.bg,
   },
 }));
 

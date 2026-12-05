@@ -125,6 +125,13 @@ export function CartFulfillmentSection({
   // Служба назвала цену — показываем её и сумму вместе с товарами.
   const showCarrierDeliveryCost =
     !showSellerDeliveryCost && Number(carrierDeliveryCost?.feeRub) > 0;
+  const gitorgCourierFeeRub = Number(deliveryFee?.value) || 0;
+  // Чаевые курьеру Gitorg — в «К оплате», как цена СДЭК/Яндекса.
+  const showGitorgCourierFeeInTotal =
+    !showSellerDeliveryCost &&
+    !showCarrierDeliveryCost &&
+    deliveryFee != null &&
+    gitorgCourierFeeRub > 0;
 
   return (
     <section className="cart-fulfillment">
@@ -314,13 +321,27 @@ export function CartFulfillmentSection({
                 goodsTotalRub={sellerDelivery.goodsTotalRub ?? summary.selectedTotal}
                 distance={sellerDeliveryDistance}
               />
-            ) : pointsTotal != null ? null : (
+            ) : pointsTotal != null ? (
+              showGitorgCourierFeeInTotal ? (
+                <div className="cart-page__dock-total-row">
+                  <span className="cart-page__payable-label">
+                    {CART_PAGE_UI.DELIVERY_FEE_LABEL}
+                  </span>
+                  <span className="cart-page__total-value">
+                    {formatPriceRub(gitorgCourierFeeRub)}
+                  </span>
+                </div>
+              ) : null
+            ) : (
               <div className="cart-page__dock-total-row">
                 <span className="cart-page__payable-label">
                   {CART_PAGE_UI.PAYABLE_LABEL}
                 </span>
                 <span className="cart-page__total-value">
-                  {formatPriceRub(summary.selectedTotal)}
+                  {formatPriceRub(
+                    summary.selectedTotal +
+                      (showGitorgCourierFeeInTotal ? gitorgCourierFeeRub : 0),
+                  )}
                 </span>
               </div>
             )}

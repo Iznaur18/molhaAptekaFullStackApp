@@ -1,4 +1,3 @@
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { Pressable, Text, View } from "react-native";
 
 import { buildProfileNavItemPresentation } from "@/features/profile-hub/lib/profileNavItemPresentation";
@@ -12,6 +11,9 @@ type ProfileHubNavItemProps = {
   isActive: boolean;
   onPress: () => void;
 };
+
+const NAV_ICON_SIZE = 18;
+const NAV_ICON_STROKE = 2.25;
 
 export const ProfileHubNavItem = ({
   item,
@@ -28,6 +30,7 @@ export const ProfileHubNavItem = ({
     colorScheme,
     onContrastColor: theme.colors.onContrast,
   });
+  const Icon = item.icon;
 
   return (
     <Pressable
@@ -37,7 +40,11 @@ export const ProfileHubNavItem = ({
       accessibilityState={{ selected: isActive }}
     >
       <View style={[styles.itemIconWrap, presentation.iconWrap]}>
-        <MaterialIcons name={item.iconName} size={18} color={presentation.iconColor} />
+        <Icon
+          size={NAV_ICON_SIZE}
+          color={presentation.iconColor}
+          strokeWidth={NAV_ICON_STROKE}
+        />
       </View>
       <Text
         style={[

@@ -4,9 +4,10 @@ import "./ModalSectionTabs.css";
  * @param {{
  *   tabs: ReadonlyArray<{ id: string; label: string }>;
  *   activeTabId: string;
- * onTabChange: (tabId: string) => void;
+ *   onTabChange: (tabId: string) => void;
  *   ariaLabel?: string;
  *   className?: string;
+ *   variant?: "default" | "segment";
  * }} props
  */
 export function ModalSectionTabs({
@@ -15,8 +16,16 @@ export function ModalSectionTabs({
   onTabChange,
   ariaLabel,
   className = "",
+  variant = "default",
 }) {
-  const rootClassName = ["modal-section-tabs", className].filter(Boolean).join(" ");
+  const isSegment = variant === "segment";
+  const rootClassName = [
+    "modal-section-tabs",
+    isSegment ? "modal-section-tabs_segment" : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div className={rootClassName} role="tablist" aria-label={ariaLabel}>
@@ -31,6 +40,7 @@ export function ModalSectionTabs({
             aria-selected={isActive}
             className={[
               "modal-section-tabs__tab",
+              isSegment ? "modal-section-tabs__tab_segment" : "",
               isActive ? "modal-section-tabs__tab_active" : "",
             ]
               .filter(Boolean)

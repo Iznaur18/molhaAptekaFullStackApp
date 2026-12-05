@@ -1,5 +1,9 @@
 import { formatCatalogNearDistanceLabel } from "@molha/api-contract";
 import { PRODUCT_CARD_UI } from "../../../shared/config/appUiCopy.js";
+import {
+  formatProductReviewRatingBadgeLabel,
+  formatProductReviewRatingLine,
+} from "../../product-review/lib/formatProductReviewRatingLine.js";
 import { getProductPromotionTierLabel } from "../lib/calculateProductPromotionPointsCost.js";
 import { getProductPurchaseLimit } from "../lib/getProductPurchaseLimit.js";
 import { formatPromotionExpiresAt } from "../lib/productPromotionStatus.js";
@@ -50,6 +54,14 @@ export function ProductCatalogStatusBadges({
 
   const purchaseLimit = getProductPurchaseLimit(product);
   const nearDistanceLabel = formatCatalogNearDistanceLabel(product.distanceMeters);
+  const reviewRatingBadgeLabel = formatProductReviewRatingBadgeLabel(
+    product.averageRating ?? 0,
+    product.reviewCount ?? 0,
+  );
+  const reviewRatingLine = formatProductReviewRatingLine(
+    product.averageRating ?? 0,
+    product.reviewCount ?? 0,
+  );
   const statusSlotVm = {
     isMineMode,
     isModerationQueue,
@@ -76,6 +88,15 @@ export function ProductCatalogStatusBadges({
       {nearDistanceLabel ? (
         <p className="product-card__near-badge" role="status">
           {nearDistanceLabel}
+        </p>
+      ) : null}
+      {reviewRatingBadgeLabel ? (
+        <p
+          className="product-card__rating-badge"
+          role="status"
+          aria-label={reviewRatingLine}
+        >
+          {reviewRatingBadgeLabel}
         </p>
       ) : null}
       {flags.showFlashSaleBadge && flags.flashSaleBadgeLabel ? (

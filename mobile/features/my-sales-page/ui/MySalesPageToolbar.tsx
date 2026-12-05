@@ -65,7 +65,6 @@ const StatusChip = ({ label, active, colorKey = "", onPress }: StatusChipProps) 
 };
 
 type MySalesPageToolbarProps = {
-  summaryCountLabel: string;
   totalSalesCount: number;
   statusFilter: string;
   attentionOnly: boolean;
@@ -81,7 +80,6 @@ type MySalesPageToolbarProps = {
  * «Ещё статусы» со всеми точными статусами вторым рядом и поиск покупателя.
  */
 export const MySalesPageToolbar = ({
-  summaryCountLabel,
   totalSalesCount,
   statusFilter,
   attentionOnly,
@@ -106,7 +104,6 @@ export const MySalesPageToolbar = ({
           <Text style={styles.totalSalesCount}>
             {MY_SALES_PAGE_UI.TOTAL_SALES_COUNT(totalSalesCount)}
           </Text>
-          <Text style={styles.ordersCount}>{summaryCountLabel}</Text>
         </View>
       </View>
 

@@ -2,24 +2,4 @@
   .my-orders-page {
     --profile-queue-list-gap: 4px;
   }
-
-  .my-orders-page__status-chips {
-    flex-wrap: nowrap;
-    gap: 0.375rem;
-    margin: 0 -0.75rem;
-    padding: 0.15rem 0.75rem 0.25rem;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .my-orders-page__status-chips::-webkit-scrollbar {
-    display: none;
-  }
-
-  .my-orders-page__status-chip {
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
 }

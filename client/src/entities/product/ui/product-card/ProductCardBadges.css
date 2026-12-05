@@ -64,6 +64,20 @@
   line-height: var(--product-card-overlay-badge-line-height, 12px);
 }
 
+.product-card__rating-badge {
+  margin: 0;
+  padding: var(--product-card-overlay-badge-pad-y, 2px)
+    var(--product-card-overlay-badge-pad-x, 10px);
+  width: fit-content;
+  border-radius: var(--product-card-overlay-badge-radius, 6px);
+  border: none;
+  background: var(--iz-color-warning-surface);
+  color: var(--iz-color-warning-text);
+  font-size: var(--product-card-overlay-badge-font-size, 10px);
+  font-weight: 800;
+  line-height: var(--product-card-overlay-badge-line-height, 12px);
+}
+
 .product-card__installment-badge {
   margin: 0;
   padding: var(--product-card-overlay-badge-pad-y, 2px)
@@ -270,6 +284,7 @@
 .product-card__status-badges-row > .product-card__status-slot,
 .product-card__status-badges-row > .product-card__auction-badge,
 .product-card__status-badges-row > .product-card__near-badge,
+.product-card__status-badges-row > .product-card__rating-badge,
 .product-card__status-badges-row > .product-card__installment-badge,
 .product-card__status-badges-row > .product-card__wholesale-badge,
 .product-card__status-badges-row > .product-card__flash-sale-badge,

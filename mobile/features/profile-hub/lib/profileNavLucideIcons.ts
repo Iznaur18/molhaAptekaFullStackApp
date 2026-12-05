@@ -1,0 +1,40 @@
+import type { LucideIcon } from "lucide-react-native";
+
+/** Паритет web `profileNavItemMeta.js` — lucide SVG, не MaterialIcons (на web Expo шрифт ломается). */
+export { default as Car } from "lucide-react-native/icons/car";
+export { default as CarFront } from "lucide-react-native/icons/car-front";
+export { default as Clapperboard } from "lucide-react-native/icons/clapperboard";
+export { default as ClipboardCheck } from "lucide-react-native/icons/clipboard-check";
+export { default as CreditCard } from "lucide-react-native/icons/credit-card";
+export { default as Crown } from "lucide-react-native/icons/crown";
+export { default as Database } from "lucide-react-native/icons/database";
+export { default as Flag } from "lucide-react-native/icons/flag";
+export { default as FolderTree } from "lucide-react-native/icons/folder-tree";
+export { default as Gavel } from "lucide-react-native/icons/gavel";
+export { default as Gift } from "lucide-react-native/icons/gift";
+export { default as Heart } from "lucide-react-native/icons/heart";
+export { default as Image } from "lucide-react-native/icons/image";
+export { default as LayoutDashboard } from "lucide-react-native/icons/layout-dashboard";
+export { default as ListOrdered } from "lucide-react-native/icons/list-ordered";
+export { default as LogOut } from "lucide-react-native/icons/log-out";
+export { default as Megaphone } from "lucide-react-native/icons/megaphone";
+export { default as MessageSquareWarning } from "lucide-react-native/icons/message-square-warning";
+export { default as Package } from "lucide-react-native/icons/package";
+export { default as Pencil } from "lucide-react-native/icons/pencil";
+export { default as Search } from "lucide-react-native/icons/search";
+export { default as ShieldCheck } from "lucide-react-native/icons/shield-check";
+export { default as ShoppingBag } from "lucide-react-native/icons/shopping-bag";
+export { default as Sparkles } from "lucide-react-native/icons/sparkles";
+export { default as Star } from "lucide-react-native/icons/star";
+export { default as Store } from "lucide-react-native/icons/store";
+export { default as Ticket } from "lucide-react-native/icons/ticket";
+export { default as ToggleLeft } from "lucide-react-native/icons/toggle-left";
+export { default as Trash2 } from "lucide-react-native/icons/trash-2";
+export { default as TrendingUp } from "lucide-react-native/icons/trending-up";
+export { default as Truck } from "lucide-react-native/icons/truck";
+export { default as UserCheck } from "lucide-react-native/icons/user-check";
+export { default as Users } from "lucide-react-native/icons/users";
+export { default as Wallet } from "lucide-react-native/icons/wallet";
+export { default as ChevronRight } from "lucide-react-native/icons/chevron-right";
+
+export type { LucideIcon };

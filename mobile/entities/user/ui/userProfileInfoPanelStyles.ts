@@ -120,6 +120,10 @@ export const useUserProfileInfoPanelStyles = createThemedStyles((theme, layout) 
       paddingVertical: 11.2,
       paddingHorizontal: 14,
     },
+    /**
+     * Wide: row icon|text|chevron (web desktop).
+     * Compact: column — паритет web `@media (max-width: 683px)` grid areas.
+     */
     statCard: {
       flexGrow: 1,
       flexShrink: 1,
@@ -133,6 +137,23 @@ export const useUserProfileInfoPanelStyles = createThemedStyles((theme, layout) 
       paddingHorizontal: 14,
       borderRadius: 16,
       backgroundColor: theme.colors.surfaceMuted,
+      overflow: "hidden",
+    },
+    /** web phone tile: icon/chevron top, label+value full width below. */
+    statCardCompact: {
+      flexDirection: "column",
+      alignItems: "stretch",
+      gap: 8.8,
+    },
+    statCardTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      width: "100%",
+    },
+    statCardTopSpacer: {
+      flexGrow: 1,
+      flexShrink: 1,
+      minWidth: 0,
     },
     statCardPressed: {
       opacity: 0.88,
@@ -141,6 +162,8 @@ export const useUserProfileInfoPanelStyles = createThemedStyles((theme, layout) 
       flexBasis: "100%",
       maxWidth: "100%",
       width: "100%",
+      flexDirection: "row",
+      alignItems: "center",
     },
     statCardWideBody: {
       flexDirection: "row",
@@ -158,8 +181,11 @@ export const useUserProfileInfoPanelStyles = createThemedStyles((theme, layout) 
       flexShrink: 0,
     },
     statText: {
-      flex: 1,
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: "auto",
       minWidth: 0,
+      width: "100%",
       gap: 2.4,
     },
     statLabel: {
@@ -168,11 +194,20 @@ export const useUserProfileInfoPanelStyles = createThemedStyles((theme, layout) 
       lineHeight: 15,
       color: theme.colors.textMuted,
     },
+    /** Не даём подписи схлопнуться в столбик по букве. */
+    statLabelCompact: {
+      width: "100%",
+      maxWidth: "100%",
+    },
     statValue: {
       fontSize: 17,
       fontWeight: "700",
       lineHeight: 20.4,
       color: theme.colors.text,
+    },
+    statValueCompact: {
+      width: "100%",
+      maxWidth: "100%",
     },
     statValueEmpty: {
       fontWeight: "500",

@@ -12,29 +12,33 @@ const readMobileFile = (relativePath) =>
 const readClientFile = (relativePath) =>
   readFileSync(join(REPO_ROOT, "client", relativePath), "utf8");
 
-test("product card rating row matches web structure and colors", () => {
+test("product card rating lives in status badges row (web ↔ mobile)", () => {
   const webCss = readClientFile(
     "src/entities/product/ui/product-card/ProductCardBadges.css",
   );
   const webContent = readClientFile(
     "src/entities/product/ui/product-card/ProductCardStandardContent.jsx",
   );
-  const ratingRow = readMobileFile("entities/product/ui/ProductCardRatingRow.tsx");
-  const palette = readMobileFile("entities/product/lib/productCardBadgePalette.ts");
+  const mobileBadges = readMobileFile(
+    "entities/product/ui/ProductCatalogStatusBadges.tsx",
+  );
+  const mobileStyles = readMobileFile(
+    "entities/product/lib/productStatusBadgeStyles.ts",
+  );
   const card = readMobileFile("entities/product/ui/ProductCard.tsx");
 
   assert.match(
     webCss,
-    /product-card__rating[\s\S]*color:\s*var\(--iz-color-text-muted\)/,
+    /product-card__rating-badge[\s\S]*background:\s*var\(--iz-color-warning-surface\)/,
   );
-  assert.match(webContent, /product-card__rating-score/);
-  assert.match(webContent, /MessageSquare/);
-  assert.match(webContent, /reviewRatingParts\.count/);
+  assert.match(webContent, /product-card__rating-badge/);
+  assert.match(webContent, /reviewRatingBadgeLabel/);
+  assert.doesNotMatch(webContent, /product-card__rating-score/);
+  assert.doesNotMatch(webContent, /MessageSquare/);
 
-  assert.match(ratingRow, /chat-bubble/);
-  assert.match(ratingRow, /★ \{parts\.rating\}/);
-  assert.match(ratingRow, /formatProductReviewRatingLine/);
-  assert.match(palette, /rating: c\.textMuted/);
-  assert.match(card, /ProductCardRatingRow/);
-  assert.doesNotMatch(card, /formatProductReviewRatingLine/);
+  assert.match(mobileBadges, /key: "rating"/);
+  assert.match(mobileBadges, /formatProductReviewRatingBadgeLabel/);
+  assert.match(mobileStyles, /\| "rating"/);
+  assert.match(card, /ProductCatalogStatusBadges/);
+  assert.doesNotMatch(card, /ProductCardRatingRow/);
 });

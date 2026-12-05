@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useCallback, useRef, useState } from "react";
+import { Dimensions, Pressable, ScrollView, Text, View } from "react-native";
 
 import {
   useAcceptCourierShipmentMutation,
@@ -16,6 +16,7 @@ import { ProfileMobileNavSheet } from "@/features/profile-tab/ui/ProfileMobileNa
 import { ProfileMobileSectionToggle } from "@/features/profile-tab/ui/ProfileMobileSectionToggle";
 import { AUTH_UI, COURIER_OVERVIEW_UI, MY_PROFILE_PAGE_UI } from "@/shared/config";
 import { formatPriceRub } from "@/shared/lib";
+import { useKeyboardBottomInset } from "@/shared/lib/useKeyboardBottomInset";
 import { useProfileAdaptiveLayout } from "@/shared/model/useProfileAdaptiveLayout";
 import { useScreenLayout } from "@/shared/model/useScreenLayout";
 import { useServicesProfilePageStyles } from "@/shared/theme/servicesProfilePageStyles";
@@ -39,6 +40,26 @@ export const CourierOverviewPage = () => {
   const [tab, setTab] = useState<"free" | "mine">("free");
   const [error, setError] = useState("");
   const [navSheetVisible, setNavSheetVisible] = useState(false);
+  const scrollRef = useRef<ScrollView | null>(null);
+  const scrollOffsetYRef = useRef(0);
+  const keyboardBottomInset = useKeyboardBottomInset();
+
+  const ensureCodeFieldVisible = useCallback(
+    (fieldBottomY: number) => {
+      const windowHeight = Dimensions.get("window").height;
+      const covered = Math.max(keyboardBottomInset, 280);
+      const visibleBottom = windowHeight - covered - 16;
+      if (fieldBottomY <= visibleBottom) {
+        return;
+      }
+      const delta = fieldBottomY - visibleBottom;
+      scrollRef.current?.scrollTo({
+        y: Math.max(0, scrollOffsetYRef.current + delta),
+        animated: true,
+      });
+    },
+    [keyboardBottomInset],
+  );
 
   const profileQuery = useMyCourierProfileQuery(isAuthorized);
   const isApproved = profileQuery.data?.moderationStatus === "approved";
@@ -108,6 +129,11 @@ export const CourierOverviewPage = () => {
           { paddingBottom: outerScrollOwns ? 0 : contentPaddingBottom },
         ]}
         accessibilityLabel={COURIER_OVERVIEW_UI.TITLE}
+        scrollRef={scrollRef}
+        onScrollOffsetChange={(offsetY) => {
+          scrollOffsetYRef.current = offsetY;
+        }}
+        keyboardBottomInset={keyboardBottomInset}
       >
         <View style={styles.root}>
           <ProfileMobileSectionToggle
@@ -223,6 +249,8 @@ export const CourierOverviewPage = () => {
                 delivery={delivery}
                 onError={setError}
                 onUserPress={(userId) => router.push(`/user/${userId}` as never)}
+                onEnsureCodeFieldVisible={ensureCodeFieldVisible}
+                keyboardBottomInset={keyboardBottomInset}
               />
             ))
           )}

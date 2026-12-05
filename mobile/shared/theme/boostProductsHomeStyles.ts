@@ -57,6 +57,7 @@ export const useBoostProductsHomeSectionStyles = createThemedStyles((theme) => (
     alignItems: "center",
     gap: 6,
     flexShrink: 0,
+    marginLeft: "auto",
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 999,

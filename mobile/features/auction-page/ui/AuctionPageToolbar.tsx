@@ -38,7 +38,6 @@ export const AuctionPageToolbar = ({
                 styles.viewSwitchTabText,
                 isActive ? styles.viewSwitchTabTextActive : null,
               ]}
-              numberOfLines={1}
             >
               {label}
             </Text>

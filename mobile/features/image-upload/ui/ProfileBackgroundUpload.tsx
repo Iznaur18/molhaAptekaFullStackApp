@@ -153,25 +153,6 @@ export const ProfileBackgroundUpload = ({
               );
             })}
           </View>
-          <View style={styles.swatchLabels}>
-            {USER_BACKGROUND_PRESETS.map((preset) => (
-              <Text
-                key={preset.id}
-                style={[
-                  styles.swatchLabel,
-                  {
-                    color:
-                      presetId === preset.id
-                        ? theme.colors.action
-                        : theme.colors.textMuted,
-                  },
-                ]}
-                numberOfLines={1}
-              >
-                {preset.labelRu}
-              </Text>
-            ))}
-          </View>
         </View>
       ) : null}
 
@@ -181,16 +162,12 @@ export const ProfileBackgroundUpload = ({
           <Pressable
             onPress={handlePickAndUpload}
             disabled={disabled || isBusy}
-            style={[
-              styles.uploadBtn,
-              { borderColor: theme.colors.border },
-              (disabled || isBusy) && styles.uploadBtnDisabled,
-            ]}
+            style={[styles.uploadBtn, (disabled || isBusy) && styles.uploadBtnDisabled]}
           >
             {isBusy ? (
               <ActivityIndicator color={theme.colors.action} />
             ) : (
-              <Text style={[styles.uploadBtnText, { color: theme.colors.action }]}>
+              <Text style={styles.uploadBtnText}>
                 {EDIT_PROFILE_UI.BG_UPLOAD_BUTTON}
               </Text>
             )}
@@ -199,9 +176,9 @@ export const ProfileBackgroundUpload = ({
             <Pressable
               onPress={handleRemoveImage}
               disabled={disabled}
-              style={[styles.removeBtn, { borderColor: theme.colors.danger }]}
+              style={styles.removeBtn}
             >
-              <Text style={[styles.removeBtnText, { color: theme.colors.danger }]}>
+              <Text style={styles.removeBtnText}>
                 {EDIT_PROFILE_UI.BG_REMOVE_IMAGE}
               </Text>
             </Pressable>
@@ -248,13 +225,14 @@ const styles = StyleSheet.create({
   },
   previewWrap: {
     marginBottom: 10,
-    borderRadius: 8,
+    // web `--modal-profile-banner-radius`
+    borderRadius: 24,
     overflow: "hidden",
   },
   preview: {
     width: "100%",
     height: PROFILE_BANNER_HEIGHT,
-    borderRadius: 8,
+    borderRadius: 24,
   },
   legend: {
     fontSize: 12,
@@ -288,50 +266,46 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: semanticColors.onContrast,
   },
-  swatchLabels: {
-    flexDirection: "row",
-    gap: 8,
-    flexWrap: "wrap",
-    marginTop: 2,
-    marginBottom: 4,
-  },
-  swatchLabel: {
-    width: 36,
-    fontSize: 10,
-    textAlign: "center",
-  },
   imageControls: {
     flexDirection: "row",
     gap: 8,
     marginTop: 4,
   },
+  /** web `.profile-background-upload__upload` */
   uploadBtn: {
     flex: 1,
     borderWidth: 1,
+    borderColor: semanticColors.borderStrong,
     borderRadius: 8,
     paddingVertical: 10,
     alignItems: "center",
     justifyContent: "center",
     minHeight: 42,
+    backgroundColor: semanticColors.surface,
   },
   uploadBtnDisabled: {
-    opacity: 0.5,
+    opacity: 0.55,
   },
   uploadBtnText: {
     fontSize: 14,
     fontWeight: "600",
+    color: semanticColors.action,
   },
+  /** web `.profile-background-upload__remove` */
   removeBtn: {
     borderWidth: 1,
+    borderColor: semanticColors.danger,
     borderRadius: 8,
     paddingVertical: 10,
     paddingHorizontal: 14,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: semanticColors.surface,
   },
   removeBtnText: {
     fontSize: 14,
-    fontWeight: "500",
+    fontWeight: "600",
+    color: semanticColors.danger,
   },
   error: {
     fontSize: 13,

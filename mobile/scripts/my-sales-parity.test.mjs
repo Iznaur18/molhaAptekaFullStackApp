@@ -5,24 +5,32 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 const MOBILE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const CLIENT_ROOT = join(MOBILE_ROOT, "..", "client", "src");
 
 const readMobileFile = (relativePath) =>
   readFileSync(join(MOBILE_ROOT, relativePath), "utf8");
 
+const readClientFile = (relativePath) =>
+  readFileSync(join(CLIENT_ROOT, relativePath), "utf8");
+
 test("my sales page mirrors web toolbar, search and seller order card", () => {
   const page = readMobileFile("features/my-sales-page/ui/MySalesPage.tsx");
   const toolbar = readMobileFile("features/my-sales-page/ui/MySalesPageToolbar.tsx");
-  const overview = readMobileFile("features/my-sales-page/ui/MySalesPageOverview.tsx");
   const orderCard = readMobileFile("entities/order/ui/OrderCard.tsx");
+  const webPage = readClientFile("pages/my-sales/ui/MySalesPage.jsx");
 
   assert.match(page, /ProfileMobileSectionToggle/);
   assert.match(page, /MySalesPageToolbar/);
-  assert.match(page, /MySalesPageOverview/);
+  assert.doesNotMatch(page, /MySalesPageOverview/);
+  assert.doesNotMatch(webPage, /MySalesPageOverview/);
   assert.match(page, /filterMySales/);
-  assert.match(page, /summarizeMySales/);
+  assert.doesNotMatch(page, /summarizeMySales/);
+  assert.doesNotMatch(webPage, /summarizeMySales/);
   assert.doesNotMatch(page, /EXPAND_ALL/);
   assert.doesNotMatch(page, /collapsible/);
-  assert.match(page, /COUNT_FILTERED/);
+  assert.doesNotMatch(page, /summaryCountLabel/);
+  assert.doesNotMatch(webPage, /summaryCountLabel/);
+  assert.doesNotMatch(webPage, /toolbar-meta-row/);
   assert.match(page, /ListHeaderComponent/);
   assert.match(page, /useDebouncedValue/);
   assert.match(page, /normalizeTotalSalesCount/);
@@ -33,11 +41,16 @@ test("my sales page mirrors web toolbar, search and seller order card", () => {
   assert.match(page, /ProfileAccountList/);
   assert.match(page, /compact/);
 
+  // Дефолт «В работе» — web и mobile.
+  assert.match(page, /useState\(MY_ORDERS_LIST_FILTER_IN_PROGRESS\)/);
+  assert.match(webPage, /useState\(MY_ORDERS_LIST_FILTER_IN_PROGRESS\)/);
+
   const pageStyles = readMobileFile("shared/theme/mySalesPageStyles.ts");
   assert.match(pageStyles, /MY_SALES_PAGE_LAYOUT/);
   assert.match(pageStyles, /listInAccountShell/);
   assert.match(pageStyles, /paddingTop:\s*0/);
   assert.match(pageStyles, /listItemFirst/);
+  assert.doesNotMatch(pageStyles, /overviewTile:/);
 
   const layout = readMobileFile("shared/lib/guestProfileLayout.ts");
   assert.match(layout, /MY_SALES_PAGE_LAYOUT/);
@@ -46,20 +59,20 @@ test("my sales page mirrors web toolbar, search and seller order card", () => {
   assert.match(page, /showBuyer/);
   assert.match(page, /onBuyerNameClick/);
   assert.match(page, /onProductClick/);
-  assert.match(page, /ORDER_CARD_UI\.CANCEL_CONFIRM/);
   assert.match(page, /salesActionCount/);
   assert.match(page, /EMPTY_BY_SEARCH/);
   assert.match(page, /ATTENTION_FILTER_HINT/);
 
   assert.match(toolbar, /MY_SALES_PAGE_UI\.TITLE/);
-  assert.match(toolbar, /summaryCountLabel/);
+  assert.doesNotMatch(toolbar, /summaryCountLabel/);
   assert.match(toolbar, /TOTAL_SALES_COUNT/);
   assert.match(toolbar, /SEARCH_PLACEHOLDER/);
   assert.match(toolbar, /resolveMySalesStatusFilterChipActiveColors/);
+  assert.match(toolbar, /OrderStatusChipRow/);
 
-  assert.match(overview, /OVERVIEW_IN_PROGRESS/);
-  assert.match(overview, /OVERVIEW_ATTENTION/);
-  assert.match(overview, /OVERVIEW_TOTAL/);
+  const webCss = readClientFile("pages/my-sales/ui/MySalesPage.css");
+  assert.match(webCss, /overflow-x:\s*auto/);
+  assert.match(webCss, /flex-wrap:\s*nowrap/);
 
   assert.match(orderCard, /OrderCardLineItemThumb/);
   assert.match(orderCard, /itemsList/);
@@ -68,10 +81,8 @@ test("my sales page mirrors web toolbar, search and seller order card", () => {
   assert.match(orderCard, /compact/);
   assert.match(orderCard, /collapsible/);
   assert.match(orderCard, /orderNeedsSellerAttention/);
-  assert.match(orderCard, /DETAILS_FOLD_SUMMARY/);
+  assert.match(orderCard, /OrderCardDetailsFold/);
   assert.match(orderCard, /resolveOrderStatusBadgeStyle/);
-  assert.match(orderCard, /installmentBadge/);
-  assert.match(orderCard, /actionButton/);
 });
 
 test("my sales query passes status and search filters", () => {
@@ -89,9 +100,7 @@ test("my sales page ui copy matches web sales dashboard", () => {
 
   assert.ok(salesUi);
   assert.match(salesUi[0], /TITLE: "Мои продажи"/);
-  assert.match(salesUi[0], /COUNT_FILTERED:/);
   assert.doesNotMatch(salesUi[0], /EXPAND_ALL/);
   assert.doesNotMatch(salesUi[0], /COLLAPSE_ALL/);
-  assert.match(salesUi[0], /OVERVIEW_ATTENTION: "Нужно действие"/);
   assert.match(salesUi[0], /COLLAPSED_SHIP: "Отметьте отправку"/);
 });

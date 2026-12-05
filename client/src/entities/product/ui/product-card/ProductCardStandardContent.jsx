@@ -1,10 +1,7 @@
-import { MessageSquare } from "lucide-react";
 import {
   PRODUCT_CARD_UI,
   PRODUCT_MODERATION_PAGE_UI,
-  PRODUCT_REVIEW_UI,
 } from "../../../../shared/config/appUiCopy.js";
-import { AppIcon } from "../../../../shared/ui/icon/index.js";
 import { formatProductFieldForDisplay } from "../../lib/formatProductFieldForDisplay.js";
 import {
   getProductModerationBadgeClassName,
@@ -47,6 +44,13 @@ export function ProductCardStandardContent({ vm }) {
 
   return (
     <>
+      {!vm.isModerationQueue ? (
+        <ProductPriceDisplay
+          product={vm.product}
+          className="product-card__price"
+          showLabel={false}
+        />
+      ) : null}
       <h2
         id={vm.headingId}
         className={
@@ -58,47 +62,7 @@ export function ProductCardStandardContent({ vm }) {
         {vm.heading}
       </h2>
       {!vm.isModerationQueue ? (
-        <ProductPriceDisplay
-          product={vm.product}
-          className="product-card__price"
-          showLabel={false}
-        />
-      ) : null}
-      {!vm.isModerationQueue ? (
         <div className="product-card__meta-strip">
-          <p
-            className={
-              vm.hasReviewRating
-                ? "product-card__rating"
-                : "product-card__rating product-card__rating--placeholder"
-            }
-            aria-label={
-              vm.hasReviewRating ? vm.reviewRatingLine : PRODUCT_REVIEW_UI.NO_REVIEWS
-            }
-          >
-            {vm.hasReviewRating && vm.reviewRatingParts ? (
-              <>
-                <span className="product-card__rating-score" aria-hidden="true">
-                  ★ {vm.reviewRatingParts.rating}
-                </span>
-                <span className="product-card__rating-sep" aria-hidden="true">
-                  ·
-                </span>
-                <span className="product-card__rating-count" aria-hidden="true">
-                  <AppIcon
-                    icon={MessageSquare}
-                    size="xs"
-                    strokeWidth={0}
-                    fill="currentColor"
-                    className="product-card__rating-count-icon"
-                  />
-                  {vm.reviewRatingParts.count}
-                </span>
-              </>
-            ) : (
-              PRODUCT_REVIEW_UI.NO_REVIEWS
-            )}
-          </p>
           <div
             ref={vm.statusBadgesRowRef}
             className="product-card__status-badges-row product-card__catalog-badges--web"
@@ -110,6 +74,15 @@ export function ProductCardStandardContent({ vm }) {
             {vm.nearDistanceLabel ? (
               <p className="product-card__near-badge" role="status">
                 {vm.nearDistanceLabel}
+              </p>
+            ) : null}
+            {vm.hasReviewRating && vm.reviewRatingBadgeLabel ? (
+              <p
+                className="product-card__rating-badge"
+                role="status"
+                aria-label={vm.reviewRatingLine}
+              >
+                {vm.reviewRatingBadgeLabel}
               </p>
             ) : null}
             {vm.showFlashSaleBadge && vm.flashSaleBadgeLabel ? (

@@ -21,8 +21,7 @@ export function buildProfileNavGroups({
   canUseMySales,
   canUseMyOrders,
   canUseAuction,
-  canUseInstallmentPayments,
-  canUseInstallmentSales,
+  canUseInstallment,
   canUseProductModeration,
   canUseProductReports,
   canUseProductPromotions,
@@ -77,8 +76,7 @@ export function buildProfileNavGroups({
   onMySalesClick,
   onMyOrdersClick,
   onAuctionClick,
-  onInstallmentPaymentsClick,
-  onInstallmentSalesClick,
+  onInstallmentClick,
   onProductModerationClick,
   onIntroAdModerationClick,
   onSellerPersonalCategoryModerationClick,
@@ -184,25 +182,15 @@ export function buildProfileNavGroups({
                 },
               ]
             : []),
-          ...(canUseInstallmentPayments
+          ...(canUseInstallment
             ? [
                 {
-                  tab: "installment-payments",
-                  label: MY_PROFILE_PAGE_UI.TAB_INSTALLMENT_PAYMENTS,
-                  badgeCount: pendingInstallmentBuyerActionCount,
-                  onClick: () =>
-                    selectTab("installment-payments", onInstallmentPaymentsClick),
-                },
-              ]
-            : []),
-          ...(canUseInstallmentSales
-            ? [
-                {
-                  tab: "installment-sales",
-                  label: MY_PROFILE_PAGE_UI.TAB_INSTALLMENT_SALES,
-                  badgeCount: pendingInstallmentSellerActionCount,
-                  onClick: () =>
-                    selectTab("installment-sales", onInstallmentSalesClick),
+                  tab: "installment",
+                  label: MY_PROFILE_PAGE_UI.TAB_INSTALLMENT,
+                  badgeCount:
+                    pendingInstallmentBuyerActionCount +
+                    pendingInstallmentSellerActionCount,
+                  onClick: () => selectTab("installment", onInstallmentClick),
                 },
               ]
             : []),

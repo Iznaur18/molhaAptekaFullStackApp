@@ -7,6 +7,7 @@ import {
   useSubmitCourierApplicationMutation,
 } from "@/entities/courier/model/useCourierQueries";
 import { useIsAuthorized } from "@/entities/session/model/useIsAuthorized";
+import { useCourierApplicationPageStyles } from "@/features/courier-application-page/ui/courierApplicationPageStyles";
 import { CourierDocumentField } from "@/features/courier-application-page/ui/CourierDocumentField";
 import { useProfileAccountNestedListScroll } from "@/features/profile-tab/model/ProfileAccountScrollContext";
 import { ProfileAccountScrollBody } from "@/features/profile-tab/ui/ProfileAccountScrollBody";
@@ -15,7 +16,6 @@ import { ProfileMobileSectionToggle } from "@/features/profile-tab/ui/ProfileMob
 import { AUTH_UI, COURIER_UI, MY_PROFILE_PAGE_UI } from "@/shared/config";
 import { useProfileAdaptiveLayout } from "@/shared/model/useProfileAdaptiveLayout";
 import { useScreenLayout } from "@/shared/model/useScreenLayout";
-import { useServicesProfilePageStyles } from "@/shared/theme/servicesProfilePageStyles";
 import { AppButton } from "@/shared/ui/AppButton";
 import { ScreenErrorState, ScreenLoadingState } from "@/shared/ui/ScreenStates";
 
@@ -56,9 +56,23 @@ const emptyForm = (): FormState => ({
   vehicleRegistrationPhotoUrl: "",
 });
 
+const badgeStyleKey = (status: string) => {
+  if (status === "pending") return "badgePending" as const;
+  if (status === "approved") return "badgeApproved" as const;
+  if (status === "rejected") return "badgeRejected" as const;
+  return "badgeNone" as const;
+};
+
+const badgeTextStyleKey = (status: string) => {
+  if (status === "pending") return "badgeTextPending" as const;
+  if (status === "approved") return "badgeTextApproved" as const;
+  if (status === "rejected") return "badgeTextRejected" as const;
+  return "badgeTextNone" as const;
+};
+
 export const CourierApplicationPage = () => {
   const router = useRouter();
-  const styles = useServicesProfilePageStyles();
+  const styles = useCourierApplicationPageStyles();
   const { isDrawerLayout } = useProfileAdaptiveLayout();
   const { centeredContentStyle, contentPaddingBottom } = useScreenLayout();
   const { outerScrollOwns, scrollEnabled } = useProfileAccountNestedListScroll();
@@ -141,20 +155,28 @@ export const CourierApplicationPage = () => {
           />
 
           <View style={styles.header}>
-            <View style={styles.headerRow}>
-              <Text style={styles.title} accessibilityRole="header">
-                {COURIER_UI.TITLE}
+            <Text style={styles.title} accessibilityRole="header">
+              {COURIER_UI.TITLE}
+            </Text>
+            <View style={[styles.badge, styles[badgeStyleKey(status)]]}>
+              <Text style={[styles.badgeText, styles[badgeTextStyleKey(status)]]}>
+                {STATUS_LABEL[status] ?? status}
               </Text>
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{STATUS_LABEL[status] ?? status}</Text>
-              </View>
             </View>
-            <Text style={styles.lead}>{COURIER_UI.INTRO}</Text>
+          </View>
+
+          <View style={styles.messages}>
+            <Text style={styles.intro}>{COURIER_UI.INTRO}</Text>
             {profile?.hasAddress === false ? (
-              <Text style={styles.warn}>{COURIER_UI.ADDRESS_REQUIRED}</Text>
+              <Text
+                style={[styles.alert, styles.alertDanger]}
+                accessibilityRole="alert"
+              >
+                {COURIER_UI.ADDRESS_REQUIRED}
+              </Text>
             ) : null}
             {status === "approved" ? (
-              <Text style={styles.ok}>
+              <Text style={[styles.alert, styles.alertSuccess]}>
                 {COURIER_UI.APPROVED_HINT}
                 {profile?.addressCity
                   ? ` ${COURIER_UI.REGION(profile.addressCity)}`
@@ -162,106 +184,120 @@ export const CourierApplicationPage = () => {
               </Text>
             ) : null}
             {status === "rejected" && profile?.moderationComment ? (
-              <Text style={styles.error}>
+              <Text
+                style={[styles.alert, styles.alertDanger]}
+                accessibilityRole="alert"
+              >
                 {COURIER_UI.REJECTION_REASON}: {profile.moderationComment}
               </Text>
             ) : null}
           </View>
 
-          <View style={styles.block}>
-            <Text style={styles.subtitle}>{COURIER_UI.VEHICLE_SECTION}</Text>
-            <View style={styles.field}>
-              <Text style={styles.fieldLabel}>{COURIER_UI.FIELD_MAKE}</Text>
-              <TextInput
-                style={styles.input}
-                value={form.vehicleMake}
-                onChangeText={(vehicleMake) =>
-                  setForm((prev) => ({ ...prev, vehicleMake }))
-                }
-                placeholder={COURIER_UI.PLACEHOLDER_MAKE}
-                editable={!isPending && !submitMutation.isPending}
-                maxLength={60}
-              />
+          <View style={styles.form}>
+            <View style={styles.vehicle}>
+              <Text style={styles.sectionTitle}>{COURIER_UI.VEHICLE_SECTION}</Text>
+              <View style={styles.vehicleGrid}>
+                <View style={styles.field}>
+                  <Text style={styles.fieldLabel}>{COURIER_UI.FIELD_MAKE}</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={form.vehicleMake}
+                    onChangeText={(vehicleMake) =>
+                      setForm((prev) => ({ ...prev, vehicleMake }))
+                    }
+                    placeholder={COURIER_UI.PLACEHOLDER_MAKE}
+                    editable={!isPending && !submitMutation.isPending}
+                    maxLength={60}
+                  />
+                </View>
+                <View style={styles.field}>
+                  <Text style={styles.fieldLabel}>{COURIER_UI.FIELD_COLOR}</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={form.vehicleColor}
+                    onChangeText={(vehicleColor) =>
+                      setForm((prev) => ({ ...prev, vehicleColor }))
+                    }
+                    placeholder={COURIER_UI.PLACEHOLDER_COLOR}
+                    editable={!isPending && !submitMutation.isPending}
+                    maxLength={30}
+                  />
+                </View>
+                <View style={styles.field}>
+                  <Text style={styles.fieldLabel}>{COURIER_UI.FIELD_PLATE}</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={form.vehiclePlate}
+                    onChangeText={(vehiclePlate) =>
+                      setForm((prev) => ({ ...prev, vehiclePlate }))
+                    }
+                    placeholder={COURIER_UI.PLACEHOLDER_PLATE}
+                    editable={!isPending && !submitMutation.isPending}
+                    maxLength={15}
+                    autoCapitalize="characters"
+                  />
+                </View>
+              </View>
             </View>
-            <View style={styles.field}>
-              <Text style={styles.fieldLabel}>{COURIER_UI.FIELD_COLOR}</Text>
-              <TextInput
-                style={styles.input}
-                value={form.vehicleColor}
-                onChangeText={(vehicleColor) =>
-                  setForm((prev) => ({ ...prev, vehicleColor }))
-                }
-                placeholder={COURIER_UI.PLACEHOLDER_COLOR}
-                editable={!isPending && !submitMutation.isPending}
-                maxLength={30}
-              />
+
+            <View style={styles.docs}>
+              <Text style={styles.sectionTitle}>{COURIER_UI.DOCS_HEADING}</Text>
+              <Text style={styles.docsHint}>{COURIER_UI.DOCS_HINT}</Text>
+              <View style={styles.docsGrid}>
+                {DOCUMENT_FIELDS.map(({ field, label }) => (
+                  <CourierDocumentField
+                    key={field}
+                    label={label}
+                    value={form[field]}
+                    disabled={isPending || submitMutation.isPending}
+                    onChange={(url) => setForm((prev) => ({ ...prev, [field]: url }))}
+                    onError={setError}
+                  />
+                ))}
+              </View>
+              {!hasAllDocuments && !isPending ? (
+                <Text style={styles.docsRequired}>{COURIER_UI.PHOTO_REQUIRED}</Text>
+              ) : null}
             </View>
-            <View style={styles.field}>
-              <Text style={styles.fieldLabel}>{COURIER_UI.FIELD_PLATE}</Text>
-              <TextInput
-                style={styles.input}
-                value={form.vehiclePlate}
-                onChangeText={(vehiclePlate) =>
-                  setForm((prev) => ({ ...prev, vehiclePlate }))
+
+            {error ? (
+              <Text
+                style={[styles.alert, styles.alertDanger]}
+                accessibilityRole="alert"
+              >
+                {error}
+              </Text>
+            ) : null}
+
+            {!isPending ? (
+              <AppButton
+                label={
+                  submitMutation.isPending
+                    ? COURIER_UI.SUBMITTING
+                    : status === "rejected"
+                      ? COURIER_UI.RESUBMIT
+                      : COURIER_UI.SUBMIT
                 }
-                placeholder={COURIER_UI.PLACEHOLDER_PLATE}
-                editable={!isPending && !submitMutation.isPending}
-                maxLength={15}
-                autoCapitalize="characters"
+                variant="primary"
+                disabled={!canSubmit}
+                onPress={() => {
+                  setError("");
+                  submitMutation.mutate(form, {
+                    onError: (submitError) =>
+                      setError(
+                        submitError instanceof Error
+                          ? submitError.message
+                          : COURIER_UI.ERROR_GENERIC,
+                      ),
+                  });
+                }}
               />
-            </View>
+            ) : (
+              <Text style={styles.hint}>{COURIER_UI.PENDING_HINT}</Text>
+            )}
           </View>
 
-          <View style={styles.block}>
-            <Text style={styles.subtitle}>{COURIER_UI.DOCS_HEADING}</Text>
-            <Text style={styles.hint}>{COURIER_UI.DOCS_HINT}</Text>
-            <View style={styles.docsGrid}>
-              {DOCUMENT_FIELDS.map(({ field, label }) => (
-                <CourierDocumentField
-                  key={field}
-                  label={label}
-                  value={form[field]}
-                  disabled={isPending || submitMutation.isPending}
-                  onChange={(url) => setForm((prev) => ({ ...prev, [field]: url }))}
-                  onError={setError}
-                />
-              ))}
-            </View>
-          </View>
-
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-          {!hasAllDocuments && !isPending ? (
-            <Text style={styles.hint}>{COURIER_UI.PHOTO_REQUIRED}</Text>
-          ) : null}
-
-          {!isPending ? (
-            <AppButton
-              label={
-                submitMutation.isPending
-                  ? COURIER_UI.SUBMITTING
-                  : status === "rejected"
-                    ? COURIER_UI.RESUBMIT
-                    : COURIER_UI.SUBMIT
-              }
-              variant="primary"
-              disabled={!canSubmit}
-              onPress={() => {
-                setError("");
-                submitMutation.mutate(form, {
-                  onError: (submitError) =>
-                    setError(
-                      submitError instanceof Error
-                        ? submitError.message
-                        : COURIER_UI.ERROR_GENERIC,
-                    ),
-                });
-              }}
-            />
-          ) : (
-            <Text style={styles.muted}>{COURIER_UI.PENDING_HINT}</Text>
-          )}
-
-          <Text style={styles.muted}>{COURIER_UI.PRIVACY_NOTE}</Text>
+          <Text style={styles.privacy}>{COURIER_UI.PRIVACY_NOTE}</Text>
         </View>
       </ProfileAccountScrollBody>
 

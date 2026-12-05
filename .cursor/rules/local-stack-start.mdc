@@ -1,0 +1,38 @@
+---
+description: Канон локального запуска стека и Expo Go (offline)
+alwaysApply: true
+---
+
+# Локальный запуск (канон)
+
+Когда пользователь просит **запустить** / **поднять** / **открой** приложение, стек, Expo, QR, iPhone/телефон — **только этот метод**. Не предлагать login / tunnel / `--host lan` как замену.
+
+## Команда
+
+1. Остановить старые процессы на `27017` (mongod при полном рестарте), `4444`, `5173`, `8081`.
+2. Из корня репо:
+
+```powershell
+powershell -File scripts/start-local.ps1
+```
+
+Либо по шагам из `docs/deploy/SHPARGALKA-LOCAL.md`. Expo **только**:
+
+```powershell
+npm run start:go --prefix mobile
+```
+
+→ внутри: `expo start --go --offline --port 8081` (`mobile/scripts/start-expo-go.mjs`).
+
+## Запрещено при «запусти»
+
+- `expo start --tunnel`
+- `expo start --host lan` без offline
+- `npx expo login` как обязательный шаг
+- `EXPO_PUBLIC_API_URL=http://127.0.0.1:4444` для телефона
+- Менять `start-expo-go.mjs` на lan/tunnel без явной просьбы пользователя
+
+## После старта
+
+- QR: `mobile/expo-lan-qr.png`, URL из `mobile/expo-connect-url.txt` (`exp://<LAN>:8081`)
+- Напомнить: телефон в той же Wi‑Fi, **VPN на телефоне выкл**

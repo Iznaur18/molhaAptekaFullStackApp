@@ -444,8 +444,10 @@ export const useProductCardStyles = createThemedStyles((theme, layout) => {
       gap: MCL.bodyGap,
     },
     nameCatalogGrid: {
+      alignSelf: "stretch",
       fontSize: MCL.nameFontSize,
       lineHeight: MCL.nameLineHeight,
+      minHeight: MCL.headingHeight,
       maxHeight: MCL.headingHeight,
       fontWeight: "500",
     },
@@ -516,7 +518,7 @@ export const useProductCardStyles = createThemedStyles((theme, layout) => {
     },
     name: {
       fontSize: 14,
-      lineHeight: 17,
+      lineHeight: 20,
       fontWeight: "400",
       color: theme.colors.text,
     },

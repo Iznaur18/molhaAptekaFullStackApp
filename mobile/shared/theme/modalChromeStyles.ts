@@ -604,10 +604,18 @@ export const useAdminEditModalStyles = createThemedStyles((theme) => ({
   },
 }));
 
-export const useModalSectionTabsStyles = createThemedStyles((theme) => ({
+export const useModalSectionTabsStyles = createThemedStyles((theme, layout) => ({
+  /** Не растягивать горизонтальный ScrollView по высоте колонки-родителя. */
+  scroll: {
+    flexGrow: 0,
+    flexShrink: 0,
+    alignSelf: "stretch",
+    maxWidth: "100%",
+  },
   row: {
     flexDirection: "row",
     flexWrap: "nowrap",
+    alignItems: "center",
     gap: theme.spacing[2],
     paddingVertical: 2,
   },
@@ -616,6 +624,8 @@ export const useModalSectionTabsStyles = createThemedStyles((theme) => ({
   },
   /** Web `.modal-section-tabs__tab`: pad 0.4/0.85rem, font 0.875rem/500. */
   tab: {
+    flexShrink: 0,
+    alignSelf: "center",
     paddingVertical: 6.4,
     paddingHorizontal: 13.6,
     borderRadius: 999,
@@ -639,13 +649,14 @@ export const useModalSectionTabsStyles = createThemedStyles((theme) => ({
   tabLabelActive: {
     color: theme.colors.onContrast,
   },
+  /** Паритет auction `viewSwitch`: surface-трек, nearBlack active. */
   segmentTrack: {
     flexDirection: "row",
     width: "100%",
-    padding: 4,
-    gap: 4,
-    borderRadius: 14,
-    backgroundColor: theme.colors.surfaceMuted,
+    padding: 3.2,
+    gap: 3.2,
+    borderRadius: 12,
+    backgroundColor: theme.colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: theme.colors.border,
   },
@@ -656,33 +667,22 @@ export const useModalSectionTabsStyles = createThemedStyles((theme) => ({
     justifyContent: "center",
     paddingVertical: 9,
     paddingHorizontal: 10,
-    borderRadius: 11,
+    borderRadius: 10,
   },
   segmentTabActive: {
-    backgroundColor: theme.colors.surface,
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.08,
-        shadowRadius: 3,
-      },
-      android: {
-        elevation: 2,
-      },
-      default: {},
-    }),
+    backgroundColor: theme.colors.nearBlack,
   },
   segmentTabPressed: {
-    backgroundColor: theme.colors.surfaceElevated,
+    backgroundColor: theme.colors.surfaceMuted,
   },
   segmentTabLabel: {
     fontSize: theme.typography.fontBase,
-    fontWeight: theme.typography.fontWeightSemibold,
-    color: theme.colors.textMuted,
+    fontWeight: theme.typography.fontWeightBold,
+    color: theme.colors.textSecondary,
+    textAlign: "center",
   },
   segmentTabLabelActive: {
-    color: theme.colors.text,
+    color: layout.isDim ? theme.colors.text : theme.colors.onContrast,
   },
 }));
 

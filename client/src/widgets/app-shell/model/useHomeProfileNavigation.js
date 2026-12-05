@@ -15,9 +15,8 @@ import {
   PROFILE_TAB_SHIPMENT_DISPUTES,
   PROFILE_TAB_SHIPPING_CARRIERS,
   PROFILE_TAB_COURIER_OVERVIEW,
+  PROFILE_TAB_INSTALLMENT,
   PROFILE_TAB_INSTALLMENT_DISPUTES,
-  PROFILE_TAB_INSTALLMENT_PAYMENTS,
-  PROFILE_TAB_INSTALLMENT_SALES,
   PROFILE_TAB_LOYALTY_POINTS,
   PROFILE_TAB_PARTNER_PROGRAM,
   PROFILE_TAB_ADVERTISING,
@@ -89,12 +88,8 @@ export const useHomeProfileNavigation = ({
     navigateFromProfileTab(PROFILE_TAB_MY_SALES);
   }, [navigateFromProfileTab]);
 
-  const handleInstallmentPaymentsFromProfile = useCallback(() => {
-    navigateFromProfileTab(PROFILE_TAB_INSTALLMENT_PAYMENTS);
-  }, [navigateFromProfileTab]);
-
-  const handleInstallmentSalesFromProfile = useCallback(() => {
-    navigateFromProfileTab(PROFILE_TAB_INSTALLMENT_SALES);
+  const handleInstallmentFromProfile = useCallback(() => {
+    navigateFromProfileTab(PROFILE_TAB_INSTALLMENT);
   }, [navigateFromProfileTab]);
 
   const handleInstallmentDisputesFromProfile = useCallback(() => {
@@ -250,9 +245,7 @@ export const useHomeProfileNavigation = ({
 
     handleMySalesFromProfile,
 
-    handleInstallmentPaymentsFromProfile,
-
-    handleInstallmentSalesFromProfile,
+    handleInstallmentFromProfile,
 
     handleInstallmentDisputesFromProfile,
 

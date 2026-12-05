@@ -57,8 +57,9 @@ const STATIC_PATH_ROUTES: Record<string, string> = {
   "/profile/onec-integration": "/hub/onec-integration",
   "/become-courier": "/hub/courier",
   "/courier-overview": "/hub/courier-overview",
-  "/installment-payments": "/hub/installment-payments",
-  "/installment-sales": "/hub/installment-sales",
+  "/profile/installment": "/hub/installment",
+  "/installment-payments": "/hub/installment",
+  "/installment-sales": "/hub/installment?side=sales",
 
   // Аккаунт
   "/subscriptions": "/hub/subscriptions",

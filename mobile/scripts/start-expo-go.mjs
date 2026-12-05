@@ -1,8 +1,11 @@
 /**
- * Рабочий запуск Expo Go (проверено 2026-11-28):
- * - `--go --offline` (не мешать `--lan`/`--tunnel` с `--offline`)
+ * КАНОН локального Expo Go (docs/deploy/SHPARGALKA-LOCAL.md).
+ * Проверено: 2026-11-28; iPhone снова OK 2026-12-02.
+ *
+ * - только `--go --offline --port 8081` (без `--lan`/`--tunnel`)
  * - REACT_NATIVE_PACKAGER_HOSTNAME = host из EXPO_PUBLIC_API_URL
- * - телефон в той же LAN, что ПК; URL: exp://<LAN>:8081
+ * - телефон в той же LAN; VPN на телефоне выкл; URL: exp://<LAN>:8081
+ * - expo login не нужен
  *
  * Usage:
  *   node ./scripts/start-expo-go.mjs

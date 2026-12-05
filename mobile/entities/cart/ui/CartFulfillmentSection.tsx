@@ -117,6 +117,8 @@ type CartCheckoutDockProps = {
   deliveryCost?: ReactNode | null;
   /** Сумма курьеру Gitorg — паритет web `.cart-fulfillment__fee` над доком. */
   courierFee?: ReactNode | null;
+  /** Рубли курьеру Gitorg — прибавляются к «К оплате», как web. */
+  courierFeeRub?: number | null;
   error?: string;
   success?: string;
   isSubmitting?: boolean;
@@ -132,6 +134,7 @@ export const CartCheckoutDock = ({
   canCheckout,
   deliveryCost = null,
   courierFee = null,
+  courierFeeRub = null,
   error = "",
   success = "",
   isSubmitting = false,
@@ -146,6 +149,8 @@ export const CartCheckoutDock = ({
     (sum, line) => sum + (Number(line.quantity) || 0),
     0,
   );
+  const gitorgCourierFeeRub = Number(courierFeeRub) || 0;
+  const showGitorgCourierFeeInTotal = deliveryCost == null && gitorgCourierFeeRub > 0;
 
   return (
     <View>
@@ -212,11 +217,25 @@ export const CartCheckoutDock = ({
               </View>
             ) : null}
             {deliveryCost ??
-              (pointsTotal != null ? null : (
+              (pointsTotal != null ? (
+                showGitorgCourierFeeInTotal ? (
+                  <View style={styles.totalRow}>
+                    <Text style={styles.payableLabel}>
+                      {CART_PAGE_UI.DELIVERY_FEE_LABEL}
+                    </Text>
+                    <Text style={styles.totalValue} numberOfLines={1}>
+                      {formatPriceRub(gitorgCourierFeeRub)}
+                    </Text>
+                  </View>
+                ) : null
+              ) : (
                 <View style={styles.totalRow}>
                   <Text style={styles.payableLabel}>{CART_PAGE_UI.PAYABLE_LABEL}</Text>
                   <Text style={styles.totalValue} numberOfLines={1}>
-                    {formatPriceRub(summary.selectedTotal)}
+                    {formatPriceRub(
+                      summary.selectedTotal +
+                        (showGitorgCourierFeeInTotal ? gitorgCourierFeeRub : 0),
+                    )}
                   </Text>
                 </View>
               ))}

@@ -11,8 +11,7 @@ import {
   LazyInstallmentDisputesPage,
   LazyShipmentDisputesPage,
   LazyShippingCarriersPage,
-  LazyInstallmentPaymentsPage,
-  LazyInstallmentSalesPage,
+  LazyInstallmentPage,
   LazyLoyaltyPointsPage,
   LazyPartnerProgramPage,
   LazyAdvertisingPage,
@@ -204,19 +203,9 @@ export function renderProfileTabPanel(mainView, props) {
           onQueueChanged={refreshUserProfileActionBadgeCounts}
         />
       );
-    case "installment-payments":
+    case "installment":
       return (
-        <LazyInstallmentPaymentsPage
-          isAuthorized={isAuthorized}
-          onRequestLogin={onRequestLogin}
-          onCounterpartyClick={onSellerNameClick}
-          onProductClick={onCatalogProductClick}
-          onQueueChanged={refreshUserProfileActionBadgeCounts}
-        />
-      );
-    case "installment-sales":
-      return (
-        <LazyInstallmentSalesPage
+        <LazyInstallmentPage
           isAuthorized={isAuthorized}
           onRequestLogin={onRequestLogin}
           onCounterpartyClick={onSellerNameClick}

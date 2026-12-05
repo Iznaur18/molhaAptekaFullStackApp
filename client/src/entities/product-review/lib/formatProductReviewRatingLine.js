@@ -34,6 +34,22 @@ export function formatProductReviewRatingLine(averageRating, reviewCount) {
 }
 
 /**
+ * Компактный бейдж: «★ 4.5 · 12» (без «отзывов»).
+ * @param {number} averageRating
+ * @param {number} reviewCount
+ */
+export function formatProductReviewRatingBadgeLabel(averageRating, reviewCount) {
+  const parts = getProductReviewRatingParts(averageRating, reviewCount);
+  if (!parts) {
+    return "";
+  }
+  return PRODUCT_REVIEW_UI.RATING_BADGE.replace(
+    "{rating}",
+    String(parts.rating),
+  ).replace("{count}", String(parts.count));
+}
+
+/**
  * @param {number} reviewCount
  */
 export function formatProductReviewCountLabel(reviewCount) {

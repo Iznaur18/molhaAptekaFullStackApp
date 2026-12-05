@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { useUserProfileMutations } from "../model/useUserProfileMutations.js";
 import { ADMIN_EDIT_USER_UI } from "../../../shared/config/appUiCopy.js";
@@ -88,7 +89,7 @@ export function AdminDeleteUserConfirmModal({
     }
   };
 
-  return (
+  return createPortal(
     <div className="admin-delete-user" role="presentation">
       <div className="admin-delete-user__backdrop" aria-hidden="true" />
       <div
@@ -135,6 +136,7 @@ export function AdminDeleteUserConfirmModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

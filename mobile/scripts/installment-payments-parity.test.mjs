@@ -9,6 +9,26 @@ const MOBILE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const readMobileFile = (relativePath) =>
   readFileSync(join(MOBILE_ROOT, relativePath), "utf8");
 
+test("installment hub page has purchases/sales chips like auction", () => {
+  const hub = readMobileFile("features/installment-page/ui/InstallmentPage.tsx");
+  const toolbar = readMobileFile(
+    "features/installment-page/ui/InstallmentPageToolbar.tsx",
+  );
+  const nav = readMobileFile("features/profile-hub/model/buildProfileNavGroups.ts");
+
+  assert.match(hub, /InstallmentPageToolbar/);
+  assert.match(hub, /InstallmentPaymentsPage/);
+  assert.match(hub, /InstallmentSalesPage/);
+  assert.match(hub, /INSTALLMENT_VIEW_FILTER_SALES/);
+  assert.match(toolbar, /VIEW_FILTER_PURCHASES/);
+  assert.match(toolbar, /VIEW_FILTER_SALES/);
+  assert.match(toolbar, /useAuctionPageStyles/);
+  assert.match(nav, /TAB_INSTALLMENT/);
+  assert.match(nav, /sectionId === "installment"/);
+  assert.doesNotMatch(nav, /installment-payments/);
+  assert.doesNotMatch(nav, /installment-sales/);
+});
+
 test("installment payments page mirrors web toolbar and compact contract card", () => {
   const page = readMobileFile(
     "features/installment-payments-page/ui/InstallmentPaymentsPage.tsx",
@@ -18,10 +38,10 @@ test("installment payments page mirrors web toolbar and compact contract card", 
   );
   const card = readMobileFile("entities/installment/ui/InstallmentContractCard.tsx");
 
-  assert.match(page, /PAYMENTS_PAGE_TITLE/);
+  assert.match(page, /PAGE_TITLE/);
   assert.match(page, /ProfileMobileSectionToggle/);
   assert.match(page, /InstallmentPaymentsPageToolbar/);
-  assert.match(page, /InstallmentPaymentsOverview/);
+  assert.match(page, /leadingSlot/);
   assert.match(page, /collapsible/);
   assert.match(page, /ListHeaderComponent/);
   assert.match(page, /contentPaddingBottom/);
@@ -60,4 +80,6 @@ test("installment payments ui copy matches web contracts toolbar", () => {
   assert.match(copy, /COUNT_CONTRACTS: \(count: number\) => `\$\{count\} договоров`/);
   assert.match(copy, /PAYMENTS_FOCUS_HEADING: "Сейчас"/);
   assert.match(copy, /CONTRACT_STATUS_FILTER_LABEL: "Статус"/);
+  assert.match(copy, /VIEW_FILTER_PURCHASES: "Покупки"/);
+  assert.match(copy, /VIEW_FILTER_SALES: "Продажи"/);
 });

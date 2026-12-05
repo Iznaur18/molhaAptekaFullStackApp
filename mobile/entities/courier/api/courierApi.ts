@@ -159,6 +159,18 @@ export const acceptCourierShipment = ({
   sellerId: string;
 }) => postCourierAction(`${shipmentBase(orderId, sellerId)}/accept`);
 
+/** Продавец выдаёт код передачи — в ответе четыре цифры. */
+export const issueHandoverCode = ({
+  orderId,
+  sellerId,
+}: {
+  orderId: string;
+  sellerId: string;
+}): Promise<{ code?: string }> =>
+  postCourierAction(`${shipmentBase(orderId, sellerId)}/handover-code`) as Promise<{
+    code?: string;
+  }>;
+
 export const confirmCourierHandover = ({
   orderId,
   sellerId,
@@ -168,6 +180,30 @@ export const confirmCourierHandover = ({
   sellerId: string;
   code: string;
 }) => postCourierAction(`${shipmentBase(orderId, sellerId)}/handover`, { code });
+
+export const setShipmentPaymentConfirmed = ({
+  orderId,
+  sellerId,
+  confirmed = true,
+}: {
+  orderId: string;
+  sellerId: string;
+  confirmed?: boolean;
+}) =>
+  postCourierAction(`${shipmentBase(orderId, sellerId)}/payment-confirmed`, {
+    confirmed,
+  });
+
+export const replaceShipmentCourier = ({
+  orderId,
+  sellerId,
+}: {
+  orderId: string;
+  sellerId: string;
+}): Promise<{ order?: Record<string, unknown> }> =>
+  postCourierAction(`${shipmentBase(orderId, sellerId)}/replace-courier`) as Promise<{
+    order?: Record<string, unknown>;
+  }>;
 
 export const startCourierDelivery = ({
   orderId,
@@ -202,3 +238,27 @@ export const declineCourierShipment = ({
   orderId: string;
   sellerId: string;
 }) => postCourierAction(`${shipmentBase(orderId, sellerId)}/decline`);
+
+/** `PATCH /order/:orderId/shipment/:sellerId/delivery-fee` — покупатель поднимает сумму. */
+export async function raiseShipmentDeliveryFee({
+  orderId,
+  sellerId,
+  deliveryFeeRub,
+}: {
+  orderId: string;
+  sellerId: string;
+  deliveryFeeRub: number;
+}): Promise<{ deliveryFeeRub?: number; order?: Record<string, unknown> }> {
+  try {
+    const { data } = await apiClient.patch<Envelope>(
+      `/order/${orderId}/shipment/${sellerId}/delivery-fee`,
+      { deliveryFeeRub },
+    );
+    if (!data?.success || !data.data) {
+      throw new Error(API_CLIENT_UI.INVALID_SERVER_RESPONSE);
+    }
+    return data.data;
+  } catch (error) {
+    throw new Error(toMessage(error));
+  }
+}

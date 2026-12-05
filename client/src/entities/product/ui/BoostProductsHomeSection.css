@@ -7,6 +7,8 @@
   background: var(--iz-color-surface);
   box-shadow: var(--iz-shadow-card-subtle);
   box-sizing: border-box;
+  container-type: inline-size;
+  container-name: boost-home;
 }
 
 .boost-home-section__header {
@@ -56,7 +58,7 @@
   align-items: center;
   gap: 6px;
   flex: 0 0 auto;
-  margin: 0;
+  margin: 0 0 0 auto;
   padding: 8px 14px;
   border: 0;
   border-radius: var(--iz-radius-pill);
@@ -68,6 +70,14 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.15s ease;
+}
+
+/* Узкая секция: title/subtitle не влезают — только иконка + «Все товары».
+   Порог = mobile `BOOST_HOME_HIDE_HEADINGS_MAX_SECTION_WIDTH` (340). */
+@container boost-home (max-width: 21.25rem) {
+  .boost-home-section__headings {
+    display: none;
+  }
 }
 
 .boost-home-section__view-all:hover {

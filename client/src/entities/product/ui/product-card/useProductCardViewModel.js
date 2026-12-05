@@ -13,6 +13,7 @@ import { getProductPurchaseLimit } from "../../lib/getProductPurchaseLimit.js";
 import { getProductPromotionTierLabel } from "../../lib/calculateProductPromotionPointsCost.js";
 import { formatPromotionExpiresAt } from "../../lib/productPromotionStatus.js";
 import {
+  formatProductReviewRatingBadgeLabel,
   formatProductReviewRatingLine,
   getProductReviewRatingParts,
 } from "../../../product-review/lib/formatProductReviewRatingLine.js";
@@ -98,6 +99,10 @@ export function useProductCardViewModel(props) {
     product.averageRating ?? 0,
     product.reviewCount ?? 0,
   );
+  const reviewRatingBadgeLabel = formatProductReviewRatingBadgeLabel(
+    product.averageRating ?? 0,
+    product.reviewCount ?? 0,
+  );
   const previewFieldKeysWithoutPrice = useMemo(
     () => previewFieldKeys.filter((key) => key !== "productPrice"),
     [previewFieldKeys],
@@ -136,6 +141,7 @@ export function useProductCardViewModel(props) {
     showModerationPendingOverlay,
     reviewRatingParts,
     reviewRatingLine,
+    reviewRatingBadgeLabel,
     hasReviewRating: reviewRatingParts != null,
     previewFieldKeysWithoutPrice,
     purchaseLimit,

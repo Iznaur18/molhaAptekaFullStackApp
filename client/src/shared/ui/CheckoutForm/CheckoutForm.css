@@ -198,8 +198,8 @@
 }
 
 .checkout-form__fulfillment-section--delivery {
-  background: color-mix(in srgb, var(--iz-color-ink) 3.5%, var(--iz-color-surface));
-  border-color: color-mix(in srgb, var(--iz-color-ink) 12%, var(--iz-color-border));
+  background: transparent;
+  border-color: var(--iz-color-action);
 }
 
 .checkout-form__fulfillment-section--off {

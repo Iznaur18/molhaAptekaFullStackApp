@@ -206,11 +206,12 @@ test("фильтр flashSaleOnly доезжает до запроса катал
 test("бейдж карточки стоит между «рядом» и «розыгрышем», как в вебе", () => {
   const badges = readMobileFile("entities/product/ui/ProductCatalogStatusBadges.tsx");
   const nearAt = badges.indexOf('key: "near"');
+  const ratingAt = badges.indexOf('key: "rating"');
   const flashAt = badges.indexOf('key: "flash-sale"');
   const raffleAt = badges.indexOf('key: "raffle"');
 
-  assert.ok(nearAt >= 0 && flashAt >= 0 && raffleAt >= 0);
-  assert.ok(nearAt < flashAt && flashAt < raffleAt);
+  assert.ok(nearAt >= 0 && ratingAt >= 0 && flashAt >= 0 && raffleAt >= 0);
+  assert.ok(nearAt < ratingAt && ratingAt < flashAt && flashAt < raffleAt);
 });
 
 test("включение скидки идёт только через модалку", () => {

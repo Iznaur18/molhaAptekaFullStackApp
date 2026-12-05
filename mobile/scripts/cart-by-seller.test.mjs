@@ -197,7 +197,10 @@ test("на узком экране кнопка продавца уходит п
   );
 
   const row = read("entities/cart/ui/CartSellerList.tsx");
-  assert.match(row, /windowWidth <= CART_SELLER_ROW_STACK_MAX_WIDTH/);
+  // Mobile cart всегда stack (паритет web ≤480); без flex:0 — иначе height collapse.
   assert.match(row, /styles\.topStacked/);
+  assert.match(row, /styles\.mainStacked/);
   assert.match(row, /styles\.checkoutStacked/);
+  assert.match(styles, /flexBasis:\s*["']auto["']/);
+  assert.doesNotMatch(styles, /mainStacked:\s*\{[^}]*flex:\s*0/);
 });

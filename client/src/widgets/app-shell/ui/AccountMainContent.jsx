@@ -57,8 +57,7 @@ export function AccountMainContent({
   onEditProfileSaved,
   handleMyProductsFromProfile,
   handleMySalesFromProfile,
-  handleInstallmentPaymentsFromProfile,
-  handleInstallmentSalesFromProfile,
+  handleInstallmentFromProfile,
   handleInstallmentDisputesFromProfile,
   handleMyOrdersFromProfile,
   handleAuctionFromProfile,
@@ -178,12 +177,7 @@ export function AccountMainContent({
         onEditProfileClick={onEditProfileClick}
         onMyProductsClick={handleMyProductsFromProfile}
         onMySalesClick={handleMySalesFromProfile}
-        onInstallmentPaymentsClick={
-          isAuthorized ? handleInstallmentPaymentsFromProfile : undefined
-        }
-        onInstallmentSalesClick={
-          isAuthorized ? handleInstallmentSalesFromProfile : undefined
-        }
+        onInstallmentClick={isAuthorized ? handleInstallmentFromProfile : undefined}
         onInstallmentDisputesClick={
           canModerateProducts ? handleInstallmentDisputesFromProfile : undefined
         }

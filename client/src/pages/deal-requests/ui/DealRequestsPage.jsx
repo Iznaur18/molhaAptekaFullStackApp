@@ -46,12 +46,8 @@ export function DealRequestsPage() {
   };
 
   return (
-    <section className="deal-requests-page">
-      <header className="deal-requests-page__header">
-        <h1 className="deal-requests-page__title">{DEAL_REQUESTS_PAGE_UI.TITLE}</h1>
-        <p className="deal-requests-page__lead">{DEAL_REQUESTS_PAGE_UI.LEAD}</p>
-      </header>
-
+    <section className="deal-requests-page" aria-label={DEAL_REQUESTS_PAGE_UI.TITLE}>
+      {/* Паритет mobile: без title/lead, сегмент-вкладки. */}
       <ModalSectionTabs
         tabs={TABS}
         activeTabId={role}
@@ -60,6 +56,7 @@ export function DealRequestsPage() {
           setRole(next);
         }}
         ariaLabel={DEAL_REQUESTS_PAGE_UI.TABS_ARIA}
+        variant="segment"
       />
 
       {requestsQuery.isPending ? (

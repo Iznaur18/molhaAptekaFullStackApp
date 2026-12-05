@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Alert,
   Pressable,
@@ -69,7 +69,10 @@ import {
   resolveInitialCheckoutSavedAddressId,
 } from "@/entities/address/lib/deliveryAddressFromSaved";
 import { userSavedAddressesFromUser } from "@/entities/address/lib/userSavedAddressesFromUser";
-import { AddressSuggestInput } from "@/entities/address/ui/AddressSuggestInput";
+import {
+  AddressSuggestInput,
+  type AddressSuggestInputHandle,
+} from "@/entities/address/ui/AddressSuggestInput";
 import { CheckoutSavedAddressPicker } from "@/features/checkout/ui/CheckoutSavedAddressPicker";
 import { CheckoutSellerDeliveryCost } from "@/features/checkout/ui/CheckoutSellerDeliveryCost";
 import {
@@ -237,6 +240,7 @@ export const CheckoutForm = ({
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const checkoutStyles = useCheckoutFormStyles();
+  const deliveryAddressInputRef = useRef<AddressSuggestInputHandle>(null);
   const [fulfillmentMethod, setFulfillmentMethod] = useState<OrderFulfillmentMethod>(
     initialFulfillmentMethod ?? ORDER_FULFILLMENT_PICKUP,
   );
@@ -300,14 +304,8 @@ export const CheckoutForm = ({
   const handleSavedAddressSelect = (nextId: string) => {
     setSelectedSavedAddressId(nextId);
     if (nextId === CHECKOUT_SAVED_ADDRESS_CUSTOM_ID) {
-      setDeliveryAddress({
-        line: "",
-        flat: "",
-        fiasId: "",
-        geo: null,
-        regionCode: null,
-        selectedFromSuggest: false,
-      });
+      // Как web: адрес в поле остаётся стартовой точкой, открываем карту.
+      deliveryAddressInputRef.current?.openMap();
       return;
     }
 
@@ -871,12 +869,6 @@ export const CheckoutForm = ({
           }}
         />
 
-        {gitorgCourierDelivery ? (
-          <Text style={checkoutStyles.pickupHint}>
-            {CHECKOUT_FORM_UI.GITORG_COURIER_CARD_ONLY_HINT}
-          </Text>
-        ) : null}
-
         {yandexChosen && yandex ? (
           <>
             <Text style={checkoutStyles.pickupHint}>
@@ -912,6 +904,7 @@ export const CheckoutForm = ({
             />
 
             <AddressSuggestInput
+              ref={deliveryAddressInputRef}
               value={deliveryAddress}
               onChange={handleDeliveryAddressChange}
               disabled={isDisabled || isSubmitting}

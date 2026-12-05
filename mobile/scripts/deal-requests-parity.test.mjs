@@ -77,6 +77,18 @@ test("раздел «Заявки» в профиле и ссылка с сай�
     resolveWebPathToMobileRoute("/profile/deal-requests"),
     "/hub/deal-requests",
   );
+
+  // Web = mobile: segment tabs, без title/lead header.
+  const webPage = read("../client/src/pages/deal-requests/ui/DealRequestsPage.jsx");
+  const mobilePage = read("features/deal-requests-page/ui/DealRequestsPage.tsx");
+  assert.match(webPage, /variant="segment"/);
+  assert.match(mobilePage, /variant="segment"/);
+  assert.doesNotMatch(webPage, /deal-requests-page__header/);
+  assert.doesNotMatch(webPage, /DEAL_REQUESTS_PAGE_UI\.LEAD/);
+  assert.match(
+    read("../client/src/shared/ui/ModalSectionTabs/ModalSectionTabs.css"),
+    /modal-section-tabs_segment/,
+  );
 });
 
 test("тексты заявок совпадают с сайтом", () => {

@@ -35,16 +35,6 @@ export function ProductCardBannerContent({ vm, renderSellerValue, statusSlot }) 
           <span className="product-card__banner-meta-item">
             {renderSellerValue(vm.product.productSeller, vm.sellerDisplayName)}
           </span>
-          {vm.hasReviewRating ? (
-            <>
-              <span className="product-card__banner-meta-sep" aria-hidden="true">
-                |
-              </span>
-              <span className="product-card__banner-meta-item product-card__banner-meta-item--rating">
-                {vm.reviewRatingLine}
-              </span>
-            </>
-          ) : null}
         </p>
       ) : null}
       {vm.isMineMode ? statusSlot : null}

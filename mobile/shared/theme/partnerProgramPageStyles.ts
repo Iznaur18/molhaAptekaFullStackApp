@@ -92,6 +92,16 @@ export const usePartnerProgramPageStyles = createThemedStyles((theme, layout) =>
     flexGrow: 1,
     minWidth: 120,
   },
+  /** Web `.partner-program-page__invite-actions .app-btn--secondary` (ink / dark elevated). */
+  copyButton: layout.isDim
+    ? {
+        borderColor: "#ffffff",
+        backgroundColor: theme.colors.surfaceElevated,
+      }
+    : {
+        borderColor: theme.colors.ink,
+        backgroundColor: theme.colors.ink,
+      },
   fieldLabel: {
     fontSize: theme.typography.fontSm,
     fontWeight: theme.typography.fontWeightSemibold,

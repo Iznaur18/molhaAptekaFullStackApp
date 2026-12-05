@@ -19,8 +19,7 @@ export type ProfileHubAccess = {
   canUseMySales: boolean;
   canUseMyOrders: boolean;
   canUseAuction: boolean;
-  canUseInstallmentPayments: boolean;
-  canUseInstallmentSales: boolean;
+  canUseInstallment: boolean;
   canUseSubscriptions: boolean;
   canUseWishlist: boolean;
   canUseDataConfirmation: boolean;
@@ -71,8 +70,7 @@ export const useProfileHubAccess = (): ProfileHubAccess => {
     canUseMySales: isProfileReady,
     canUseMyOrders: isProfileReady,
     canUseAuction: isProfileReady,
-    canUseInstallmentPayments: isProfileReady,
-    canUseInstallmentSales: isProfileReady,
+    canUseInstallment: isProfileReady,
     canUseSubscriptions: isProfileReady,
     canUseWishlist: isProfileReady,
     canUseDataConfirmation: isProfileReady,
@@ -151,8 +149,9 @@ export const canAccessProfileSection = (
     advertising: hubAccess.canUseAdvertising,
     "edit-profile": hubAccess.canUseEditProfile,
     "create-raffle": hubAccess.canUseCreateRaffle,
-    "installment-payments": hubAccess.canUseInstallmentPayments,
-    "installment-sales": hubAccess.canUseInstallmentSales,
+    installment: hubAccess.canUseInstallment,
+    "installment-payments": hubAccess.canUseInstallment,
+    "installment-sales": hubAccess.canUseInstallment,
   };
 
   return flags[sectionId] ?? false;

@@ -66,6 +66,7 @@ const PROFILE_NAV_SECTION_TONE_MAP = {
   "my-orders": "blue",
   "deal-requests": "green",
   auction: "amber",
+  installment: "green",
   "installment-payments": "green",
   "installment-sales": "slate",
   subscriptions: "purple",

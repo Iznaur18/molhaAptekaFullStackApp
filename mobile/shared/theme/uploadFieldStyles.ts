@@ -520,23 +520,25 @@ export const useProfileAvatarUploadStyles = createThemedStyles((theme) => ({
     width: "100%",
     height: "100%",
   },
+  /** web `.profile-avatar-upload__button`: surface + border-strong. */
   button: {
     marginTop: theme.spacing[3],
     paddingVertical: 10,
     paddingHorizontal: theme.spacing[4],
     borderRadius: theme.radius.button,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: theme.colors.nearBlack,
+    borderWidth: 1,
+    borderColor: theme.colors.borderStrong,
+    backgroundColor: theme.colors.surface,
     minWidth: 160,
     alignItems: "center",
   },
   buttonDisabled: {
-    opacity: 0.5,
+    opacity: 0.55,
   },
   buttonText: {
     fontSize: 14,
     fontWeight: "600",
-    color: theme.colors.nearBlack,
+    color: theme.colors.text,
   },
   hint: {
     marginTop: theme.spacing[2],

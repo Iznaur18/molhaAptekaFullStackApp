@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { hasMixedDeliveryCarriers, type CartSellerGroup } from "@izibuy/shared-lib";
 
 import { resolveCartGroupDeliveryHint } from "@/entities/cart/lib/resolveCartGroupDeliveryHint";
@@ -15,10 +15,7 @@ import { UserPremiumDisplayName } from "@/entities/user/ui/UserPremiumDisplayNam
 import { CART_PAGE_UI } from "@/shared/config";
 import { formatPriceRub } from "@/shared/lib";
 import { formatLoyaltyPointsAmount } from "@molha/api-contract";
-import {
-  CART_SELLER_ROW_STACK_MAX_WIDTH,
-  useCartSellerListStyles,
-} from "@/shared/theme/cartFulfillmentStyles";
+import { useCartSellerListStyles } from "@/shared/theme/cartFulfillmentStyles";
 import { CachedProductImage } from "@/shared/ui/CachedProductImage";
 
 export type CartSellerEntry = {
@@ -52,8 +49,6 @@ const CartSellerRow = ({
   onOpen: (cartGroupId: string) => void;
 }) => {
   const styles = useCartSellerListStyles();
-  const { width: windowWidth } = useWindowDimensions();
-  const isStacked = windowWidth <= CART_SELLER_ROW_STACK_MAX_WIDTH;
   const [avatarFailed, setAvatarFailed] = useState(false);
 
   const sellerForPhoto = useMemo(
@@ -88,9 +83,10 @@ const CartSellerRow = ({
 
   return (
     <View style={styles.row}>
-      <View style={[styles.top, isStacked && styles.topStacked]}>
+      {/* Всегда колонка как web @media≤480: row+flex:0 схлопывал main. */}
+      <View style={[styles.top, styles.topStacked]}>
         <Pressable
-          style={[styles.main, isStacked && styles.mainStacked]}
+          style={[styles.main, styles.mainStacked]}
           onPress={open}
           accessibilityRole="button"
           accessibilityLabel={displayName}
@@ -118,7 +114,7 @@ const CartSellerRow = ({
         </Pressable>
 
         <Pressable
-          style={[styles.checkout, isStacked && styles.checkoutStacked]}
+          style={[styles.checkout, styles.checkoutStacked]}
           onPress={open}
           accessibilityRole="button"
         >

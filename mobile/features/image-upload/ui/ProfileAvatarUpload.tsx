@@ -64,12 +64,11 @@ export const ProfileAvatarUpload = ({
         disabled={disabled || isBusy}
       >
         {isBusy ? (
-          <ActivityIndicator color={theme.colors.nearBlack} />
+          <ActivityIndicator color={theme.colors.text} />
         ) : (
-          <Text style={styles.buttonText}>{IMAGE_UPLOAD_UI.UPLOAD_BUTTON}</Text>
+          <Text style={styles.buttonText}>{EDIT_PROFILE_UI.UPLOAD_BUTTON}</Text>
         )}
       </Pressable>
-      <Text style={styles.hint}>{IMAGE_UPLOAD_UI.UPLOAD_HINT}</Text>
       {localError ? <Text style={styles.error}>{localError}</Text> : null}
     </View>
   );

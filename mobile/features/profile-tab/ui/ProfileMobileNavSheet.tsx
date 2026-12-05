@@ -11,10 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ProfileHubMenu } from "@/features/profile-hub/ui/ProfileHubMenu";
 import { ProfileNavLogoutFooter } from "@/features/profile-tab/ui/ProfileNavLogoutFooter";
-import {
-  PROFILE_SECTION_OVERVIEW,
-  type ProfileSectionId,
-} from "@/features/profile-hub/model/profileSections";
+import { type ProfileSectionId } from "@/features/profile-hub/model/profileSections";
 import { MY_PROFILE_PAGE_UI } from "@/shared/config";
 import { useProfileAdaptiveLayout } from "@/shared/model/useProfileAdaptiveLayout";
 import {
@@ -160,9 +157,8 @@ export const ProfileMobileNavSheet = ({
               variant="sheet"
             />
 
-            {activeSectionId === PROFILE_SECTION_OVERVIEW ? (
-              <ProfileNavLogoutFooter onLoggedOut={onClose} />
-            ) : null}
+            {/* Как web sidebar: Выйти + Удалить аккаунт всегда внизу меню. */}
+            <ProfileNavLogoutFooter onLoggedOut={onClose} />
           </ScrollView>
         </Animated.View>
       </Animated.View>

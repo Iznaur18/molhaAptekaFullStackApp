@@ -36,6 +36,11 @@ export function resolveThemePreferenceFromSystem() {
 export function loadThemePreference() {
   try {
     const raw = localStorage.getItem(THEME_PREFERENCE_KEY);
+    // Светлая тема скрыта в UI — старый выбор → custom.
+    if (raw === "light") {
+      saveThemePreference("custom");
+      return "custom";
+    }
     if (isThemePreference(raw)) {
       return raw;
     }

@@ -16,8 +16,7 @@ import { CourierOverviewPage } from "@/features/courier-overview-page/ui/Courier
 import { DeliveryPaymentPage } from "@/features/delivery-payment-page/ui/DeliveryPaymentPage";
 import { OneCIntegrationPage } from "@/features/onec-integration-page/ui/OneCIntegrationPage";
 import { SafeDealPage } from "@/features/safe-deal-page/ui/SafeDealPage";
-import { InstallmentPaymentsPage } from "@/features/installment-payments-page/ui/InstallmentPaymentsPage";
-import { InstallmentSalesPage } from "@/features/installment-sales-page/ui/InstallmentSalesPage";
+import { InstallmentPage } from "@/features/installment-page/ui/InstallmentPage";
 import { ProductModerationPage } from "@/features/product-moderation-page/ui/ProductModerationPage";
 import { IntroAdModerationPage } from "@/features/intro-ad-moderation-page/ui/IntroAdModerationPage";
 import { RafflesStaffPage } from "@/features/raffles-staff-page/ui/RafflesStaffPage";
@@ -84,10 +83,8 @@ export const HubSectionContent = ({
       return <SafeDealPage />;
     case "auction":
       return <AuctionPage />;
-    case "installment-payments":
-      return <InstallmentPaymentsPage />;
-    case "installment-sales":
-      return <InstallmentSalesPage />;
+    case "installment":
+      return <InstallmentPage />;
     case "create-raffle":
       return <CreateRafflePage />;
     case "product-moderation":

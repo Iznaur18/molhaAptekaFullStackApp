@@ -8,6 +8,8 @@ export const PRODUCT_REVIEW_UI = {
   TAB_REVIEWS_WITH_COUNT: (count) => `Отзывы (${count})`,
   SECTION_TITLE: "Отзывы",
   RATING_LINE: "★ {rating} · {count}",
+  /** Компактный бейдж в meta-strip карточки (число отзывов без слова). */
+  RATING_BADGE: "★ {rating} · {count}",
   NO_REVIEWS: "Отзывов пока нет",
   YOUR_REVIEW: "Ваш отзыв",
   LEAVE_REVIEW: "Оставить отзыв",

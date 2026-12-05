@@ -150,7 +150,9 @@
 }
 
 .auction-page__chip_active,
-.auction-page__chip_active:hover {
+.auction-page__chip_active:hover,
+.installment-hub__chip_active,
+.installment-hub__chip_active:hover {
   border-color: color-mix(in srgb, var(--iz-color-warning) 42%, var(--iz-color-border));
   background: var(--iz-color-warning-surface);
   color: var(--iz-color-warning-text);

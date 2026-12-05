@@ -19,6 +19,7 @@ export type ProductStatusBadgeVariant =
   | "promotionBanner"
   | "auction"
   | "near"
+  | "rating"
   | "installment"
   | "wholesale"
   | "flashSale"
@@ -151,6 +152,7 @@ export const useProductStatusBadgeVariantStyles = (
     const promotionBanner = fill(BC.promotionBannerBg, BC.promotionBannerText);
     const auction = fill(BC.auctionBg, BC.auctionText);
     const near = fill(BC.auctionBg, BC.auctionText);
+    const rating = fill(BC.promotionBoostBg, BC.promotionBoostText);
     const installment = fill(BC.installmentBg, BC.installmentText);
     const wholesale = fill(BC.wholesaleBg, BC.wholesaleText);
     const flashSaleColors = resolveProductCardFlashSaleBadgeColors(
@@ -212,6 +214,13 @@ export const useProductStatusBadgeVariantStyles = (
         BC.auctionBorder,
         near.backgroundColor,
         near.textColor,
+      ),
+      rating: createBadge(
+        layout,
+        baseText,
+        BC.promotionBoostBorder,
+        rating.backgroundColor,
+        rating.textColor,
       ),
       installment: createBadge(
         layout,

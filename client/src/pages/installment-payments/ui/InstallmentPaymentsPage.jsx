@@ -2,13 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { contractNeedsBuyerAttention } from "../../../entities/installment/lib/contractNeedsBuyerAttention.js";
 import { filterInstallmentBuyerContracts } from "../../../entities/installment/lib/filterInstallmentBuyerContracts.js";
-import { summarizeInstallmentBuyerContracts } from "../../../entities/installment/lib/summarizeInstallmentBuyerContracts.js";
 import { INSTALLMENT_CONTRACT_STATUS_FILTER_OPTIONS } from "../../../entities/installment/lib/installmentContractStatusFilters.js";
-import { INSTALLMENT_SALES_LIST_FILTER_IN_PROGRESS } from "../../../entities/installment/model/constants.js";
 import { useMyInstallmentContractsQuery } from "../../../entities/installment/model/useMyInstallmentContractsQuery.js";
 import { InstallmentContractCard } from "../../../entities/installment/ui/InstallmentContractCard.jsx";
 import { InstallmentPageLayout } from "../../../entities/installment/ui/InstallmentPageLayout.jsx";
-import { InstallmentPaymentsOverview } from "../../../entities/installment/ui/InstallmentPaymentsOverview.jsx";
 import { INSTALLMENT_UI } from "../../../shared/config/appUiCopy.js";
 import { useRefetchOnVisible } from "../../../shared/lib/useRefetchOnVisible.js";
 
@@ -29,27 +26,22 @@ export function InstallmentPaymentsPage({
   onQueueChanged,
 }) {
   const [statusFilter, setStatusFilter] = useState("");
-  const [attentionOnly, setAttentionOnly] = useState(false);
   const [expandedIds, setExpandedIds] = useState(() => new Set());
   const contractsQuery = useMyInstallmentContractsQuery({
     enabled: isAuthorized,
   });
 
   const allContracts = contractsQuery.data ?? [];
-  const summary = useMemo(
-    () => summarizeInstallmentBuyerContracts(allContracts),
-    [allContracts],
-  );
   const contracts = useMemo(
     () =>
       filterInstallmentBuyerContracts(allContracts, {
         status: statusFilter,
-        attentionOnly,
+        attentionOnly: false,
       }),
-    [allContracts, statusFilter, attentionOnly],
+    [allContracts, statusFilter],
   );
 
-  const hasFilters = Boolean(statusFilter) || attentionOnly;
+  const hasFilters = Boolean(statusFilter);
   const countLabel = hasFilters
     ? INSTALLMENT_UI.COUNT_FILTERED(contracts.length, allContracts.length)
     : INSTALLMENT_UI.COUNT_CONTRACTS(allContracts.length);
@@ -110,25 +102,15 @@ export function InstallmentPaymentsPage({
     setExpandedIds(new Set());
   }, []);
 
-  const handleActiveFilterClick = useCallback(() => {
-    setStatusFilter(INSTALLMENT_SALES_LIST_FILTER_IN_PROGRESS);
-    setAttentionOnly(false);
-  }, []);
-
   if (!isAuthorized) {
     return null;
   }
 
   const layoutProps = {
-    title: INSTALLMENT_UI.PAYMENTS_PAGE_TITLE,
+    title: INSTALLMENT_UI.PAGE_TITLE,
     countLabel,
     statusFilter,
-    onStatusFilterChange: (value) => {
-      setStatusFilter(value);
-      if (value) {
-        setAttentionOnly(false);
-      }
-    },
+    onStatusFilterChange: setStatusFilter,
     statusOptions: INSTALLMENT_CONTRACT_STATUS_FILTER_OPTIONS,
     statusFilterAriaLabel: INSTALLMENT_UI.CONTRACT_STATUS_FILTER_LABEL,
     onRefresh: () => {
@@ -136,17 +118,6 @@ export function InstallmentPaymentsPage({
     },
     isRefreshing: contractsQuery.isFetching,
   };
-
-  const overview = (
-    <InstallmentPaymentsOverview
-      activeCount={summary.activeCount}
-      attentionCount={summary.attentionCount}
-      totalRemainingRub={summary.totalRemainingRub}
-      attentionOnly={attentionOnly}
-      onAttentionFilterChange={setAttentionOnly}
-      onActiveFilterClick={handleActiveFilterClick}
-    />
-  );
 
   const listActions =
     contracts.length > 0 ? (
@@ -165,18 +136,12 @@ export function InstallmentPaymentsPage({
         >
           {INSTALLMENT_UI.PAYMENTS_COLLAPSE_ALL}
         </button>
-        {attentionOnly ? (
-          <p className="installment-page__filter-hint">
-            {INSTALLMENT_UI.PAYMENTS_ATTENTION_FILTER_HINT}
-          </p>
-        ) : null}
       </div>
     ) : null;
 
   if (phase === "loading") {
     return (
       <InstallmentPageLayout {...layoutProps}>
-        {overview}
         <p className="installment-page__state">
           {INSTALLMENT_UI.PAYMENTS_PAGE_LOADING}
         </p>
@@ -187,7 +152,6 @@ export function InstallmentPaymentsPage({
   if (phase === "error") {
     return (
       <InstallmentPageLayout {...layoutProps}>
-        {overview}
         <p
           className="installment-page__state installment-page__state_error"
           role="alert"
@@ -204,7 +168,6 @@ export function InstallmentPaymentsPage({
 
   return (
     <InstallmentPageLayout {...layoutProps}>
-      {overview}
       {listActions}
       {contracts.length === 0 ? (
         <p className="installment-page__state">{emptyMessage}</p>

@@ -1,9 +1,14 @@
+import { resolveOrderLineSellerId } from "@izibuy/shared-lib";
 import { orderFromApiSchema } from "@molha/api-contract";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { Linking } from "react-native";
 import type { z } from "zod";
 
+import {
+  useRaiseDeliveryFeeMutation,
+  useReplaceShipmentCourierMutation,
+} from "@/entities/courier/model/useCourierQueries";
 import { getOrderItemIndex } from "@/entities/order/lib/getOrderItemIndex";
 import {
   ORDER_STATUS_CANCELLED,
@@ -37,6 +42,8 @@ export const useBuyerOrderCardActions = ({
     cancelShipmentMutation,
   } = useOrderMutations();
   const createOrderPaymentMutation = useCreateOrderPaymentMutation();
+  const raiseDeliveryFeeMutation = useRaiseDeliveryFeeMutation();
+  const replaceCourierMutation = useReplaceShipmentCourierMutation();
   const [pendingActionKey, setPendingActionKey] = useState<string | null>(null);
   const [itemActionErrors, setItemActionErrors] = useState<Record<string, string>>({});
   const [loyaltyFlash, setLoyaltyFlash] = useState("");
@@ -264,6 +271,98 @@ export const useBuyerOrderCardActions = ({
     })();
   };
 
+  const handleRaiseDeliveryFee = ({
+    orderId,
+    sellerId,
+    deliveryFeeRub,
+  }: {
+    orderId: string;
+    sellerId: string;
+    deliveryFeeRub: number;
+  }) => {
+    void (async () => {
+      const actionKey = orderShipmentActionKey(orderId, "fee");
+      setPendingActionKey(actionKey);
+      setItemActionErrors((prev) => ({ ...prev, [actionKey]: "" }));
+      // Optimistic: сумма меняется сразу — без скачка после ответа сервера.
+      patchOrders((prev) =>
+        prev.map((order) => {
+          if (order._id !== orderId) return order;
+          const shipments = Array.isArray(order.shipments) ? order.shipments : [];
+          return {
+            ...order,
+            shipments: shipments.map((row) =>
+              String(row?.sellerId ?? "") === String(sellerId)
+                ? { ...row, deliveryFeeRub }
+                : row,
+            ),
+          };
+        }),
+      );
+      try {
+        const result = await raiseDeliveryFeeMutation.mutateAsync({
+          orderId,
+          sellerId,
+          deliveryFeeRub,
+        });
+        const updatedOrder = result.order as OrderRecord | undefined;
+        if (updatedOrder?._id) {
+          patchOrders((prev) =>
+            prev.map((order) => (order._id === orderId ? updatedOrder : order)),
+          );
+        }
+        await invalidateOrderQueues();
+        void refetchOrders();
+      } catch (error) {
+        void refetchOrders();
+        setItemActionErrors((prev) => ({
+          ...prev,
+          [actionKey]: formatApiErrorMessage(
+            error,
+            API_CLIENT_UI.UPDATE_ORDER_STATUS_FALLBACK,
+          ),
+        }));
+      } finally {
+        setPendingActionKey(null);
+      }
+    })();
+  };
+
+  /** Покупатель отказывается от назначенного курьера. */
+  const handleReplaceCourier = async ({ orderId }: { orderId: string }) => {
+    const actionKey = orderShipmentActionKey(orderId, "shipment");
+    setPendingActionKey(actionKey);
+    setItemActionErrors((prev) => ({ ...prev, [actionKey]: "" }));
+    try {
+      const orders = (queryClient.getQueryData(orderQueryKeys.my()) ??
+        []) as OrderRecord[];
+      const order = orders.find((row) => row._id === orderId);
+      const sellerId = order?.items?.length
+        ? resolveOrderLineSellerId(order.items[0])
+        : "";
+      const result = await replaceCourierMutation.mutateAsync({ orderId, sellerId });
+      const updatedOrder = result.order as OrderRecord | undefined;
+      if (updatedOrder?._id) {
+        patchOrders((prev) =>
+          prev.map((row) => (row._id === orderId ? updatedOrder : row)),
+        );
+      }
+      await invalidateOrderQueues();
+      void refetchOrders();
+    } catch (error) {
+      setItemActionErrors((prev) => ({
+        ...prev,
+        [actionKey]: formatApiErrorMessage(
+          error,
+          API_CLIENT_UI.UPDATE_ORDER_STATUS_FALLBACK,
+        ),
+      }));
+      void refetchOrders();
+    } finally {
+      setPendingActionKey(null);
+    }
+  };
+
   return {
     pendingActionKey,
     itemActionErrors,
@@ -274,5 +373,7 @@ export const useBuyerOrderCardActions = ({
     handleCancelItem,
     handleMarkReturned,
     handleCancelOrder,
+    handleRaiseDeliveryFee,
+    handleReplaceCourier,
   };
 };

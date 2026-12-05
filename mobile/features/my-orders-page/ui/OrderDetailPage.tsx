@@ -44,6 +44,8 @@ export const OrderDetailPage = () => {
     handleCancelItem,
     handleMarkReturned,
     handleCancelOrder,
+    handleRaiseDeliveryFee,
+    handleReplaceCourier,
   } = useBuyerOrderCardActions({
     refetchOrders: () => ordersQuery.refetch(),
   });
@@ -184,12 +186,15 @@ export const OrderDetailPage = () => {
           order={order}
           showSeller
           onSellerNameClick={handleSellerNameClick}
+          onCourierNameClick={handleSellerNameClick}
           onProductClick={handleProductClick}
           onConfirmDelivered={handleConfirmDelivered}
           onCancelItem={handleCancelItem}
           onMarkReturned={handleMarkReturned}
           onCancelOrder={handleCancelOrder}
           onPayOrder={handlePayOrder}
+          onRaiseDeliveryFee={handleRaiseDeliveryFee}
+          onReplaceCourier={handleReplaceCourier}
           pendingActionKey={pendingActionKey}
           itemActionErrors={itemActionErrors}
         />

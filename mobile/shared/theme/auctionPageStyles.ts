@@ -127,10 +127,11 @@ export const useAuctionPageStyles = createThemedStyles((theme, layout) => ({
   viewSwitchTabActive: {
     backgroundColor: theme.colors.nearBlack,
   },
+  /** web `.auction-page__chip`: line-height 1.25, без nowrap — длинные подписи переносятся. */
   viewSwitchTabText: {
     fontSize: 14.08,
     fontWeight: theme.typography.fontWeightBold,
-    lineHeight: 18,
+    lineHeight: 17.6,
     color: theme.colors.textSecondary,
     textAlign: "center",
   },

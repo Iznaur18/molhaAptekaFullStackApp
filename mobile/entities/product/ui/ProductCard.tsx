@@ -9,7 +9,6 @@ import {
   type LayoutChangeEvent,
 } from "react-native";
 
-import { ProductCardRatingRow } from "@/entities/product/ui/ProductCardRatingRow";
 import {
   canSellerEditProduct,
   getProductModerationBadgeLabel,
@@ -420,18 +419,18 @@ export const ProductCard = memo(
               showSellerClosedOverlay ? sellerClosedOverlayLabel : openProductLabel
             }
           >
-            <Text
-              style={[styles.name, isCatalogGrid && styles.nameCatalogGrid]}
-              numberOfLines={1}
-            >
-              {name}
-            </Text>
-
             <ProductPriceDisplay
               product={product}
               showLabel={false}
               variant={isCatalogGrid ? "catalog-grid" : "card"}
             />
+
+            <Text
+              style={[styles.name, isCatalogGrid && styles.nameCatalogGrid]}
+              numberOfLines={2}
+            >
+              {name}
+            </Text>
 
             {isModerationQueue ? (
               <>
@@ -468,25 +467,6 @@ export const ProductCard = memo(
               <View
                 style={[styles.metaStrip, isCatalogGrid && styles.metaStripCatalogGrid]}
               >
-                <Pressable
-                  style={styles.contentPressable}
-                  onPress={showSellerClosedOverlay ? undefined : handlePress}
-                  disabled={showSellerClosedOverlay}
-                  accessibilityRole={showSellerClosedOverlay ? "text" : "button"}
-                  accessibilityLabel={
-                    showSellerClosedOverlay
-                      ? sellerClosedOverlayLabel
-                      : openProductLabel
-                  }
-                  importantForAccessibility="no-hide-descendants"
-                >
-                  <ProductCardRatingRow
-                    averageRating={product.averageRating}
-                    reviewCount={product.reviewCount}
-                    layout={isCatalogGrid ? "catalog-grid" : "default"}
-                  />
-                </Pressable>
-
                 <ProductCatalogStatusBadges
                   product={product}
                   showHiddenBadge={product.productIsAvailable === false}

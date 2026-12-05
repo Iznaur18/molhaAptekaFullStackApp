@@ -108,11 +108,11 @@ const resolveKindRoute = (input: NotificationRouteInput): Href | null => {
   }
 
   if (INSTALLMENT_PAYMENTS_KINDS.has(kind)) {
-    return "/hub/installment-payments";
+    return "/hub/installment";
   }
 
   if (INSTALLMENT_SALES_KINDS.has(kind)) {
-    return "/hub/installment-sales";
+    return "/hub/installment?side=sales";
   }
 
   if (ADVERTISING_KINDS.has(kind)) {
