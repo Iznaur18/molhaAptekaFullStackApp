@@ -99,7 +99,6 @@ export function ProfileAvatarUpload({
           ? EDIT_PROFILE_MODAL_UI.UPLOAD_LOADING
           : EDIT_PROFILE_MODAL_UI.UPLOAD_BUTTON}
       </button>
-      <p className="profile-avatar-upload__hint">{EDIT_PROFILE_MODAL_UI.UPLOAD_HINT}</p>
       {localError ? (
         <p className="profile-avatar-upload__error" role="alert">
           {localError}

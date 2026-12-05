@@ -234,9 +234,9 @@ export const UserSavedAddressesEditor = ({
                   accessibilityRole="button"
                   disabled={disabled}
                   onPress={() => removeAddress(item.id)}
-                  style={[styles.action, disabled && styles.actionDisabled]}
+                  style={[styles.actionDanger, disabled && styles.actionDisabled]}
                 >
-                  <Text style={[styles.actionText, { color: theme.colors.danger }]}>
+                  <Text style={styles.actionText}>
                     {USER_SAVED_ADDRESSES_UI.REMOVE}
                   </Text>
                 </Pressable>
@@ -244,9 +244,9 @@ export const UserSavedAddressesEditor = ({
                   accessibilityRole="button"
                   disabled={disabled}
                   onPress={() => startEdit(item.id)}
-                  style={[styles.action, disabled && styles.actionDisabled]}
+                  style={[styles.actionEdit, disabled && styles.actionDisabled]}
                 >
-                  <Text style={[styles.actionText, { color: theme.colors.action }]}>
+                  <Text style={styles.actionText}>
                     {USER_SAVED_ADDRESSES_UI.EDIT}
                   </Text>
                 </Pressable>
@@ -278,8 +278,10 @@ export const UserSavedAddressesEditor = ({
             value={draft}
             onChange={handleDraftAddressChange}
             disabled={disabled}
+            displayOnly
             label={ADDRESS_STRUCTURED_UI.SECTION_LABEL}
             placeholder={ADDRESS_DELIVERY_UI.PLACEHOLDER_LINE}
+            inputStyle={formStyles.input}
           />
 
           <View style={formStyles.field}>
@@ -311,15 +313,9 @@ export const UserSavedAddressesEditor = ({
               accessibilityRole="button"
               disabled={disabled}
               onPress={commitDraft}
-              style={[
-                styles.primaryButton,
-                { backgroundColor: theme.colors.action },
-                disabled && styles.actionDisabled,
-              ]}
+              style={[styles.primaryButton, disabled && styles.actionDisabled]}
             >
-              <Text
-                style={[styles.primaryButtonText, { color: theme.colors.onContrast }]}
-              >
+              <Text style={styles.primaryButtonText}>
                 {USER_SAVED_ADDRESSES_UI.SAVE}
               </Text>
             </Pressable>
@@ -327,13 +323,9 @@ export const UserSavedAddressesEditor = ({
               accessibilityRole="button"
               disabled={disabled}
               onPress={closeEditor}
-              style={[
-                styles.secondaryButton,
-                { borderColor: theme.colors.border },
-                disabled && styles.actionDisabled,
-              ]}
+              style={[styles.secondaryButton, disabled && styles.actionDisabled]}
             >
-              <Text style={[styles.secondaryButtonText, { color: theme.colors.text }]}>
+              <Text style={styles.secondaryButtonText}>
                 {USER_SAVED_ADDRESSES_UI.CANCEL}
               </Text>
             </Pressable>
@@ -346,15 +338,9 @@ export const UserSavedAddressesEditor = ({
           accessibilityRole="button"
           disabled={disabled}
           onPress={startAdd}
-          style={[
-            styles.secondaryButton,
-            { borderColor: theme.colors.action },
-            disabled && styles.actionDisabled,
-          ]}
+          style={[styles.addButton, disabled && styles.actionDisabled]}
         >
-          <Text style={[styles.secondaryButtonText, { color: theme.colors.action }]}>
-            {USER_SAVED_ADDRESSES_UI.ADD}
-          </Text>
+          <Text style={styles.addButtonText}>{USER_SAVED_ADDRESSES_UI.ADD}</Text>
         </Pressable>
       ) : null}
     </View>

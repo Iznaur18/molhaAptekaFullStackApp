@@ -9,7 +9,7 @@ export type ReceivedVoteItem = {
   voter?: {
     _id?: string;
     userName?: string;
-    userProfilePhotoUrl?: string;
+    userAvatarUrl?: string;
   } | null;
 };
 

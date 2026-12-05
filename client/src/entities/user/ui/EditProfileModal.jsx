@@ -34,6 +34,7 @@ import { EditProfileBusinessHoursFields } from "./EditProfileBusinessHoursFields
 import { EmailBindControls } from "./EmailBindControls.jsx";
 import { PhoneBindControls } from "./PhoneBindControls.jsx";
 import { ChangePasswordControls } from "./ChangePasswordControls.jsx";
+import { BirthDateSelects } from "./BirthDateSelects.jsx";
 
 import "./EditProfileModal.css";
 
@@ -246,12 +247,12 @@ export function EditProfileModal({
             ) : null}
             <label className="edit-profile-modal__label">
               {EDIT_PROFILE_MODAL_UI.LABEL_BIRTH}
-              <input
-                className="edit-profile-modal__input"
-                type="date"
-                name="userBirthDate"
+              <BirthDateSelects
                 value={form.userBirthDate}
-                onChange={handleChange}
+                disabled={isSubmitting}
+                onChange={(userBirthDate) =>
+                  setForm((prev) => ({ ...prev, userBirthDate }))
+                }
               />
             </label>
             <label className="edit-profile-modal__label">

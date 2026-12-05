@@ -120,6 +120,40 @@
   appearance: none;
 }
 
+.edit-profile-birth-date {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr) minmax(0, 1.1fr);
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.edit-profile-birth-date__select {
+  width: 100%;
+}
+
+.edit-profile-birth-date__clear {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--iz-color-action);
+  font: inherit;
+  font-size: var(--iz-font-sm);
+  cursor: pointer;
+}
+
+.edit-profile-birth-date__clear:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.edit-profile-birth-date__clear:focus-visible {
+  outline: 2px solid var(--iz-color-action);
+  outline-offset: 2px;
+}
+
 .edit-profile-modal__input:focus {
   border-color: var(--iz-color-action);
   outline: none;
@@ -164,7 +198,7 @@
 
 .edit-profile-modal__hint {
   display: block;
-  margin-top: 0.35rem;
+  margin: 0.35rem 0 0;
   font-size: 0.8125rem;
   font-weight: 400;
   color: var(--iz-color-text-secondary);
@@ -291,9 +325,17 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  margin-top: 0.75rem;
+  /* Внешний зазор даёт `.edit-profile-page__card` / modal form gap — без второго margin. */
+  margin-top: 0;
   padding-top: 0.75rem;
-  border-top: 1px solid var(--iz-color-surface-muted);
+  border-top: 1px solid var(--iz-color-border);
+}
+
+.edit-profile-modal__password-change > .edit-profile-modal__hint:first-child {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--iz-color-text);
 }
 
 .edit-profile-modal__feedback--error {

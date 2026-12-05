@@ -152,6 +152,7 @@ export const SCREEN_STATE_UI = {
 
 export const EDIT_PROFILE_UI = {
   TITLE: "Редактирование профиля",
+  HERO_INTRO: "Обновите оформление, контакты и данные профиля.",
   EDIT_BUTTON: "Редактировать профиль",
   SECTION_APPEARANCE: "Оформление",
   SECTION_ACCOUNT: "Аккаунт",
@@ -207,6 +208,7 @@ export const EDIT_PROFILE_UI = {
   LABEL_NEW_PASSWORD: "Новый пароль",
   LABEL_NEW_PASSWORD_CONFIRM: "Повторите новый пароль",
   PASSWORD_MIN_LENGTH: 6,
+  PASSWORD_CURRENT_REQUIRED: "Введите текущий пароль",
   PASSWORD_TOO_SHORT: "Пароль должен быть не менее 6 символов",
   PASSWORD_MISMATCH: "Пароли не совпадают",
   PASSWORD_CHANGE_SUBMIT: "Сменить пароль",
@@ -218,6 +220,9 @@ export const EDIT_PROFILE_UI = {
     "Товары, баннеры и розыгрыши на главной показываются для этого региона. Адрес доставки — отдельно.",
   ERROR_REGION_REQUIRED: "Выберите регион",
   LABEL_AVATAR: "Аватар",
+  /** web `EDIT_PROFILE_MODAL_UI.UPLOAD_BUTTON` */
+  UPLOAD_BUTTON: "Выбрать фото",
+  UPLOAD_LOADING: "Загрузка…",
   LABEL_BIRTH_DATE: "Дата рождения",
   PLACEHOLDER_BIRTH_DATE: "ДД.ММ.ГГГГ",
   LABEL_GENDER: "Пол",
@@ -233,7 +238,9 @@ export const EDIT_PROFILE_UI = {
   BG_PRESET_LEGEND: "Выберите цвет фона",
   BG_UPLOAD_BUTTON: "Загрузить фото фона",
   BG_REMOVE_IMAGE: "Убрать фото",
+  CANCEL: "Отмена",
   SUBMIT: "Сохранить",
+  SUBMIT_LOADING: "Сохранение…",
   SAVED: "Профиль сохранён",
   SAVE_ERROR: "Не удалось сохранить",
   NOTHING_TO_SAVE: "Нет изменений для сохранения",
@@ -272,10 +279,19 @@ export const DELETE_ACCOUNT_UI = {
   KEPT_ITEMS: [
     "история заказов и договоры рассрочки — этого требуют бухгалтерская и налоговая отчётность",
   ],
+  /** web `DELETE_ACCOUNT_UI.NAV_BUTTON` — пункт в сайдбаре/меню профиля. */
+  NAV_BUTTON: "Удалить аккаунт",
   BUTTON: "Удалить аккаунт",
   CONFIRM_QUESTION: "Точно удалить аккаунт? Действие необратимо.",
   CONFIRM_YES: "Да, удалить",
   CONFIRM_CANCEL: "Отмена",
+  DELETE_CONFIRM_TITLE: "Удалить аккаунт?",
+  DELETE_CONFIRM_HINT: (token: string) =>
+    `Безвозвратно удалим профиль и личные данные, ваши товары, оценки и отзывы, подписки, избранное и корзину. История заказов и договоры рассрочки сохранятся — этого требует бухгалтерская и налоговая отчётность. Восстановить аккаунт будет невозможно. Введите «${token}» для подтверждения.`,
+  DELETE_CONFIRM_PLACEHOLDER: "Подтверждение",
+  DELETE_SUBMIT: "Удалить аккаунт",
+  DELETE_CANCEL: "Отмена",
+  DELETE_LOADING: "Удаление…",
   UNKNOWN_USER: "Не удалось определить пользователя",
   FALLBACK_ERROR: "Не удалось удалить аккаунт",
 } as const;

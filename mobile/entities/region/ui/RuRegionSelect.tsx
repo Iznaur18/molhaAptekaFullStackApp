@@ -4,7 +4,7 @@ import { getRuRegionByCode } from "@molha/api-contract";
 
 import { RuRegionPickerSheet } from "./RuRegionPickerSheet";
 import { REGION_UI } from "@/shared/config";
-import { useCategoryPickerSheetStyles } from "@/shared/theme/categoryPickerSheetStyles";
+import { useRuRegionSelectStyles } from "@/shared/theme/ruRegionSelectStyles";
 
 type RuRegionSelectProps = {
   value: string;
@@ -21,7 +21,7 @@ export function RuRegionSelect({
   label = REGION_UI.LABEL,
   required = false,
 }: RuRegionSelectProps) {
-  const sheetStyles = useCategoryPickerSheetStyles();
+  const styles = useRuRegionSelectStyles();
   const [open, setOpen] = useState(false);
 
   const selectedLabel = getRuRegionByCode(value)?.name ?? "";
@@ -33,28 +33,30 @@ export function RuRegionSelect({
 
   return (
     <>
-      <View style={sheetStyles.fieldWrap}>
-        <Text style={sheetStyles.fieldLabel}>
-          {label}
-          {required ? " *" : ""}
-        </Text>
+      <View style={styles.wrap}>
+        {label ? (
+          <Text style={styles.label}>
+            {label}
+            {required ? <Text style={styles.labelRequired}> *</Text> : null}
+          </Text>
+        ) : null}
         <Pressable
-          style={sheetStyles.fieldBox}
+          style={[styles.trigger, disabled && styles.triggerDisabled]}
           disabled={disabled}
           onPress={openSheet}
           accessibilityRole="button"
-          accessibilityLabel={label}
+          accessibilityLabel={selectedLabel || REGION_UI.PLACEHOLDER}
+          accessibilityState={{ disabled, expanded: open }}
         >
           <Text
-            style={[
-              sheetStyles.fieldValue,
-              !selectedLabel && sheetStyles.fieldPlaceholder,
-            ]}
-            numberOfLines={2}
+            style={[styles.value, !selectedLabel && styles.placeholder]}
+            numberOfLines={1}
           >
             {selectedLabel || REGION_UI.PLACEHOLDER}
           </Text>
-          <Text style={sheetStyles.fieldChevron}>›</Text>
+          <Text style={styles.chevron} accessibilityElementsHidden>
+            ›
+          </Text>
         </Pressable>
       </View>
 

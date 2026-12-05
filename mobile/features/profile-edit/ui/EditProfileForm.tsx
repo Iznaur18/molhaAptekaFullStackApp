@@ -3,13 +3,26 @@ import {
   USER_FULL_NAME_MAX_LENGTH,
 } from "@molha/api-contract";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  type LayoutRectangle,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { sanitizeUserNameInputLive } from "@molha/api-contract";
+import { useRouter } from "expo-router";
+import Pencil from "lucide-react-native/icons/pencil";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { confirmPhoneBind, requestPhoneBind } from "@/entities/session/api/phoneAuth";
 import { confirmEmailBind, requestEmailBind } from "@/entities/session/api/emailBind";
 import { changePassword } from "@/entities/session/api/passwordReset";
-import { maskBirthDateInput } from "@/entities/user/lib/birthDateInputMask";
 import { buildPatchUserProfileBody } from "@/entities/user/lib/buildPatchUserProfileBody";
 import {
   mapUserToEditProfileForm,
@@ -29,12 +42,15 @@ import { UserSavedAddressesEditor } from "@/entities/address/ui/UserSavedAddress
 import { RuRegionSelect } from "@/entities/region/ui/RuRegionSelect";
 import { ProfileAvatarUpload } from "@/features/image-upload/ui/ProfileAvatarUpload";
 import { ProfileBackgroundUpload } from "@/features/image-upload/ui/ProfileBackgroundUpload";
-import { DeleteAccountSection } from "@/features/profile-edit/ui/DeleteAccountSection";
+import { BirthDateField } from "@/features/profile-edit/ui/BirthDateField";
 import { EditProfileSocialLinksFields } from "@/features/profile-edit/ui/EditProfileSocialLinksFields";
+import { PROFILE_SECTION_EDIT_PROFILE } from "@/features/profile-hub/model/profileSections";
+import { ProfileMobileNavSheet } from "@/features/profile-tab/ui/ProfileMobileNavSheet";
+import { ProfileMobileSectionToggle } from "@/features/profile-tab/ui/ProfileMobileSectionToggle";
 import {
-  ADDRESS_STRUCTURED_UI,
   AUTH_UI,
   EDIT_PROFILE_UI,
+  MY_PROFILE_PAGE_UI,
   USER_SAVED_ADDRESSES_UI,
 } from "@/shared/config";
 import { keepDigitsOnly } from "@/shared/lib/rubPriceInput";
@@ -58,20 +74,28 @@ type EditProfileFormProps = {
     isPhoneVerified?: boolean;
     isEmailVerified?: boolean;
   };
-  onSaved?: () => void;
+  onCancel: () => void;
   focusAddress?: boolean;
 };
 
 export const EditProfileForm = ({
   user,
-  onSaved,
+  onCancel,
   focusAddress = false,
 }: EditProfileFormProps) => {
+  const router = useRouter();
   const theme = useAppTheme();
   const styles = useEditProfileFormStyles();
+  const insets = useSafeAreaInsets();
   const initialForm = useMemo(() => mapUserToEditProfileForm(user), [user]);
   const [baselineForm, setBaselineForm] = useState(initialForm);
   const [form, setForm] = useState<EditProfileFormState>(initialForm);
+  const [navSheetVisible, setNavSheetVisible] = useState(false);
+  const [genderMenuOpen, setGenderMenuOpen] = useState(false);
+  const [genderMenuAnchor, setGenderMenuAnchor] = useState<LayoutRectangle | null>(
+    null,
+  );
+  const genderControlRef = useRef<View>(null);
   const [addressDraftOpen, setAddressDraftOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -96,8 +120,8 @@ export const EditProfileForm = ({
   const [passwordChangeNotice, setPasswordChangeNotice] = useState("");
   const patchMutation = usePatchUserProfileMutation();
   const scrollRef = useRef<ScrollView>(null);
-  // Как web `.app-shell`: на планшете колонка ограничена и центрируется.
-  const { centeredContentStyle } = useScreenLayout();
+  // Как web `.app-shell`: gutter phone 8px; на планшете колонка центрируется.
+  const { centeredContentStyle, contentPaddingHorizontal } = useScreenLayout();
   const addressOffsetRef = useRef(0);
 
   useEffect(() => {
@@ -120,6 +144,76 @@ export const EditProfileForm = ({
     setForm((prev) => ({ ...prev, [key]: value }));
     setErrorMessage("");
     setSuccessMessage("");
+  };
+
+  const tryChangePasswordIfNeeded = async (): Promise<
+    { ok: true; message: string } | { ok: false; message: string } | null
+  > => {
+    const hasValues = Boolean(
+      currentPassword || newPassword || newPasswordConfirm,
+    );
+    if (!hasValues) {
+      return null;
+    }
+    if (!currentPassword.trim()) {
+      return { ok: false, message: EDIT_PROFILE_UI.PASSWORD_CURRENT_REQUIRED };
+    }
+    if (newPassword.length < EDIT_PROFILE_UI.PASSWORD_MIN_LENGTH) {
+      return { ok: false, message: EDIT_PROFILE_UI.PASSWORD_TOO_SHORT };
+    }
+    if (newPassword !== newPasswordConfirm) {
+      return { ok: false, message: EDIT_PROFILE_UI.PASSWORD_MISMATCH };
+    }
+
+    setPasswordChangeLoading(true);
+    setPasswordChangeNotice("");
+    try {
+      const result = await changePassword({
+        currentPassword,
+        newPassword,
+        newPasswordConfirm,
+      });
+      setCurrentPassword("");
+      setNewPassword("");
+      setNewPasswordConfirm("");
+      const message =
+        typeof result.message === "string" && result.message
+          ? result.message
+          : EDIT_PROFILE_UI.PASSWORD_CHANGE_SUCCESS;
+      setPasswordChangeNotice(message);
+      return { ok: true, message };
+    } catch (error) {
+      return {
+        ok: false,
+        message:
+          error instanceof Error
+            ? error.message
+            : EDIT_PROFILE_UI.PASSWORD_CHANGE_ERROR,
+      };
+    } finally {
+      setPasswordChangeLoading(false);
+    }
+  };
+
+  /** web `ChangePasswordControls` — отдельная кнопка «Сменить пароль». */
+  const handleChangePasswordClick = async () => {
+    setErrorMessage("");
+    setSuccessMessage("");
+    setPasswordChangeNotice("");
+    if (!currentPassword && !newPassword && !newPasswordConfirm) {
+      setErrorMessage(EDIT_PROFILE_UI.PASSWORD_CURRENT_REQUIRED);
+      return;
+    }
+    const result = await tryChangePasswordIfNeeded();
+    if (!result) {
+      setErrorMessage(EDIT_PROFILE_UI.PASSWORD_CURRENT_REQUIRED);
+      return;
+    }
+    if (!result.ok) {
+      setErrorMessage(result.message);
+      return;
+    }
+    setSuccessMessage(result.message);
   };
 
   const handleSubmit = async () => {
@@ -155,9 +249,22 @@ export const EditProfileForm = ({
     }
 
     setErrorMessage("");
+    setSuccessMessage("");
+
+    // Как web: если поля пароля тронуты — сначала смена пароля, потом PATCH.
+    const passwordResult = await tryChangePasswordIfNeeded();
+    if (passwordResult?.ok === false) {
+      setErrorMessage(passwordResult.message);
+      return;
+    }
+
     try {
       const body = buildPatchUserProfileBody(form, baselineForm);
       if (Object.keys(body).length === 0) {
+        if (passwordResult?.ok === true) {
+          setSuccessMessage(passwordResult.message);
+          return;
+        }
         setErrorMessage(EDIT_PROFILE_UI.NOTHING_TO_SAVE);
         return;
       }
@@ -172,8 +279,9 @@ export const EditProfileForm = ({
       });
       setBaselineForm(nextForm);
       setForm(nextForm);
-      setSuccessMessage(EDIT_PROFILE_UI.SAVED);
-      onSaved?.();
+      setSuccessMessage(
+        passwordResult?.ok === true ? passwordResult.message : EDIT_PROFILE_UI.SAVED,
+      );
     } catch (error) {
       setSuccessMessage("");
       setErrorMessage(
@@ -182,7 +290,7 @@ export const EditProfileForm = ({
     }
   };
 
-  const isSubmitting = patchMutation.isPending;
+  const isSubmitting = patchMutation.isPending || passwordChangeLoading;
   const notesChars = form.notesAboutUser.length;
   const isPhoneVerified = user.isPhoneVerified === true || phoneLocalVerified;
   const showPhoneVerify =
@@ -292,42 +400,6 @@ export const EditProfileForm = ({
     }
   };
 
-  const handleChangePassword = async () => {
-    setPasswordChangeNotice("");
-    setErrorMessage("");
-    if (newPassword.length < EDIT_PROFILE_UI.PASSWORD_MIN_LENGTH) {
-      setErrorMessage(EDIT_PROFILE_UI.PASSWORD_TOO_SHORT);
-      return;
-    }
-    if (newPassword !== newPasswordConfirm) {
-      setErrorMessage(EDIT_PROFILE_UI.PASSWORD_MISMATCH);
-      return;
-    }
-    setPasswordChangeLoading(true);
-    try {
-      const result = await changePassword({
-        currentPassword,
-        newPassword,
-        newPasswordConfirm,
-      });
-      setCurrentPassword("");
-      setNewPassword("");
-      setNewPasswordConfirm("");
-      const message =
-        typeof result.message === "string" && result.message
-          ? result.message
-          : EDIT_PROFILE_UI.PASSWORD_CHANGE_SUCCESS;
-      setPasswordChangeNotice(message);
-      setSuccessMessage(message);
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : EDIT_PROFILE_UI.PASSWORD_CHANGE_ERROR,
-      );
-    } finally {
-      setPasswordChangeLoading(false);
-    }
-  };
-
   const fieldLabel = (label: string, required?: boolean) => (
     <Text style={styles.label}>
       {label}
@@ -350,12 +422,36 @@ export const EditProfileForm = ({
   );
 
   return (
-    <ScrollView
-      ref={scrollRef}
-      style={styles.scrollView}
-      contentContainerStyle={[styles.scroll, centeredContentStyle]}
-      keyboardShouldPersistTaps="handled"
-    >
+    <View style={styles.root}>
+      <KeyboardAvoidingView
+        style={styles.keyboard}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          ref={scrollRef}
+          style={styles.scrollView}
+          contentContainerStyle={[
+            styles.scroll,
+            centeredContentStyle,
+            { paddingHorizontal: contentPaddingHorizontal },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
+          <ProfileMobileSectionToggle
+            activeLabel={MY_PROFILE_PAGE_UI.EDIT_PROFILE}
+            onPress={() => setNavSheetVisible(true)}
+          />
+
+          <View style={styles.hero}>
+            <View style={styles.heroText}>
+              <Text style={styles.heroTitle}>{EDIT_PROFILE_UI.TITLE}</Text>
+              <Text style={styles.heroIntro}>{EDIT_PROFILE_UI.HERO_INTRO}</Text>
+            </View>
+            <View style={styles.heroIcon} accessibilityElementsHidden>
+              <Pencil size={22} color={theme.colors.onContrast} strokeWidth={2} />
+            </View>
+          </View>
+
       {/* Зона: оформление профиля (аватар + фон) */}
       {section(
         EDIT_PROFILE_UI.SECTION_APPEARANCE,
@@ -466,28 +562,59 @@ export const EditProfileForm = ({
             />
             <Text style={styles.hint}>{EDIT_PROFILE_UI.USERNAME_HINT}</Text>
           </View>
-          <View style={styles.field}>
-            {fieldLabel(EDIT_PROFILE_UI.SECTION_PASSWORD)}
-            <Text style={styles.label}>{EDIT_PROFILE_UI.LABEL_CURRENT_PASSWORD}</Text>
-            <PasswordTextInput
-              value={currentPassword}
-              onChangeText={setCurrentPassword}
-              textContentType="password"
-            />
-            <Text style={styles.label}>{EDIT_PROFILE_UI.LABEL_NEW_PASSWORD}</Text>
-            <PasswordTextInput
-              value={newPassword}
-              onChangeText={setNewPassword}
-              textContentType="newPassword"
-            />
-            <Text style={styles.label}>
-              {EDIT_PROFILE_UI.LABEL_NEW_PASSWORD_CONFIRM}
+          <View style={[styles.field, styles.passwordBlock]}>
+            <Text style={styles.subsectionTitle}>
+              {EDIT_PROFILE_UI.SECTION_PASSWORD}
             </Text>
-            <PasswordTextInput
-              value={newPasswordConfirm}
-              onChangeText={setNewPasswordConfirm}
-              textContentType="newPassword"
-            />
+            <View style={styles.field}>
+              <Text style={styles.label}>
+                {EDIT_PROFILE_UI.LABEL_CURRENT_PASSWORD}
+              </Text>
+              <PasswordTextInput
+                value={currentPassword}
+                onChangeText={(value) => {
+                  setCurrentPassword(value);
+                  setPasswordChangeNotice("");
+                  setErrorMessage("");
+                  setSuccessMessage("");
+                }}
+                textContentType="password"
+                editable={!isSubmitting}
+                style={styles.passwordField}
+              />
+            </View>
+            <View style={styles.field}>
+              <Text style={styles.label}>{EDIT_PROFILE_UI.LABEL_NEW_PASSWORD}</Text>
+              <PasswordTextInput
+                value={newPassword}
+                onChangeText={(value) => {
+                  setNewPassword(value);
+                  setPasswordChangeNotice("");
+                  setErrorMessage("");
+                  setSuccessMessage("");
+                }}
+                textContentType="newPassword"
+                editable={!isSubmitting}
+                style={styles.passwordField}
+              />
+            </View>
+            <View style={styles.field}>
+              <Text style={styles.label}>
+                {EDIT_PROFILE_UI.LABEL_NEW_PASSWORD_CONFIRM}
+              </Text>
+              <PasswordTextInput
+                value={newPasswordConfirm}
+                onChangeText={(value) => {
+                  setNewPasswordConfirm(value);
+                  setPasswordChangeNotice("");
+                  setErrorMessage("");
+                  setSuccessMessage("");
+                }}
+                textContentType="newPassword"
+                editable={!isSubmitting}
+                style={styles.passwordField}
+              />
+            </View>
             {passwordChangeNotice ? (
               <Text style={[styles.feedback, styles.feedbackSuccess]}>
                 {passwordChangeNotice}
@@ -500,7 +627,7 @@ export const EditProfileForm = ({
                   : EDIT_PROFILE_UI.PASSWORD_CHANGE_SUBMIT
               }
               variant="secondary"
-              onPress={() => void handleChangePassword()}
+              onPress={() => void handleChangePasswordClick()}
               disabled={isSubmitting || passwordChangeLoading}
             />
           </View>
@@ -682,45 +809,94 @@ export const EditProfileForm = ({
               </View>
             ) : null}
           </View>
-          <View style={styles.field}>
-            {fieldLabel(EDIT_PROFILE_UI.LABEL_BIRTH_DATE)}
-            <TextInput
-              style={styles.input}
-              value={form.userBirthDate}
-              onChangeText={(value) =>
-                updateField("userBirthDate", maskBirthDateInput(value))
-              }
-              placeholder={EDIT_PROFILE_UI.PLACEHOLDER_BIRTH_DATE}
-              placeholderTextColor={theme.colors.textMuted}
-              editable={!isSubmitting}
-              keyboardType="number-pad"
-              maxLength={10}
-            />
-          </View>
+          <BirthDateField
+            label={EDIT_PROFILE_UI.LABEL_BIRTH_DATE}
+            value={form.userBirthDate}
+            disabled={isSubmitting}
+            onChange={(next) => updateField("userBirthDate", next)}
+          />
           <View style={styles.field}>
             {fieldLabel(EDIT_PROFILE_UI.LABEL_GENDER)}
-            <View style={styles.segment}>
-              {GENDER_OPTIONS.map((option, index) => {
-                const selected = form.userGender === option;
-                return (
-                  <Pressable
-                    key={option}
-                    onPress={() => !isSubmitting && updateField("userGender", option)}
-                    style={[
-                      styles.segmentBtn,
-                      index > 0 && styles.segmentDivider,
-                      selected && styles.segmentBtnActive,
-                    ]}
-                  >
-                    <Text
-                      style={[styles.segmentText, selected && styles.segmentTextActive]}
-                    >
-                      {USER_GENDER_LABEL_RU[option]}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <Pressable
+              ref={genderControlRef}
+              style={[
+                styles.selectTrigger,
+                isSubmitting && styles.selectTriggerDisabled,
+              ]}
+              disabled={isSubmitting}
+              accessibilityRole="button"
+              accessibilityLabel={EDIT_PROFILE_UI.LABEL_GENDER}
+              accessibilityState={{ expanded: genderMenuOpen, disabled: isSubmitting }}
+              onPress={() => {
+                if (isSubmitting) return;
+                if (genderMenuOpen) {
+                  setGenderMenuOpen(false);
+                  return;
+                }
+                genderControlRef.current?.measureInWindow((x, y, width, height) => {
+                  setGenderMenuAnchor({ x, y, width, height });
+                  setGenderMenuOpen(true);
+                });
+              }}
+            >
+              <Text style={styles.selectValue} numberOfLines={1}>
+                {USER_GENDER_LABEL_RU[form.userGender]}
+              </Text>
+              <Text style={styles.selectChevron}>{genderMenuOpen ? "▴" : "▾"}</Text>
+            </Pressable>
+            <Modal
+              visible={genderMenuOpen}
+              transparent
+              animationType="fade"
+              onRequestClose={() => setGenderMenuOpen(false)}
+            >
+              <Pressable
+                style={styles.selectBackdrop}
+                onPress={() => setGenderMenuOpen(false)}
+                accessibilityLabel={EDIT_PROFILE_UI.CANCEL}
+              />
+              {genderMenuAnchor ? (
+                <View
+                  style={[
+                    styles.selectMenu,
+                    {
+                      top: genderMenuAnchor.y + genderMenuAnchor.height + 4,
+                      left: genderMenuAnchor.x,
+                      width: genderMenuAnchor.width,
+                    },
+                  ]}
+                >
+                  {GENDER_OPTIONS.map((option, index) => {
+                    const selected = form.userGender === option;
+                    const isLast = index === GENDER_OPTIONS.length - 1;
+                    return (
+                      <Pressable
+                        key={option}
+                        style={[
+                          styles.selectMenuItem,
+                          isLast && styles.selectMenuItemLast,
+                          selected && styles.selectMenuItemActive,
+                        ]}
+                        onPress={() => {
+                          updateField("userGender", option);
+                          setGenderMenuOpen(false);
+                        }}
+                      >
+                        <Text
+                          style={[
+                            styles.selectMenuItemText,
+                            selected && styles.selectMenuItemTextActive,
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {USER_GENDER_LABEL_RU[option]}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
+            </Modal>
           </View>
           <RuRegionSelect
             value={form.userRegionCode}
@@ -730,13 +906,6 @@ export const EditProfileForm = ({
             onChange={(userRegionCode) => updateField("userRegionCode", userRegionCode)}
           />
           <Text style={styles.hint}>{EDIT_PROFILE_UI.HINT_REGION}</Text>
-        </>,
-      )}
-
-      {/* Зона: адрес доставки */}
-      {section(
-        ADDRESS_STRUCTURED_UI.SECTION_LABEL,
-        <>
           <UserSavedAddressesEditor
             value={form.savedAddresses}
             autoStartAdd={focusAddress}
@@ -758,9 +927,6 @@ export const EditProfileForm = ({
               setSuccessMessage("");
             }}
           />
-          <Text style={styles.hint}>
-            {USER_SAVED_ADDRESSES_UI.MOBILE_DEFAULT_EDIT_HINT}
-          </Text>
         </>,
         (event) => {
           addressOffsetRef.current = event.nativeEvent.layout.y;
@@ -817,23 +983,61 @@ export const EditProfileForm = ({
           disabled={isSubmitting}
         />,
       )}
+        </ScrollView>
 
-      {errorMessage ? (
-        <Text style={[styles.feedback, styles.feedbackError]}>{errorMessage}</Text>
-      ) : null}
-      {successMessage ? (
-        <Text style={[styles.feedback, styles.feedbackSuccess]}>{successMessage}</Text>
-      ) : null}
+        <View
+          style={[
+            styles.footer,
+            {
+              paddingHorizontal: contentPaddingHorizontal,
+              paddingBottom: Math.max(insets.bottom, theme.spacing[3]),
+            },
+          ]}
+        >
+          {errorMessage ? (
+            <Text style={[styles.feedback, styles.feedbackError]}>{errorMessage}</Text>
+          ) : null}
+          {successMessage ? (
+            <Text style={[styles.feedback, styles.feedbackSuccess]}>
+              {successMessage}
+            </Text>
+          ) : null}
+          <View style={styles.footerActions}>
+            <View style={styles.footerAction}>
+              <AppButton
+                label={EDIT_PROFILE_UI.CANCEL}
+                variant="secondary"
+                onPress={onCancel}
+                disabled={isSubmitting}
+                style={styles.footerActionButton}
+              />
+            </View>
+            <View style={styles.footerAction}>
+              <AppButton
+                label={
+                  isSubmitting
+                    ? EDIT_PROFILE_UI.SUBMIT_LOADING
+                    : EDIT_PROFILE_UI.SUBMIT
+                }
+                variant="primary"
+                onPress={() => void handleSubmit()}
+                disabled={isSubmitting}
+                style={styles.footerActionButton}
+              />
+            </View>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
 
-      <AppButton
-        label={EDIT_PROFILE_UI.SUBMIT}
-        variant="primary"
-        onPress={handleSubmit}
-        disabled={isSubmitting}
-        style={styles.submit}
+      <ProfileMobileNavSheet
+        visible={navSheetVisible}
+        activeSectionId={PROFILE_SECTION_EDIT_PROFILE}
+        onClose={() => setNavSheetVisible(false)}
+        onOverviewPress={() => {
+          setNavSheetVisible(false);
+          router.replace("/(tabs)/me");
+        }}
       />
-
-      <DeleteAccountSection userId={user._id} />
-    </ScrollView>
+    </View>
   );
 };
