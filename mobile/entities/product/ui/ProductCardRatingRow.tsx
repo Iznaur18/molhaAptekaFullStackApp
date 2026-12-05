@@ -6,7 +6,6 @@ import {
   formatProductReviewRatingLine,
   getProductReviewRatingParts,
 } from "@/entities/product-review/lib/formatProductReviewRatingLine";
-import { PRODUCT_REVIEW_UI } from "@/shared/config";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
 import { useProductCardRatingRowStyles } from "@/shared/theme/catalogProductStyles";
 
@@ -24,35 +23,20 @@ export const ProductCardRatingRow = ({
   const theme = useAppTheme();
   const styles = useProductCardRatingRowStyles();
   const parts = getProductReviewRatingParts(averageRating, reviewCount);
+  // Без отзывов строку не показываем — без placeholder «Отзывов пока нет».
+  if (!parts) {
+    return null;
+  }
+
   const isCatalogGrid = layout === "catalog-grid";
   const iconSize = RL.iconSize;
   const iconColor = theme.colors.textMuted;
-  const rootStyle = [
-    styles.root,
-    isCatalogGrid && styles.rootCatalogGrid,
-    !parts && styles.rootPlaceholder,
-  ];
-  const textStyle = [
-    styles.text,
-    isCatalogGrid && styles.textCatalogGrid,
-    !parts && styles.textPlaceholder,
-  ];
-  const accessibilityLabel = parts
-    ? formatProductReviewRatingLine(averageRating, reviewCount)
-    : PRODUCT_REVIEW_UI.NO_REVIEWS;
-
-  if (!parts) {
-    return (
-      <Text
-        style={[textStyle, styles.placeholderOnly]}
-        numberOfLines={1}
-        accessibilityRole="text"
-        accessibilityLabel={accessibilityLabel}
-      >
-        {PRODUCT_REVIEW_UI.NO_REVIEWS}
-      </Text>
-    );
-  }
+  const rootStyle = [styles.root, isCatalogGrid && styles.rootCatalogGrid];
+  const textStyle = [styles.text, isCatalogGrid && styles.textCatalogGrid];
+  const accessibilityLabel = formatProductReviewRatingLine(
+    averageRating,
+    reviewCount,
+  );
 
   return (
     <View

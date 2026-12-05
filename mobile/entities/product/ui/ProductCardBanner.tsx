@@ -2,7 +2,6 @@ import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { formatProductReviewRatingLine } from "@/entities/product-review/lib/formatProductReviewRatingLine";
 import { useProductCardChromeFlags } from "@/entities/product/lib/useProductCardChromeFlags";
 import { resolveProductCardPromotionFrameStyle } from "@/entities/product/lib/resolveProductCardPromotionFrameStyle";
 import { PRODUCT_CARD_PROMOTION_TIER } from "@/entities/product/lib/productCardPromotionFramePalette";
@@ -53,11 +52,6 @@ export const ProductCardBanner = ({
   const cardMedia = useProductCardMediaState(product);
   const bannerChrome = resolveProductCardBannerChrome(theme.colors);
   const name = product.productName?.trim() || "Без названия";
-  const reviewLine = formatProductReviewRatingLine(
-    product.averageRating,
-    product.reviewCount,
-  );
-  const hasReviewRating = reviewLine.length > 0;
   const openProductLabel = PRODUCT_UI.OPEN_ARIA(name);
 
   const showSellerClosedOverlay =
@@ -127,20 +121,6 @@ export const ProductCardBanner = ({
 
           <View style={styles.metaRow}>
             <ProductCardSellerRow product={product} />
-            {hasReviewRating ? (
-              <>
-                <Text style={styles.metaSeparator} accessibilityElementsHidden>
-                  |
-                </Text>
-                <Text
-                  style={[styles.metaText, styles.metaRating]}
-                  numberOfLines={1}
-                  accessibilityLabel={reviewLine}
-                >
-                  {reviewLine}
-                </Text>
-              </>
-            ) : null}
           </View>
 
           {renderPurchaseAction && !showSellerClosedOverlay ? (

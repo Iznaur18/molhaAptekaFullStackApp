@@ -828,6 +828,8 @@ export const PRODUCT_REVIEW_UI = {
   /** Следующая страница отзывов — паритет web. */
   LOAD_MORE: "Показать ещё",
   RATING_LINE: "★ {rating} · {count}",
+  /** Компактный бейдж в meta-strip карточки (число отзывов без слова). */
+  RATING_BADGE: "★ {rating} · {count}",
   FETCH_FALLBACK: "Не удалось загрузить отзывы",
   SUMMARY_LINE: (rating: number, count: number) =>
     count > 0 ? `Средняя оценка ${rating.toFixed(1)} · ${count} отзывов` : "Нет оценок",

@@ -6,19 +6,19 @@
   .product-card:not(.product-card--banner-layout):not(.product-card--list),
   .app-shell__cell:not(.app-shell__cell--tier3-full-width) {
     /* Паритет с mobile PRODUCT_CARD_MOBILE_CATALOG_LAYOUT */
-    --product-card-mobile-heading-height: 1.25rem; /* 20px */
+    --product-card-mobile-heading-height: 2.5rem; /* 40px: 2 строки названия */
     --product-card-mobile-price-height: 1.3125rem; /* 21px */
-    --product-card-mobile-rating-height: 1.25rem; /* 20px */
+    --product-card-mobile-rating-height: 0; /* рейтинг на карточке скрыт */
     --product-card-mobile-status-badges-height: 1rem; /* 16px overlay */
-    --product-card-mobile-meta-height: 2.375rem; /* 38px: rating 20 + gap 2 + badges 16 */
+    --product-card-mobile-meta-height: 1rem; /* 16px: только бейджи */
     --product-card-mobile-fields-height: 1rem; /* 16px: seller + confirmed badge */
     --product-card-mobile-cart-height: 2.15rem;
     --product-card-mobile-footer-slot-height: var(--product-card-mobile-cart-height);
     --product-card-mobile-body-gap: 0.25rem; /* 4px */
     --product-card-mobile-footer-gap: 0;
     --product-card-mobile-text-stack-height: calc(
-      var(--product-card-mobile-body-gap) + var(--product-card-mobile-heading-height) +
-        var(--product-card-mobile-body-gap) + var(--product-card-mobile-price-height) +
+      var(--product-card-mobile-body-gap) + var(--product-card-mobile-price-height) +
+        var(--product-card-mobile-body-gap) + var(--product-card-mobile-heading-height) +
         var(--product-card-mobile-body-gap) + var(--product-card-mobile-meta-height) +
         var(--product-card-mobile-body-gap) + var(--product-card-mobile-fields-height)
     );
@@ -126,8 +126,8 @@
     align-self: stretch;
     grid-template-rows:
       auto
-      var(--product-card-mobile-heading-height)
       var(--product-card-mobile-price-height)
+      var(--product-card-mobile-heading-height)
       var(--product-card-mobile-meta-height)
       var(--product-card-mobile-fields-height);
     gap: var(--product-card-mobile-body-gap);
@@ -193,24 +193,10 @@
   }
 
   .product-card:not(.product-card--banner-layout):not(.product-card--list)
-    .product-card__heading {
-    grid-row: 2;
-    margin: 0;
-    min-height: 0;
-    max-height: var(--product-card-mobile-heading-height);
-    font-size: 14px;
-    line-height: 20px;
-    font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .product-card:not(.product-card--banner-layout):not(.product-card--list)
     .product-card__price,
   .product-card:not(.product-card--banner-layout):not(.product-card--list)
     .product-price-display {
-    grid-row: 3;
+    grid-row: 2;
     margin: 0;
     min-height: 0;
     max-height: var(--product-card-mobile-price-height);
@@ -235,6 +221,24 @@
     .product-price-display__old {
     font-size: 11.5px;
     /* color наследует ProductPriceDisplay.css color-mix(currentColor 52%) */
+  }
+
+  .product-card:not(.product-card--banner-layout):not(.product-card--list)
+    .product-card__heading {
+    grid-row: 3;
+    margin: 0;
+    /* Слот всегда 2 строки — короткое имя не схлопывает ряд (паритет с RN minHeight). */
+    min-height: var(--product-card-mobile-heading-height);
+    max-height: var(--product-card-mobile-heading-height);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    text-overflow: ellipsis;
+    white-space: normal;
   }
 
   .product-card:not(.product-card--banner-layout):not(.product-card--list)
@@ -284,6 +288,9 @@
     > .product-card__near-badge,
   .product-card:not(.product-card--banner-layout):not(.product-card--list)
     .product-card__status-badges-row
+    > .product-card__rating-badge,
+  .product-card:not(.product-card--banner-layout):not(.product-card--list)
+    .product-card__status-badges-row
     > .product-card__installment-badge,
   .product-card:not(.product-card--banner-layout):not(.product-card--list)
     .product-card__status-badges-row
@@ -305,15 +312,7 @@
 
   .product-card:not(.product-card--banner-layout):not(.product-card--list)
     .product-card__rating {
-    margin: 0;
-    flex: 0 0 auto;
-    min-height: 0;
-    max-height: var(--product-card-mobile-rating-height);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 12px;
-    line-height: 20px;
+    display: none;
   }
 
   .product-card:not(.product-card--banner-layout):not(.product-card--list)
@@ -413,8 +412,8 @@
     --product-card-mobile-footer-gap: 0.5rem;
     --product-card-mobile-seller-name-pull-up: var(--product-card-mobile-body-gap);
     --product-card-mobile-text-stack-height: calc(
-      var(--product-card-mobile-body-gap) + var(--product-card-mobile-heading-height) +
-        var(--product-card-mobile-body-gap) + var(--product-card-mobile-price-height) +
+      var(--product-card-mobile-body-gap) + var(--product-card-mobile-price-height) +
+        var(--product-card-mobile-body-gap) + var(--product-card-mobile-heading-height) +
         var(--product-card-mobile-body-gap) + var(--product-card-mobile-meta-height) +
         var(--product-card-mobile-body-gap) + var(--product-card-mobile-fields-height) -
         var(--product-card-mobile-seller-name-pull-up)

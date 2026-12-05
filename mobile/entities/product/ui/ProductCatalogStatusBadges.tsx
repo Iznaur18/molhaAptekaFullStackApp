@@ -9,6 +9,10 @@ import {
   type ProductStatusBadgeSize,
   type ProductStatusBadgeVariant,
 } from "@/entities/product/lib/productStatusBadgeStyles";
+import {
+  formatProductReviewRatingBadgeLabel,
+  formatProductReviewRatingLine,
+} from "@/entities/product-review/lib/formatProductReviewRatingLine";
 import { PRODUCT_CARD_UI } from "@/shared/config";
 import { nestedHorizontalScrollProps } from "@/shared/lib/nestedHorizontalScrollProps";
 import { AppText } from "@/shared/ui/AppText";
@@ -77,7 +81,18 @@ export const ProductCatalogStatusBadges = ({
         variant: "near",
       });
     }
-    // Порядок как в вебе: near → горящая скидка → розыгрыш.
+    const ratingBadgeLabel = formatProductReviewRatingBadgeLabel(
+      product.averageRating,
+      product.reviewCount,
+    );
+    if (ratingBadgeLabel) {
+      badges.push({
+        key: "rating",
+        label: ratingBadgeLabel,
+        variant: "rating",
+      });
+    }
+    // Порядок как в вебе: near → рейтинг → горящая скидка → розыгрыш.
     if (flags.showFlashSaleBadge && flags.flashSaleBadgeLabel) {
       badges.push({
         key: "flash-sale",
@@ -160,16 +175,19 @@ export const ProductCatalogStatusBadges = ({
 
   const badgeNodes = visibleBadges.map((badge) => {
     const variantStyle = productStatusBadgeVariantStyles[badge.variant];
+    const accessibilityLabel =
+      badge.variant === "placeholder"
+        ? PRODUCT_CARD_UI.NO_STATUS_BADGE
+        : badge.variant === "rating"
+          ? formatProductReviewRatingLine(product.averageRating, product.reviewCount) ||
+            badge.label
+          : badge.label;
     return (
       <View
         key={badge.key}
         style={variantStyle.badge}
         accessibilityRole="text"
-        accessibilityLabel={
-          badge.variant === "placeholder"
-            ? PRODUCT_CARD_UI.NO_STATUS_BADGE
-            : badge.label
-        }
+        accessibilityLabel={accessibilityLabel}
       >
         <AppText style={variantStyle.text}>{badge.label}</AppText>
       </View>

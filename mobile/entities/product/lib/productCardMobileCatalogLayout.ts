@@ -7,9 +7,11 @@ export const PRODUCT_CARD_MOBILE_CATALOG_LAYOUT = {
   imageTopRadius: 15,
   /** `--product-card-inner-radius` (= radius * 10/16) */
   imageBottomRadius: 10,
-  headingHeight: 20,
+  /** 2 строки названия (14/20) — место бывшего рейтинга. */
+  headingHeight: 40,
   priceHeight: 21,
-  metaHeight: 38,
+  /** Только статус-бейджи; рейтинг с карточки убран. */
+  metaHeight: 16,
   sellerRowHeight: 16,
   sellerFontSize: 11.5,
   sellerLineHeight: 16,
@@ -52,9 +54,9 @@ export const resolveProductCardCatalogGridContentBelowImageHeight = (
   layout: ProductCardMobileCatalogLayout = PRODUCT_CARD_MOBILE_CATALOG_LAYOUT,
 ): number =>
   layout.bodyGap +
-  layout.headingHeight +
-  layout.bodyGap +
   layout.priceHeight +
+  layout.bodyGap +
+  layout.headingHeight +
   layout.bodyGap +
   layout.metaHeight +
   layout.bodyGap +

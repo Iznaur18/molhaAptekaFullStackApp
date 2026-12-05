@@ -15,17 +15,17 @@ const LAYOUT = {
   bottomPadding: 10,
   contentInsetX: 10,
   bodyGap: 4,
-  headingHeight: 20,
+  headingHeight: 40,
   priceHeight: 21,
-  metaHeight: 38,
+  metaHeight: 16,
   sellerRowHeight: 16,
 };
 
 const resolveContentBelowImageHeight = (layout) =>
   layout.bodyGap +
-  layout.headingHeight +
-  layout.bodyGap +
   layout.priceHeight +
+  layout.bodyGap +
+  layout.headingHeight +
   layout.bodyGap +
   layout.metaHeight +
   layout.bodyGap +
@@ -39,15 +39,16 @@ test("product media display aspect ratio is square", () => {
   assert.equal(resolveProductMediaDisplayHeight(180), 180);
 });
 
-test("catalog-grid text stack height unchanged", () => {
-  assert.equal(resolveContentBelowImageHeight(LAYOUT), 111);
+test("catalog-grid text stack height: price then 2-line title, meta without rating", () => {
+  // bodyGap*4 + price21 + heading40 + meta16 + seller16 = 109
+  assert.equal(resolveContentBelowImageHeight(LAYOUT), 109);
 });
 
 test("catalog-grid total height follows tile width", () => {
   // Фото 1:1 = tileWidth (без +2×inset bleed), как web bleed-x: 0.
-  assert.equal(resolveTotalHeight(180), 301);
-  assert.equal(resolveTotalHeight(238), 359);
-  assert.equal(resolveTotalHeight(258), 379);
+  assert.equal(resolveTotalHeight(180), 299);
+  assert.equal(resolveTotalHeight(238), 357);
+  assert.equal(resolveTotalHeight(258), 377);
 });
 
 test("catalogProductStyles uses shared product media aspect ratio for catalog grid", () => {
@@ -97,5 +98,7 @@ test("ProductCard catalog-grid uses web mobile catalog spacing tokens", () => {
   assert.match(card, /resolveProductCardCatalogGridTotalHeight/);
   assert.match(card, /contentPressableCatalogGrid/);
   assert.match(card, /variant={isCatalogGrid \? "catalog-grid" : "card"}/);
-  assert.match(card, /layout={isCatalogGrid \? "catalog-grid" : "default"}/);
+  assert.match(card, /numberOfLines=\{2\}/);
+  assert.match(layout, /headingHeight: 40/);
+  assert.match(layout, /metaHeight: 16/);
 });
