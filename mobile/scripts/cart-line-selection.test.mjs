@@ -82,6 +82,7 @@ test("cart totals follow the selection", () => {
     cartScreen,
     /canCheckoutActive =\s+activeSummary\.selectedLines\.length > 0/,
   );
-  assert.match(fulfillment, /formatPriceRub\(summary\.selectedTotal\)/);
+  // Prettier может разнести formatPriceRub(…selectedTotal + fee) на строки.
+  assert.match(fulfillment, /formatPriceRub\(\s*summary\.selectedTotal/);
   assert.doesNotMatch(cartScreen, /displayTotal/);
 });
