@@ -14,10 +14,17 @@ type AffiliatePercentSource =
       _id?: unknown;
       affiliatePercent?: unknown;
       affiliateEnabled?: unknown;
+      affiliatePayoutMode?: unknown;
       productPrice?: unknown;
     }
   | null
   | undefined;
+
+function resolveAffiliatePayoutMode(
+  product: AffiliatePercentSource,
+): "points" | "rubDebt" {
+  return product?.affiliatePayoutMode === "rubDebt" ? "rubDebt" : "points";
+}
 
 /** True when listing has a valid sharer payout %. */
 export function isProductAffiliateConfigured(product: AffiliatePercentSource): boolean {
@@ -55,7 +62,11 @@ export function resolveAffiliateToggleSourceProduct(
 export function buildAffiliateManageToggleBody(
   product: AffiliatePercentSource,
   enabled: boolean,
-): { affiliateEnabled: boolean; affiliatePercent?: number } {
+): {
+  affiliateEnabled: boolean;
+  affiliatePercent?: number;
+  affiliatePayoutMode?: "points" | "rubDebt";
+} {
   if (!enabled) {
     return { affiliateEnabled: false };
   }
@@ -63,5 +74,6 @@ export function buildAffiliateManageToggleBody(
   return {
     affiliateEnabled: true,
     affiliatePercent: existing,
+    affiliatePayoutMode: resolveAffiliatePayoutMode(product),
   };
 }

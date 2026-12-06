@@ -680,7 +680,8 @@ export const useProfileHubMenuStyles = createThemedStyles((theme, layout) => ({
     backgroundColor: theme.colors.danger,
   },
   badgeText: {
-    color: theme.colors.onContrast,
+    /* Не onContrast: в dark тёмный, на danger нужен белый. */
+    color: "#ffffff",
     fontSize: theme.typography.fontXs,
     fontWeight: theme.typography.fontWeightBold,
   },

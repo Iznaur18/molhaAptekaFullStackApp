@@ -49,7 +49,25 @@ describe("resolveOrderLineAffiliateAttribution", () => {
         affiliateEnabled: true,
         affiliatePercent: 10,
       }),
-      { affiliateReferrerUserId: "aff1", affiliateStatus: "pending" },
+      {
+        affiliateReferrerUserId: "aff1",
+        affiliateStatus: "pending",
+        affiliatePayoutMode: "points",
+      },
+    );
+  });
+
+  it("snapshots rubDebt payout mode", () => {
+    assert.equal(
+      resolveOrderLineAffiliateAttribution({
+        referrerUserId: "aff1",
+        buyerUserId: "buyer1",
+        sellerUserId: "seller1",
+        affiliateEnabled: true,
+        affiliatePercent: 10,
+        affiliatePayoutMode: "rubDebt",
+      }).affiliatePayoutMode,
+      "rubDebt",
     );
   });
 

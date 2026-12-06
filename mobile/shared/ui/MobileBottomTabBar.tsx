@@ -225,7 +225,8 @@ const useTabBarStyles = createThemedStyles((theme) => ({
   badgeText: {
     fontSize: 8.8,
     fontWeight: theme.typography.fontWeightBold,
-    color: theme.colors.onContrast,
+    /* Не onContrast: в dark он тёмный, на danger нужен белый (web parity). */
+    color: "#ffffff",
     lineHeight: 8.8,
   },
 }));

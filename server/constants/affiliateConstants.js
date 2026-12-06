@@ -5,6 +5,14 @@ export const AFFILIATE_PERCENT_MAX = 50;
 export const AFFILIATE_QUERY_PARAM = "aff";
 export const AFFILIATE_CLICK_TTL_DAYS = 14;
 
+/** Синхрон с `@molha/api-contract` AFFILIATE_PAYOUT_MODE_*. */
+export const AFFILIATE_PAYOUT_MODE_POINTS = "points";
+export const AFFILIATE_PAYOUT_MODE_RUB_DEBT = "rubDebt";
+export const AFFILIATE_PAYOUT_MODES = [
+  AFFILIATE_PAYOUT_MODE_POINTS,
+  AFFILIATE_PAYOUT_MODE_RUB_DEBT,
+];
+
 export const AFFILIATE_LINE_STATUS_NONE = "none";
 export const AFFILIATE_LINE_STATUS_PENDING = "pending";
 export const AFFILIATE_LINE_STATUS_PAID = "paid";

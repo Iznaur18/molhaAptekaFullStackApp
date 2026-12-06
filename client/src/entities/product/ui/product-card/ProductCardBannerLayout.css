@@ -338,8 +338,7 @@
   }
 }
 
-/* Тёмная тема: --iz-color-on-contrast там тёмный, и на красном баннере текст
-   и блик сливались. Баннер красный в обеих темах — текст и блик белые. */
+/* Тёмная тема: --iz-color-on-contrast там тёмный — белый текст на акценте. */
 :root[data-theme="dark"] .product-card__promotion-ribbon--tier-3,
 :root[data-theme="dark"] .product-card--banner-layout .product-card__banner-tier-badge,
 :root[data-theme="dark"]
@@ -351,13 +350,4 @@
   .product-card__banner-actions
   .add-to-cart--login {
   color: #fff;
-}
-
-:root[data-theme="dark"] .product-card__promotion-ribbon--tier-3::after {
-  background: linear-gradient(
-    105deg,
-    transparent 38%,
-    rgb(255 255 255 / 42%) 50%,
-    transparent 62%
-  );
 }

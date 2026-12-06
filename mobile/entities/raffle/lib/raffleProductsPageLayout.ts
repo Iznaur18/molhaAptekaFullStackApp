@@ -10,12 +10,15 @@ export const RAFFLE_PRODUCTS_PAGE_LAYOUT = {
   organizerChipsBottom: 12,
   organizerChipsGap: 6,
   summaryLayoutWideGap: 14,
+  /** web `.summary-side { gap: 0.65rem }` */
+  summarySideWideGap: 10,
   mediaMarginBottom: 12,
   mediaMarginBottomWide: 8,
   headerMarginBottom: 12,
   headerPaddingWideVertical: 13,
   headerPaddingWideHorizontal: 14,
-  summarySideHeaderMarginTopWide: 16,
+  /** web header_desktop margin-top: 0 — tops media∥summary совпадают */
+  summarySideHeaderMarginTopWide: 0,
   progressMarginBottom: 16,
   progressGapWide: 7,
   progressPaddingWideVertical: 10,

@@ -1619,9 +1619,6 @@ export const useProductDetailsSellerPreviewStyles = createThemedStyles(
       paddingVertical: 2,
       marginVertical: -2,
     },
-    headerBtnPressed: {
-      backgroundColor: theme.colors.actionSoft,
-    },
     avatar: {
       width: SP.avatarSize,
       height: SP.avatarSize,
@@ -2794,15 +2791,15 @@ export const useProductDetailsFeatureCardStyles = createThemedStyles(
       paddingVertical: FC.cardPaddingVertical,
       paddingHorizontal: FC.cardPaddingHorizontal,
       borderRadius: FC.cardBorderRadius,
-      /* Light: ink (nearBlack); dark: surfaceElevated — отдельно от action-табов. */
-      backgroundColor: layout.isDim ? theme.colors.surfaceElevated : theme.colors.ink,
+      /* Light: ink; dark: фиолетовый accent. */
+      backgroundColor: layout.isDim ? theme.colors.accent : theme.colors.ink,
       borderWidth: FC.cardBorderWidth,
-      borderColor: layout.isDim ? "#ffffff" : theme.colors.ink,
+      borderColor: layout.isDim ? theme.colors.accent : theme.colors.ink,
       ...(Platform.OS === "ios" ? { borderCurve: "continuous" as const } : null),
     },
     cardPressed: {
-      backgroundColor: layout.isDim ? theme.colors.surfaceElevated : theme.colors.ink,
-      borderColor: layout.isDim ? "#ffffff" : theme.colors.ink,
+      backgroundColor: layout.isDim ? theme.colors.accent : theme.colors.ink,
+      borderColor: layout.isDim ? theme.colors.accent : theme.colors.ink,
       opacity: 0.92,
     },
     cardDisabled: {
@@ -2838,7 +2835,7 @@ export const useProductDetailsFeatureCardStyles = createThemedStyles(
       fontSize: FC.subtitleFontSize,
       fontWeight: FC.subtitleFontWeight,
       lineHeight: FC.subtitleLineHeight,
-      color: theme.colors.action,
+      color: layout.isDim ? "rgba(255,255,255,0.82)" : theme.colors.action,
     },
     chevronWrap: {
       flexShrink: 0,

@@ -79,16 +79,16 @@
   opacity: 0.85;
 }
 
-/* Dark: как active tab content-switcher — elevated + белый текст. */
+/* Dark: фиолетовый accent (паритет mobile). */
 :root[data-theme="dark"] .product-details-feature-card {
-  border-color: #ffffff;
-  background: var(--iz-color-surface-elevated);
+  border-color: var(--iz-color-accent);
+  background: var(--iz-color-accent);
   color: #ffffff;
 }
 
 :root[data-theme="dark"] .product-details-feature-card:hover:not(:disabled) {
-  background: color-mix(in srgb, #ffffff 8%, var(--iz-color-surface-elevated));
-  border-color: #ffffff;
+  background: color-mix(in srgb, #ffffff 12%, var(--iz-color-accent));
+  border-color: color-mix(in srgb, #ffffff 12%, var(--iz-color-accent));
 }
 
 :root[data-theme="dark"] .product-details-feature-card__icon {
@@ -99,4 +99,8 @@
 :root[data-theme="dark"] .product-details-feature-card__title,
 :root[data-theme="dark"] .product-details-feature-card__chevron {
   color: #ffffff;
+}
+
+:root[data-theme="dark"] .product-details-feature-card__subtitle {
+  color: color-mix(in srgb, #ffffff 82%, transparent);
 }

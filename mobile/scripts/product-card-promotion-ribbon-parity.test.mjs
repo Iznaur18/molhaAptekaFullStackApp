@@ -27,10 +27,14 @@ test("promotion corner ribbon layout matches web ProductCardMedia.css tokens", (
   assert.match(flag, /PRODUCT_CARD_PROMOTION_RIBBON_LAYOUT/);
   assert.match(flag, /resolveProductCardPromotionRibbonGradient/);
   assert.match(flag, /left: insetLeft/);
+  assert.match(flag, /stopColor="#ffffff"/);
+  assert.match(flag, /SHINE_DURATION_MS/);
   assert.doesNotMatch(flag, /getProductPromotionTierChrome/);
   assert.match(mediaCss, /\.product-card__promotion-ribbon--tier-1/);
   assert.match(mediaCss, /border-bottom-right-radius: 0\.75rem/);
   assert.match(mediaCss, /font-size: 0\.68rem/);
+  assert.match(mediaCss, /rgb\(255 255 255 \/ 42%\)/);
+  assert.doesNotMatch(mediaCss, /promotion-ribbon::after[\s\S]*iz-color-on-contrast/);
 });
 
 test("ProductCard shows promotion ribbon from badge flags like web ProductCardMedia", () => {

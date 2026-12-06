@@ -213,6 +213,9 @@ export const CREATE_PRODUCT_MODAL_UI = {
   AFFILIATE_TOGGLE_PENDING: "Обновляем партнёрку…",
   AFFILIATE_MODAL_TITLE: "Партнёрская услуга",
   AFFILIATE_MODAL_PERCENT_LABEL: "Процент партнёру, %",
+  AFFILIATE_MODAL_PAYOUT_ARIA: "Способ выплаты партнёру",
+  AFFILIATE_MODAL_PAYOUT_POINTS: "Баллы",
+  AFFILIATE_MODAL_PAYOUT_RUB_DEBT: "Долг рублями",
   AFFILIATE_MODAL_SAVE: "Сохранить",
   AFFILIATE_MODAL_CLOSE: "Закрыть",
   AFFILIATE_MODAL_HINT:

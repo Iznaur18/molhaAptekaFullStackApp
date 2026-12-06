@@ -29,6 +29,7 @@ const ITEM_RUNTIME_DEFAULTS = Object.freeze({
   affiliateAmount: 0,
   affiliatePercentUsed: null,
   affiliatePaidAt: null,
+  affiliatePayoutMode: "points",
   buyNFreeUnitsAtOrder: 0,
   buyNFreeProgressApplied: false,
   buyNFreeProgressAction: null,
@@ -93,6 +94,8 @@ export const normalizeOrderItemsForRuntime = (items) => {
       item.affiliatePercentUsed ?? ITEM_RUNTIME_DEFAULTS.affiliatePercentUsed;
     item.affiliatePaidAt =
       item.affiliatePaidAt ?? ITEM_RUNTIME_DEFAULTS.affiliatePaidAt;
+    item.affiliatePayoutMode =
+      item.affiliatePayoutMode ?? ITEM_RUNTIME_DEFAULTS.affiliatePayoutMode;
     if (item.itemIndex === undefined) {
       item.itemIndex = itemIndex;
     }

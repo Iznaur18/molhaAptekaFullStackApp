@@ -329,15 +329,16 @@ export const RaffleProductsPage = () => {
 
   const listHeader = (
     <>
+      {/* Чипы на всю ширину — как web grid-column 1/-1: media∥summary на одном top */}
+      {organizerRaffles.length > 0 ? (
+        <RaffleOrganizerChips
+          raffles={organizerRaffles}
+          activeRaffleId={activeRaffleId}
+          onSelectRaffleId={handleSelectOrganizerRaffle}
+        />
+      ) : null}
       <View style={[styles.summaryLayout, isWide && styles.summaryLayoutWide]}>
         <View style={styles.hero}>
-          {organizerRaffles.length > 0 ? (
-            <RaffleOrganizerChips
-              raffles={organizerRaffles}
-              activeRaffleId={activeRaffleId}
-              onSelectRaffleId={handleSelectOrganizerRaffle}
-            />
-          ) : null}
           <View
             style={[
               styles.media,
@@ -380,12 +381,6 @@ export const RaffleProductsPage = () => {
 
         {progressUi ? (
           <View style={[styles.summarySide, isWide && styles.summarySideWide]}>
-            <RaffleProductsProgressBlock
-              progressUi={progressUi}
-              raffle={raffle}
-              isWide={isWide}
-              onOpenParticipants={openParticipants}
-            />
             {isWide ? (
               <View style={[styles.headerCard, styles.headerCardWide]}>
                 <RaffleProductsSummaryCopy
@@ -395,6 +390,12 @@ export const RaffleProductsPage = () => {
                 />
               </View>
             ) : null}
+            <RaffleProductsProgressBlock
+              progressUi={progressUi}
+              raffle={raffle}
+              isWide={isWide}
+              onOpenParticipants={openParticipants}
+            />
             {isWide && description ? (
               <Text style={[styles.description, styles.descriptionDesktop]}>
                 {description}

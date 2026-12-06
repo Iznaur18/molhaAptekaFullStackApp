@@ -435,6 +435,7 @@ export const useMyProductsPageActions = () => {
             affiliatePercent: sourceProduct?.affiliatePercent,
             loyaltyPointsBalance: loyaltyStatusQuery.data?.loyaltyPointsBalance ?? 0,
             loyaltyPointsReserved: loyaltyStatusQuery.data?.loyaltyPointsReserved ?? 0,
+            affiliatePayoutMode: sourceProduct?.affiliatePayoutMode,
           });
           if (!gate.ok) {
             setManageErrorMessage(gate.message);

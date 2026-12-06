@@ -15,6 +15,7 @@ import {
 } from "../../../shared/lib/numericInput.js";
 import { useDialogFocusTrap } from "../../../shared/lib/useDialogFocusTrap.js";
 import { useScrollLock } from "../../../shared/lib/useScrollLock.js";
+import { ModalSectionTabs } from "../../../shared/ui/ModalSectionTabs/ModalSectionTabs.jsx";
 import { useMyLoyaltyPointsStatusQuery } from "../../user/model/useMyLoyaltyPointsStatusQuery.js";
 import { useMyProductMutations } from "../model/useMyProductMutations.js";
 import { useWholesalePriceSheetAnimation } from "./useWholesalePriceSheetAnimation.js";
@@ -22,6 +23,19 @@ import { useWholesalePriceSheetAnimation } from "./useWholesalePriceSheetAnimati
 import "./WholesalePriceModal.css";
 
 const TITLE_ID = "affiliate-percent-modal-title";
+
+/** @typedef {"points" | "rubDebt"} AffiliatePayoutMode */
+
+const AFFILIATE_PAYOUT_TABS = [
+  {
+    id: "points",
+    label: CREATE_PRODUCT_MODAL_UI.AFFILIATE_MODAL_PAYOUT_POINTS,
+  },
+  {
+    id: "rubDebt",
+    label: CREATE_PRODUCT_MODAL_UI.AFFILIATE_MODAL_PAYOUT_RUB_DEBT,
+  },
+];
 
 /**
  * @param {{
@@ -35,6 +49,10 @@ export function AffiliatePercentModal({ isOpen, product, onClose, onSaved }) {
   const { patchMutation } = useMyProductMutations();
   const loyaltyStatusQuery = useMyLoyaltyPointsStatusQuery({ enabled: isOpen });
   const [percent, setPercent] = useState(String(AFFILIATE_MANAGE_DEFAULT_PERCENT));
+  /** @type {[AffiliatePayoutMode, import("react").Dispatch<import("react").SetStateAction<AffiliatePayoutMode>>]} */
+  const [payoutMode, setPayoutMode] = useState(
+    /** @type {AffiliatePayoutMode} */ ("points"),
+  );
   const [error, setError] = useState("");
   const panelRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const closeButtonRef = useRef(/** @type {HTMLButtonElement | null} */ (null));
@@ -54,6 +72,7 @@ export function AffiliatePercentModal({ isOpen, product, onClose, onSaved }) {
       return;
     }
     setError("");
+    setPayoutMode(product.affiliatePayoutMode === "rubDebt" ? "rubDebt" : "points");
     const existing = Math.floor(Number(product.affiliatePercent) || 0);
     setPercent(
       String(
@@ -101,6 +120,7 @@ export function AffiliatePercentModal({ isOpen, product, onClose, onSaved }) {
         affiliatePercent: nextPercent,
         loyaltyPointsBalance: loyaltyStatusQuery.data?.loyaltyPointsBalance ?? 0,
         loyaltyPointsReserved: loyaltyStatusQuery.data?.loyaltyPointsReserved ?? 0,
+        affiliatePayoutMode: payoutMode,
       });
       if (!gate.ok) {
         setError(gate.message);
@@ -114,6 +134,7 @@ export function AffiliatePercentModal({ isOpen, product, onClose, onSaved }) {
         body: {
           affiliatePercent: nextPercent,
           affiliateEnabled: true,
+          affiliatePayoutMode: payoutMode,
         },
       });
       onSaved?.(updated);
@@ -169,11 +190,15 @@ export function AffiliatePercentModal({ isOpen, product, onClose, onSaved }) {
           </button>
         </header>
         <div className="wholesale-price-modal__body">
-          <label className="wholesale-price-modal__field">
-            <span className="wholesale-price-modal__label">
+          <div className="wholesale-price-modal__field">
+            <label
+              className="wholesale-price-modal__label"
+              htmlFor="affiliate-percent-input"
+            >
               {CREATE_PRODUCT_MODAL_UI.AFFILIATE_MODAL_PERCENT_LABEL}
-            </span>
+            </label>
             <input
+              id="affiliate-percent-input"
               className="wholesale-price-modal__input"
               {...INTEGER_INPUT_FIELD_PROPS}
               value={percent}
@@ -181,7 +206,16 @@ export function AffiliatePercentModal({ isOpen, product, onClose, onSaved }) {
               maxLength={2}
               onChange={(event) => setPercent(keepDigitsOnly(event.target.value))}
             />
-          </label>
+            <ModalSectionTabs
+              variant="segment"
+              tabs={AFFILIATE_PAYOUT_TABS}
+              activeTabId={payoutMode}
+              onTabChange={(tabId) => {
+                setPayoutMode(/** @type {AffiliatePayoutMode} */ (tabId));
+              }}
+              ariaLabel={CREATE_PRODUCT_MODAL_UI.AFFILIATE_MODAL_PAYOUT_ARIA}
+            />
+          </div>
           {error ? (
             <p className="wholesale-price-modal__error" role="alert">
               {error}

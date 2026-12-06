@@ -651,6 +651,12 @@ const ProductSchema = new Schema(
       min: 0,
       max: 50,
     },
+    /** points = лояльность; rubDebt = долг рублями (без баллов). */
+    affiliatePayoutMode: {
+      type: String,
+      enum: ["points", "rubDebt"],
+      default: "points",
+    },
     /** Промокоды продавца на товар (коды не отдаём в публичный API). */
     productPromoCodes: {
       type: [ProductPromoCodeSchema],

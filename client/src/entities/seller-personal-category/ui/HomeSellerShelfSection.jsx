@@ -128,7 +128,7 @@ function ShelfProductMiniCard({ product, onOpen }) {
           onClick={() => onOpen(product)}
           aria-label={openLabel}
         >
-          {productName}
+          <span className="home-seller-shelf__mini-title-text">{productName}</span>
         </button>
       ) : null}
       <button

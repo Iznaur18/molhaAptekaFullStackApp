@@ -35,23 +35,33 @@
 }
 
 .home-seller-shelf__mini-title {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 6px 6px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Clamp на span: iOS Safari игнорирует -webkit-line-clamp на <button>. */
+.home-seller-shelf__mini-title-text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   line-clamp: 3;
   overflow: hidden;
-  margin: 6px 6px 0;
-  padding: 0;
-  border: 0;
-  background: none;
+  max-height: calc(0.72rem * 1.25 * 3);
+  word-break: break-word;
+  overflow-wrap: anywhere;
   color: #f5f5f5;
   font: inherit;
   font-size: 0.72rem;
   font-weight: 500;
   line-height: 1.25;
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .home-seller-shelf__mini-price {

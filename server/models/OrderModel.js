@@ -233,6 +233,12 @@ const OrderLineItemSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    /** Снимок способа выплаты партнёру: points | rubDebt. */
+    affiliatePayoutMode: {
+      type: String,
+      enum: ["points", "rubDebt"],
+      default: "points",
+    },
     /** Бесплатные шт. по акции «Бесплатно от N» (0|1). */
     buyNFreeUnitsAtOrder: {
       type: Number,

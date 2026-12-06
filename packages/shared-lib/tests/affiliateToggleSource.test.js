@@ -17,6 +17,7 @@ test("resolveAffiliateToggleSourceProduct picks first matching candidate", () =>
   assert.deepEqual(buildAffiliateManageToggleBody(resolved, true), {
     affiliateEnabled: true,
     affiliatePercent: 12,
+    affiliatePayoutMode: "points",
   });
 });
 
@@ -28,5 +29,20 @@ test("resolveAffiliateToggleSourceProduct null → enable percent 0", () => {
   assert.deepEqual(buildAffiliateManageToggleBody(resolved, true), {
     affiliateEnabled: true,
     affiliatePercent: 0,
+    affiliatePayoutMode: "points",
   });
+});
+
+test("buildAffiliateManageToggleBody keeps rubDebt mode", () => {
+  assert.deepEqual(
+    buildAffiliateManageToggleBody(
+      { affiliatePercent: 8, affiliatePayoutMode: "rubDebt" },
+      true,
+    ),
+    {
+      affiliateEnabled: true,
+      affiliatePercent: 8,
+      affiliatePayoutMode: "rubDebt",
+    },
+  );
 });
