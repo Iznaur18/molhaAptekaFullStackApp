@@ -9,13 +9,14 @@ const MOBILE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const readMobileFile = (relativePath) =>
   readFileSync(join(MOBILE_ROOT, relativePath), "utf8");
 
-test("RaffleProductsPage: web parity hero/swipe/progress/manage", () => {
+test("RaffleProductsPage: web parity hero/organizers/progress/manage", () => {
   const page = readMobileFile(
     "features/raffle-products-page/ui/RaffleProductsPage.tsx",
   );
   const styles = readMobileFile("shared/theme/commerceScreenStyles.ts");
   const layout = readMobileFile("entities/raffle/lib/raffleProductsPageLayout.ts");
   const media = readMobileFile("entities/raffle/ui/RafflePrizeMedia.tsx");
+  const chips = readMobileFile("entities/raffle/ui/RaffleOrganizerChips.tsx");
   const route = readMobileFile("app/(tabs)/raffle/[id].tsx");
   const tabsLayout = readMobileFile("app/(tabs)/_layout.tsx");
   const homeTabRoute = readMobileFile("shared/lib/isHomeTabBarRoute.ts");
@@ -29,7 +30,9 @@ test("RaffleProductsPage: web parity hero/swipe/progress/manage", () => {
   assert.match(page, /RAFFLE_PRODUCTS_PAGE_LAYOUT/);
   assert.match(page, /contentPaddingHorizontal/);
   assert.match(page, /useFeaturedRafflesQuery/);
-  assert.match(page, /pagingEnabled/);
+  assert.match(page, /RaffleOrganizerChips/);
+  assert.doesNotMatch(page, /pagingEnabled/);
+  assert.doesNotMatch(page, /handleSwipeScrollEnd/);
   assert.match(page, /blurBackground/);
   assert.match(page, /contentFit="contain"/);
   assert.match(page, /RafflePrizeMediaSoundToggle/);
@@ -40,11 +43,11 @@ test("RaffleProductsPage: web parity hero/swipe/progress/manage", () => {
   assert.match(page, /CreateRaffleModal/);
   assert.match(page, /FeaturedRaffleWinnerCard/);
   assert.match(page, /pointerEvents="none"/);
-  assert.match(page, /onScrollEndDrag=\{handleSwipeScrollEnd\}/);
-  assert.match(styles, /swipeOverlay/);
-  assert.match(styles, /touchAction: "pan-x pan-y"/);
+  assert.match(chips, /resolveRaffleOrganizerDisplayName/);
+  assert.match(chips, /onSelectRaffleId/);
+  assert.match(styles, /organizerChips:/);
+  assert.match(styles, /organizerChipActive:/);
   assert.match(styles, /swipeSoundToggle/);
-  assert.match(styles, /zIndex: 6/);
   assert.match(layout, /mediaRadius: 22/);
   assert.match(styles, /borderRadius: L\.mediaRadius/);
   assert.match(styles, /paddingTop: 8/);

@@ -312,10 +312,10 @@ export function InstallmentBuyerBlock({
         className="installment-buyer-block__form"
         onSubmit={handleSubmit}
       >
-        <fieldset className="installment-buyer-block__plans">
-          <legend className="installment-buyer-block__legend">
-            {INSTALLMENT_UI.PLANS_LABEL}
-          </legend>
+        <fieldset
+          className="installment-buyer-block__plans"
+          aria-label={INSTALLMENT_UI.PLANS_LABEL}
+        >
           <div className="installment-buyer-block__plan-list">
             {program.plans.map((plan) => {
               const isSelected = String(selectedPlanId) === String(plan._id);
@@ -328,6 +328,20 @@ export function InstallmentBuyerBlock({
                     value={plan._id}
                     checked={isSelected}
                     onChange={() => setSelectedPlanId(String(plan._id))}
+                    onFocus={(event) => {
+                      // WebKit скроллит к radio → «дыра» между планом и степпером.
+                      const root = event.currentTarget.closest(
+                        ".product-details-modal__tab-panel, .product-details-page__body",
+                      );
+                      if (!(root instanceof HTMLElement)) {
+                        return;
+                      }
+                      const { scrollTop, scrollLeft } = root;
+                      requestAnimationFrame(() => {
+                        root.scrollTop = scrollTop;
+                        root.scrollLeft = scrollLeft;
+                      });
+                    }}
                   />
                   <span
                     className={[

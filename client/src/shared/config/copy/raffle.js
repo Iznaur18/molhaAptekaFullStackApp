@@ -96,6 +96,10 @@ export const RAFFLE_PRODUCTS_PAGE_UI = {
   EYEBROW: "Розыгрыш",
   LOADING: "Загрузка…",
   EMPTY: "Нет товаров в этом розыгрыше.",
+  ORGANIZERS_ARIA: "Организаторы розыгрышей",
+  ORGANIZER_FALLBACK: "Организатор",
+  /** @param {string} name */
+  OPEN_ORGANIZER_RAFFLE_ARIA: (name) => `Розыгрыш организатора: ${name}`,
   /** @param {number} count */
   PARTICIPANTS_OPEN_ARIA: (count) => `Участники розыгрыша: ${count}. Открыть список`,
 };

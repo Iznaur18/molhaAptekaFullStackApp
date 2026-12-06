@@ -106,10 +106,8 @@ const PRODUCT_PROMOTION_MODAL_TITLE_ID = "product-promotion-modal-title";
  *   isAffiliateTogglePending?: boolean;
  *   isLoyaltyTogglePending?: boolean;
  *   isInstallmentTogglePending?: boolean;
- *   isDeletePending?: boolean;
  *   manageErrorMessage?: string;
  *   canManageEdit?: boolean;
- *   canManageDelete?: boolean;
  *   canManageToggleVisibility?: boolean;
  *   sellerRaffleActive?: boolean;
  *   onToggleRaffleParticipation?: (
@@ -117,7 +115,6 @@ const PRODUCT_PROMOTION_MODAL_TITLE_ID = "product-promotion-modal-title";
  *     enabled: boolean,
  *   ) => void;
  *   isRaffleParticipationPending?: boolean;
- *   onDeleteProduct?: (productId: string) => void | Promise<void>;
  * }} props
  */
 export function ProductPromotionModal({
@@ -147,7 +144,6 @@ export function ProductPromotionModal({
   onSetProductInstallment,
   onWholesaleSaved,
   onInstallmentProgramSaved,
-  onDeleteProduct,
   isAvailabilityTogglePending = false,
   isAuctionTogglePending = false,
   isQaTogglePending = false,
@@ -160,10 +156,8 @@ export function ProductPromotionModal({
   isLoyaltyTogglePending = false,
   isBuyNFreeTogglePending = false,
   isInstallmentTogglePending = false,
-  isDeletePending = false,
   manageErrorMessage = "",
   canManageEdit = true,
-  canManageDelete = false,
   canManageToggleVisibility = true,
   sellerRaffleActive = false,
   onToggleRaffleParticipation,
@@ -177,8 +171,7 @@ export function ProductPromotionModal({
     (typeof onSetProductAvailability === "function" ||
       typeof onSetProductAuction === "function" ||
       typeof onSetProductOriginality === "function" ||
-      typeof onSetProductOutOfStock === "function" ||
-      typeof onDeleteProduct === "function");
+      typeof onSetProductOutOfStock === "function");
   const { activeTabId, setActiveTabId, isPromotionTab } = useProductPromotionModalTab({
     isOpen,
     showManageTab: showManageSection,
@@ -327,6 +320,7 @@ export function ProductPromotionModal({
         footerClassName="product-promotion-modal__footer"
         headerAddon={headerAddon}
         hideTitle
+        hideCloseButton
       >
         {isPromotionTab && isPointsSale ? (
           <p className="product-promotion-modal__points-note" role="status">
@@ -374,7 +368,6 @@ export function ProductPromotionModal({
             onSetLoyaltyPoints={onSetProductLoyaltyPoints}
             onSetBuyNFree={onSetProductBuyNFree}
             onSetInstallment={onSetProductInstallment}
-            onDelete={onDeleteProduct}
             isAvailabilityTogglePending={isAvailabilityTogglePending}
             isAuctionTogglePending={isAuctionTogglePending}
             isQaTogglePending={isQaTogglePending}
@@ -386,10 +379,8 @@ export function ProductPromotionModal({
             isLoyaltyTogglePending={isLoyaltyTogglePending}
             isBuyNFreeTogglePending={isBuyNFreeTogglePending}
             isInstallmentTogglePending={isInstallmentTogglePending}
-            isDeletePending={isDeletePending}
             errorMessage={manageErrorMessage}
             canEdit={canManageEdit}
-            canDelete={canManageDelete}
             canToggleVisibility={canManageToggleVisibility}
             sellerRaffleActive={sellerRaffleActive}
             onToggleRaffleParticipation={onToggleRaffleParticipation}

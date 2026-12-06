@@ -1,7 +1,9 @@
+import { MODAL_SHEET_PANEL_TOP_RADIUS } from "@/shared/lib/modalSheetLayout";
+
 /** Паритет `.wholesale-price-modal__*` в `WholesalePriceModal.css`. */
 export const WHOLESALE_PRICE_SHEET_LAYOUT = {
   maxWidth: 480,
-  borderTopRadius: 32,
+  borderTopRadius: MODAL_SHEET_PANEL_TOP_RADIUS,
   headerPaddingTop: 16,
   headerPaddingHorizontal: 16,
   headerPaddingBottom: 12,

@@ -24,3 +24,9 @@ export const IS_REQUIRE_ADDRESS_FROM_DADATA_SUGGEST_ENABLED = readBoolEnv(
   process.env.EXPO_PUBLIC_FF_REQUIRE_ADDRESS_FROM_DADATA_SUGGEST,
   false,
 );
+
+/** Паритет web `VITE_FF_HOME_SELLER_SHELF_ROWS` (дефолт true). */
+export const IS_HOME_SELLER_SHELF_ROWS_ENABLED = readBoolEnv(
+  process.env.EXPO_PUBLIC_FF_HOME_SELLER_SHELF_ROWS,
+  true,
+);

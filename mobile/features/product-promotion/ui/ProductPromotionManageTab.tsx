@@ -64,8 +64,6 @@ type ProductPromotionManageTabProps = {
     productInstallmentEnabled: boolean,
   ) => void | Promise<void | { needsSetup?: boolean }>;
 
-  onDelete?: (productId: string) => void | Promise<void>;
-
   isAvailabilityTogglePending?: boolean;
 
   isAuctionTogglePending?: boolean;
@@ -90,13 +88,9 @@ type ProductPromotionManageTabProps = {
 
   isInstallmentTogglePending?: boolean;
 
-  isDeletePending?: boolean;
-
   errorMessage?: string;
 
   canEdit?: boolean;
-
-  canDelete?: boolean;
 
   canToggleVisibility?: boolean;
 

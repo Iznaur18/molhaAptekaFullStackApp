@@ -6,7 +6,6 @@ import { ThemedRefreshControl } from "@/shared/ui/ThemedRefreshControl";
 
 import { useUserAccess } from "@/entities/access/model/useUserAccess";
 import {
-  canSellerDeleteProduct,
   canSellerEditProduct,
   canSellerToggleCatalogVisibility,
 } from "@/entities/product/lib/getProductModerationUi";
@@ -402,7 +401,6 @@ export const MyProductsPage = () => {
         onSetProductLoyaltyPoints={pageActions.handleSetProductLoyaltyPoints}
         onSetProductInstallment={pageActions.handleSetProductInstallment}
         onWholesaleSaved={pageActions.handleWholesaleSaved}
-        onDeleteProduct={pageActions.handleDeleteProduct}
         isAvailabilityTogglePending={pageActions.isAvailabilityTogglePending}
         isAuctionTogglePending={pageActions.isAuctionTogglePending}
         isOriginalityTogglePending={pageActions.isOriginalityTogglePending}
@@ -415,15 +413,10 @@ export const MyProductsPage = () => {
         isAffiliateTogglePending={pageActions.isAffiliateTogglePending}
         isLoyaltyTogglePending={pageActions.isLoyaltyTogglePending}
         isInstallmentTogglePending={pageActions.isInstallmentTogglePending}
-        isDeletePending={pageActions.isDeletePending}
         manageErrorMessage={pageActions.manageErrorMessage}
         canManageEdit={
           promotionProduct != null &&
           (isAdmin || canSellerEditProduct(promotionProduct))
-        }
-        canManageDelete={
-          promotionProduct != null &&
-          (isAdmin || canSellerDeleteProduct(promotionProduct))
         }
         canManageToggleVisibility={
           promotionProduct != null &&

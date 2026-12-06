@@ -180,6 +180,7 @@ export const SELLER_PERSONAL_CATEGORY_PAGE_UI = {
   TILES_SECTION_TITLE: "Личные категории продавцов",
   TILES_LOADING: "Загрузка личных категорий…",
   FETCH_TILES_FALLBACK: "Не удалось загрузить личные категории",
+  FETCH_HOME_SHELVES_FALLBACK: "Не удалось загрузить витрины продавцов",
   FETCH_FALLBACK: "Не удалось загрузить заявку на личную категорию",
   SUBMIT_FALLBACK: "Не удалось отправить заявку",
   SUBMIT_SUCCESS: "Заявка на личную категорию отправлена на модерацию",

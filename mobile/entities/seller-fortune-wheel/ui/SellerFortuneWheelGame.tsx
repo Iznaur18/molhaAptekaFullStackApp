@@ -2,8 +2,8 @@ import { izProductBadgeColors } from "@izibuy/design-tokens";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type LayoutChangeEvent, Platform, Pressable, Text, View } from "react-native";
 import {
   Easing,
   useAnimatedStyle,
@@ -14,6 +14,7 @@ import Svg, { Circle, Line } from "react-native-svg";
 
 import { SellerStorefrontSheet } from "@/entities/user/ui/SellerStorefrontSheet";
 import { FORTUNE_WHEEL_SECTION_UI as UI } from "@/shared/config";
+import { shouldShowSellerGameCardTitle } from "@/shared/lib/sellerGameCardLayout";
 import { useSellerGamesStyles } from "@/shared/theme/sellerGamesStyles";
 import { AppButton } from "@/shared/ui/AppButton";
 import { GradientFill } from "@/shared/ui/GradientFill";
@@ -106,6 +107,10 @@ export const SellerFortuneWheelGame = ({
   const router = useRouter();
   const styles = useSellerGamesStyles();
   const queryClient = useQueryClient();
+  const [showTitle, setShowTitle] = useState(true);
+  const onCellLayout = useCallback((event: LayoutChangeEvent) => {
+    setShowTitle(shouldShowSellerGameCardTitle(event.nativeEvent.layout.width));
+  }, []);
   // ВРЕМЕННО для локального теста — паритет web allowSelfPlay.
   const allowSelfPlay = __DEV__;
   const hiddenForSelf = isSelf && !allowSelfPlay;
@@ -243,7 +248,7 @@ export const SellerFortuneWheelGame = ({
     revealedResult?.prize?.expiresAt ?? todaySpin?.winExpiresAt ?? null;
 
   return (
-    <View style={styles.gameCell}>
+    <View style={styles.gameCell} onLayout={onCellLayout}>
       <Pressable
         style={({ pressed }) => [styles.toggle, pressed && styles.togglePressed]}
         onPress={() => {
@@ -255,11 +260,17 @@ export const SellerFortuneWheelGame = ({
         accessibilityLabel={UI.TITLE}
       >
         <GradientFill colors={["#242c3f", "#171d2b"]} style={styles.toggleGradient} />
-        <View style={styles.toggleContent}>
+        <View
+          style={[styles.toggleContent, !showTitle && styles.toggleContentIconOnly]}
+        >
           <FortuneWheelToggleIcon />
-          <View style={styles.toggleHead}>
-            <Text style={styles.toggleTitle}>{UI.TITLE}</Text>
-          </View>
+          {showTitle ? (
+            <View style={styles.toggleHead}>
+              <Text style={styles.toggleTitle} numberOfLines={1}>
+                {UI.TITLE}
+              </Text>
+            </View>
+          ) : null}
           <ChevronRight size={20} color="rgba(255, 255, 255, 0.85)" />
         </View>
       </Pressable>

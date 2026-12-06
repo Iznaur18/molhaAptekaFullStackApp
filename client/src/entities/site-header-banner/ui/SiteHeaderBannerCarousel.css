@@ -6,7 +6,8 @@
   display: block;
   width: 100%;
   max-width: 100%;
-  margin: 0;
+  /* Как raffle→boost / HOME_FEED_SECTION_GAP = 8 */
+  margin: 0 0 var(--iz-space-2);
 }
 
 .site-header-banner-carousel__viewport {

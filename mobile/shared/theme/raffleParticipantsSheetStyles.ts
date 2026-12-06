@@ -1,5 +1,6 @@
 import { StyleSheet } from "react-native";
 
+import { inkColorWithOpacity } from "@/shared/lib/modalSheetBackdropGradient";
 import { createThemedStyles } from "@/shared/theme/createThemedStyles";
 
 /** Паритет web `--raffle-participants-inline-padding: var(--iz-space-4)`. */
@@ -12,16 +13,18 @@ export const useRaffleParticipantsSheetStyles = createThemedStyles((theme) => ({
     justifyContent: "flex-end",
     alignItems: "center",
   },
+  /** Затемнение на самом dismiss — паритет web scrim ink 55%. */
   dismiss: {
     ...StyleSheet.absoluteFillObject,
+    backgroundColor: inkColorWithOpacity(theme.colors.ink, 0.55),
   },
   panel: {
     // Ширина: на узком = 100% экрана; ≥641 — max 26rem (как web).
     width: "100%",
     height: "92%",
     maxHeight: 576,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    borderTopLeftRadius: theme.radius.sheet,
+    borderTopRightRadius: theme.radius.sheet,
     backgroundColor: theme.colors.surface,
     overflow: "hidden",
   },

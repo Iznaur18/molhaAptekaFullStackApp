@@ -7,6 +7,7 @@ import {
   CURATED_PRODUCT_LIST_HOME_CARD_MIN_WIDTH,
 } from "@/entities/curated-product-list/lib/curatedProductListHomeLayout";
 import { CURATED_CATEGORY_LIST_HOME_CARD_GAP } from "@/entities/curated-category-list/lib/curatedCategoryListHomeLayout";
+import { MODAL_SHEET_PANEL_TOP_RADIUS } from "@/shared/lib/modalSheetLayout";
 
 export const CURATED_LIST_VIEW_ALL_BUTTON = {
   paddingVertical: 6,
@@ -25,10 +26,17 @@ export const CURATED_LIST_HEADER = {
   paddingHorizontal: 12,
 } as const;
 
+/** Телефон: 3 колонки как Lavka sheet / web `.curated-list-view-all-sheet__grid`. */
+export const CURATED_SHEET_PRODUCT_COLUMNS_PHONE = 3;
+export const CURATED_SHEET_PRODUCT_NAME_LINE_HEIGHT = 15.6;
+export const CURATED_SHEET_PRODUCT_NAME_LINES = 3;
+export const CURATED_SHEET_PRODUCT_PRICE_LINE_HEIGHT = 18.4;
+export const CURATED_SHEET_PRODUCT_META_GAP = 6;
+
 export const CURATED_LIST_VIEW_ALL_SHEET_LAYOUT = {
   maxHeightRatio: 0.85,
   minHeightRatio: 0.4,
-  borderTopRadius: 32,
+  borderTopRadius: MODAL_SHEET_PANEL_TOP_RADIUS,
   bodyPadding: 16,
   bodyGap: 13.6,
   titleFontSize: 18,
@@ -41,15 +49,21 @@ export const CURATED_LIST_VIEW_ALL_SHEET_LAYOUT = {
   categoryPhoneColumns: 1,
 } as const;
 
-/** auto-fill minmax(min, 1fr) с cap max — как CSS grid sheet. */
+/** Ширина ячейки: на телефоне всегда 3 колонки. */
 export const resolveCuratedSheetProductCardWidth = (containerWidth: number): number => {
   const gap = CURATED_LIST_VIEW_ALL_SHEET_LAYOUT.productCardGap;
   const min = CURATED_LIST_VIEW_ALL_SHEET_LAYOUT.productCardMinWidth;
-  const max = CURATED_LIST_VIEW_ALL_SHEET_LAYOUT.productCardMaxWidth;
   if (containerWidth <= 0) {
     return min;
   }
-  const cols = Math.max(1, Math.floor((containerWidth + gap) / (min + gap)));
-  const fromCols = (containerWidth - gap * (cols - 1)) / cols;
-  return Math.min(max, Math.max(min, fromCols));
+  const cols = CURATED_SHEET_PRODUCT_COLUMNS_PHONE;
+  return Math.max(0, (containerWidth - gap * (cols - 1)) / cols);
 };
+
+/** image 1:1 + price + name (3 строки). */
+export const resolveCuratedSheetProductCardHeight = (cardWidth: number): number =>
+  cardWidth +
+  CURATED_SHEET_PRODUCT_META_GAP +
+  CURATED_SHEET_PRODUCT_PRICE_LINE_HEIGHT +
+  CURATED_SHEET_PRODUCT_META_GAP +
+  CURATED_SHEET_PRODUCT_NAME_LINE_HEIGHT * CURATED_SHEET_PRODUCT_NAME_LINES;

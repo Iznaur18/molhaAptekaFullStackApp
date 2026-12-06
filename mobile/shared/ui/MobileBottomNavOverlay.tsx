@@ -83,14 +83,14 @@ const OVERLAY_TABS: OverlayTab[] = [
     routeName: "index",
     href: "/(tabs)",
     icon: Home,
-    label: MOBILE_BOTTOM_NAV_UI.TAB_HOME,
+    label: null,
     accessibilityLabel: MOBILE_BOTTOM_NAV_UI.TAB_HOME_ARIA,
   },
   {
     routeName: "catalog",
     href: "/(tabs)/catalog",
     icon: LayoutGrid,
-    label: MOBILE_BOTTOM_NAV_UI.TAB_CATALOG,
+    label: null,
     accessibilityLabel: MOBILE_BOTTOM_NAV_UI.TAB_CATALOG_ARIA,
   },
   {
@@ -104,14 +104,14 @@ const OVERLAY_TABS: OverlayTab[] = [
     routeName: "cart",
     href: "/(tabs)/cart",
     icon: ShoppingCart,
-    label: MOBILE_BOTTOM_NAV_UI.TAB_CART,
+    label: null,
     accessibilityLabel: MOBILE_BOTTOM_NAV_UI.TAB_CART_ARIA,
   },
   {
     routeName: "me",
     href: "/(tabs)/me",
     icon: User,
-    label: MOBILE_BOTTOM_NAV_UI.TAB_PROFILE,
+    label: null,
     accessibilityLabel: MOBILE_BOTTOM_NAV_UI.TAB_PROFILE_ARIA,
   },
 ];

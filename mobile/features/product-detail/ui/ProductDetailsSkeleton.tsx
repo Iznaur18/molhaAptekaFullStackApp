@@ -20,7 +20,7 @@ const useStyles = createThemedStyles((theme, layout) => ({
   },
   galleryPad: {
     paddingTop: 12,
-    paddingHorizontal: 12,
+    paddingHorizontal: layout.contentPaddingHorizontal,
     paddingBottom: 6,
   },
   hero: {
@@ -102,12 +102,12 @@ export const ProductDetailsSkeleton = () => {
 
   return (
     <View
-      style={[styles.screen, { paddingTop: insets.top }]}
+      style={styles.screen}
       accessibilityRole="progressbar"
       accessibilityLabel={MY_ORDERS_PAGE_UI.PRODUCT_DETAILS_LOADING}
     >
       <SkeletonShimmer style={styles.body}>
-        <View style={styles.galleryPad}>
+        <View style={[styles.galleryPad, { paddingTop: insets.top + 12 }]}>
           <SquircleView radius={28} style={styles.hero} />
         </View>
 

@@ -1,24 +1,14 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentProps,
-} from "react";
+import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
 import {
   ActivityIndicator,
   Alert,
-  FlatList,
   Pressable,
   Text,
   useWindowDimensions,
   View,
-  type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ThemedRefreshControl } from "@/shared/ui/ThemedRefreshControl";
 
 import { useUserAccess } from "@/entities/access/model/useUserAccess";
@@ -35,6 +25,7 @@ import { useRaffleStaffMutations } from "@/entities/raffle/model/useRaffleStaffM
 import type { RaffleFromApi } from "@/entities/raffle/model/types";
 import { FeaturedRaffleWinnerCard } from "@/entities/raffle/ui/FeaturedRaffleWinnerCard";
 import { RaffleManageActions } from "@/entities/raffle/ui/RaffleManageActions";
+import { RaffleOrganizerChips } from "@/entities/raffle/ui/RaffleOrganizerChips";
 import { RaffleParticipantsSheet } from "@/entities/raffle/ui/RaffleParticipantsSheet";
 import {
   RafflePrizeMedia,
@@ -54,7 +45,6 @@ import {
   RAFFLE_PRODUCTS_PAGE_UI,
 } from "@/shared/config";
 import { formatApiErrorMessage } from "@/shared/lib";
-import { nestedHorizontalScrollProps } from "@/shared/lib/nestedHorizontalScrollProps";
 import { useProductGridLayout } from "@/shared/model/useProductGridLayout";
 import { useScreenLayout } from "@/shared/model/useScreenLayout";
 import { useRaffleProductsPageStyles } from "@/shared/theme/commerceScreenStyles";
@@ -159,36 +149,9 @@ const RaffleProductsProgressBlock = ({
   );
 };
 
-const RaffleProductsSwipeDots = ({
-  raffles,
-  activeIndex,
-  onSelect,
-}: {
-  raffles: RaffleFromApi[];
-  activeIndex: number;
-  onSelect: (index: number) => void;
-}) => {
-  const styles = useRaffleProductsPageStyles();
-  return (
-    <View style={styles.swipeDots} accessibilityRole="tablist">
-      {raffles.map((item, index) => {
-        const isActive = index === activeIndex;
-        return (
-          <Pressable
-            key={String(item._id)}
-            style={[styles.swipeDot, isActive && styles.swipeDotActive]}
-            accessibilityRole="button"
-            accessibilityState={{ selected: isActive }}
-            onPress={() => onSelect(index)}
-          />
-        );
-      })}
-    </View>
-  );
-};
-
 export const RaffleProductsPage = () => {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const styles = useRaffleProductsPageStyles();
   const productGrid = useProductGridLayout();
   const { width: windowWidth } = useWindowDimensions();
@@ -198,15 +161,10 @@ export const RaffleProductsPage = () => {
   const routeRaffleId = resolveRouteRaffleId(id);
 
   const [activeRaffleId, setActiveRaffleId] = useState(routeRaffleId);
-  const [activeSwipeIndex, setActiveSwipeIndex] = useState(0);
-  const [mediaWidth, setMediaWidth] = useState(0);
   const [editingRaffle, setEditingRaffle] = useState<RaffleFromApi | null>(null);
   const [editUseStaffApi, setEditUseStaffApi] = useState(false);
   const [isRaffleMediaMuted, setIsRaffleMediaMuted] = useState(true);
   const [isParticipantsOpen, setIsParticipantsOpen] = useState(false);
-
-  const swipeListRef = useRef<FlatList<RaffleFromApi>>(null);
-  const activeRaffleIdRef = useRef(activeRaffleId);
 
   const sessionQuery = useAuthSessionQuery();
   const { canModerate } = useUserAccess();
@@ -225,14 +183,9 @@ export const RaffleProductsPage = () => {
     setIsRaffleMediaMuted(true);
   }, [activeRaffleId]);
 
-  useEffect(() => {
-    activeRaffleIdRef.current = activeRaffleId;
-  }, [activeRaffleId]);
-
   const featuredQuery = useFeaturedRafflesQuery({ enabled: true });
   const featuredRaffles = featuredQuery.data ?? [];
-  const carouselRaffles = featuredRaffles.length > 0 ? featuredRaffles : [];
-  const hasCarousel = carouselRaffles.length > 1;
+  const organizerRaffles = featuredRaffles.length > 0 ? featuredRaffles : [];
 
   const raffleQuery = useRaffleByIdQuery({
     raffleId: activeRaffleId,
@@ -270,74 +223,9 @@ export const RaffleProductsPage = () => {
     deleteStaffMutation.isPending ||
     pauseMyMutation.isPending;
 
-  const handleMediaLayout = useCallback((event: LayoutChangeEvent) => {
-    const nextWidth = Math.round(event.nativeEvent.layout.width);
-    if (nextWidth > 0) {
-      setMediaWidth(nextWidth);
-    }
+  const handleSelectOrganizerRaffle = useCallback((nextId: string) => {
+    setActiveRaffleId(nextId);
   }, []);
-
-  const syncCarouselToActive = useCallback(
-    (raffleId: string) => {
-      if (!hasCarousel || mediaWidth <= 0) {
-        return;
-      }
-      const index = carouselRaffles.findIndex(
-        (item) => String(item._id) === String(raffleId),
-      );
-      const safeIndex = index < 0 ? 0 : index;
-      setActiveSwipeIndex(safeIndex);
-      if (index < 0) {
-        return;
-      }
-      swipeListRef.current?.scrollToOffset({
-        offset: safeIndex * mediaWidth,
-        animated: false,
-      });
-    },
-    [carouselRaffles, hasCarousel, mediaWidth],
-  );
-
-  useEffect(() => {
-    syncCarouselToActive(activeRaffleId);
-  }, [activeRaffleId, syncCarouselToActive]);
-
-  const handleSwipeScrollEnd = useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      if (!hasCarousel || mediaWidth <= 0) {
-        return;
-      }
-      const nextIndex = Math.round(event.nativeEvent.contentOffset.x / mediaWidth);
-      const clamped = Math.max(0, Math.min(nextIndex, carouselRaffles.length - 1));
-      setActiveSwipeIndex(clamped);
-      const next = carouselRaffles[clamped];
-      const nextId = next?._id ? String(next._id) : null;
-      if (!nextId || nextId === String(activeRaffleIdRef.current)) {
-        return;
-      }
-      setActiveRaffleId(nextId);
-    },
-    [carouselRaffles, hasCarousel, mediaWidth],
-  );
-
-  const handleSwipeMomentumEnd = handleSwipeScrollEnd;
-
-  const handleSelectSwipeIndex = useCallback(
-    (index: number) => {
-      if (mediaWidth > 0) {
-        swipeListRef.current?.scrollToOffset({
-          offset: index * mediaWidth,
-          animated: true,
-        });
-      }
-      setActiveSwipeIndex(index);
-      const next = carouselRaffles[index];
-      if (next?._id) {
-        setActiveRaffleId(String(next._id));
-      }
-    },
-    [carouselRaffles, mediaWidth],
-  );
 
   const handleRefresh = useCallback(() => {
     void raffleQuery.refetch();
@@ -443,13 +331,19 @@ export const RaffleProductsPage = () => {
     <>
       <View style={[styles.summaryLayout, isWide && styles.summaryLayoutWide]}>
         <View style={styles.hero}>
+          {organizerRaffles.length > 0 ? (
+            <RaffleOrganizerChips
+              raffles={organizerRaffles}
+              activeRaffleId={activeRaffleId}
+              onSelectRaffleId={handleSelectOrganizerRaffle}
+            />
+          ) : null}
           <View
             style={[
               styles.media,
               isWide && styles.mediaWide,
               { height: isWide ? L.mediaHeightWide : L.mediaHeight },
             ]}
-            onLayout={handleMediaLayout}
           >
             {raffle ? (
               <View style={styles.mediaForeground} pointerEvents="none">
@@ -464,47 +358,11 @@ export const RaffleProductsPage = () => {
               </View>
             ) : null}
 
-            {hasCarousel && mediaWidth > 0 ? (
-              <FlatList
-                ref={swipeListRef}
-                style={styles.swipeOverlay}
-                data={carouselRaffles}
-                keyExtractor={(item) => String(item._id)}
-                horizontal
-                pagingEnabled
-                showsHorizontalScrollIndicator={false}
-                onMomentumScrollEnd={handleSwipeMomentumEnd}
-                onScrollEndDrag={handleSwipeScrollEnd}
-                getItemLayout={(_, index) => ({
-                  length: mediaWidth,
-                  offset: mediaWidth * index,
-                  index,
-                })}
-                renderItem={() => (
-                  <View
-                    style={{
-                      width: mediaWidth,
-                      height: isWide ? L.mediaHeightWide : L.mediaHeight,
-                    }}
-                  />
-                )}
-                {...nestedHorizontalScrollProps}
-              />
-            ) : null}
-
             {showRaffleVideoSoundToggle ? (
               <RafflePrizeMediaSoundToggle
                 isMuted={isRaffleMediaMuted}
                 onToggle={setIsRaffleMediaMuted}
                 style={styles.swipeSoundToggle}
-              />
-            ) : null}
-
-            {hasCarousel && mediaWidth > 0 ? (
-              <RaffleProductsSwipeDots
-                raffles={carouselRaffles}
-                activeIndex={activeSwipeIndex}
-                onSelect={handleSelectSwipeIndex}
               />
             ) : null}
           </View>
@@ -598,6 +456,7 @@ export const RaffleProductsPage = () => {
             styles.list,
             styles.listContent,
             {
+              paddingTop: insets.top + 8,
               paddingHorizontal: contentPaddingHorizontal,
               paddingBottom: contentPaddingBottom,
             },

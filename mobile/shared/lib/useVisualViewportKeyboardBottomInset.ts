@@ -1,7 +1,30 @@
 import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 
-/** Bottom inset covered by the soft keyboard on RN-web (visualViewport). */
+const isTextFieldFocused = (): boolean => {
+  if (typeof document === "undefined") {
+    return false;
+  }
+  const el = document.activeElement;
+  if (el == null) {
+    return false;
+  }
+  const tag = el.tagName;
+  return (
+    tag === "INPUT" ||
+    tag === "TEXTAREA" ||
+    tag === "SELECT" ||
+    (el as HTMLElement).isContentEditable === true
+  );
+};
+
+/**
+ * Bottom inset covered by soft keyboard on RN-web (visualViewport).
+ *
+ * Android Chrome ужимает И `window.innerHeight`, И `visualViewport.height` —
+ * inset против «живой» высоты ≈ 0. Меряем против baseline, обновляемого
+ * только пока фокус вне текстового поля (как web `enableSoftKeyboardOpenClass`).
+ */
 export const useVisualViewportKeyboardBottomInset = (): number => {
   const [bottomInset, setBottomInset] = useState(0);
 
@@ -15,25 +38,45 @@ export const useVisualViewportKeyboardBottomInset = (): number => {
       return undefined;
     }
 
+    let baselineHeight = window.innerHeight;
+
     const updateInset = () => {
       const covered = Math.max(
         0,
-        Math.round(
-          window.innerHeight - visualViewport.height - visualViewport.offsetTop,
-        ),
+        Math.round(baselineHeight - visualViewport.height - visualViewport.offsetTop),
       );
-      setBottomInset(covered);
+      setBottomInset((prev) => (prev === covered ? prev : covered));
+    };
+
+    const onWindowResize = () => {
+      if (!isTextFieldFocused()) {
+        baselineHeight = window.innerHeight;
+      }
+      updateInset();
+    };
+
+    const onFocusOut = () => {
+      queueMicrotask(() => {
+        if (!isTextFieldFocused()) {
+          baselineHeight = window.innerHeight;
+        }
+        updateInset();
+      });
     };
 
     updateInset();
     visualViewport.addEventListener("resize", updateInset);
     visualViewport.addEventListener("scroll", updateInset);
-    window.addEventListener("resize", updateInset);
+    window.addEventListener("resize", onWindowResize);
+    document.addEventListener("focusin", updateInset);
+    document.addEventListener("focusout", onFocusOut);
 
     return () => {
       visualViewport.removeEventListener("resize", updateInset);
       visualViewport.removeEventListener("scroll", updateInset);
-      window.removeEventListener("resize", updateInset);
+      window.removeEventListener("resize", onWindowResize);
+      document.removeEventListener("focusin", updateInset);
+      document.removeEventListener("focusout", onFocusOut);
     };
   }, []);
 

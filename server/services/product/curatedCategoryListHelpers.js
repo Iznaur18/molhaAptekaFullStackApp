@@ -421,7 +421,7 @@ export const buildHomeCuratedCategoryListsResponse = async (lists, options = {})
         usersById,
         displaysById,
         displaysBySlug,
-      );
+      ).filter((category) => category?.kind !== "personal");
       return {
         ...toCuratedCategoryListPayload(list),
         categories,
@@ -487,26 +487,10 @@ export const assertCuratedCategoryListItemAddable = async (
   }
 
   if (kind === "personal") {
-    const row = await SellerPersonalCategoryModel.findById(refId).lean();
-    if (!row) {
-      throw new AppError(404, "Личная категория не найдена");
-    }
-
-    const listRegion = normalizeCuratedProductListRegionCode(listRegionCode);
-    const itemRegion = normalizeCuratedProductListRegionCode(row.regionCode);
-    if (itemRegion !== listRegion) {
-      throw new AppError(
-        400,
-        formatCuratedCategoryRegionMismatchMessage(itemRegion, listRegion),
-      );
-    }
-
-    const isActive = row.activeUntil != null && new Date(row.activeUntil) > new Date();
-    if (!isActive) {
-      throw new AppError(400, "Личная категория неактивна");
-    }
-
-    return row;
+    throw new AppError(
+      400,
+      "Личные категории нельзя добавлять в подборки главной — они показываются в каталоге категорий",
+    );
   }
 
   if (kind === "user") {

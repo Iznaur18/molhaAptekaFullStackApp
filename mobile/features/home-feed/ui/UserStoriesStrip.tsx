@@ -3,14 +3,17 @@ import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 
 import type { UserStoryRing } from "@/entities/user-story/api/userStoryApi";
+import { resolveUserStoryStripEmptyPlaceholderCount } from "@/entities/user-story/lib/resolveUserStoryStripEmptyPlaceholderCount";
 import { USER_STORY_STRIP_TRACK_HEIGHT } from "@/entities/user-story/lib/userStoryStripLayout";
 import { CreateUserStoryModal } from "@/features/home-feed/ui/CreateUserStoryModal";
 import {
   StoryAddButton,
+  StoryEmptyPlaceholder,
   StoryRingItem,
 } from "@/features/home-feed/ui/UserStoryStripItems";
 import { UserStoryViewerModal } from "@/features/home-feed/ui/UserStoryViewerModal";
 import { HOME_FEED_UI } from "@/shared/config";
+import { useScreenLayout } from "@/shared/model/useScreenLayout";
 import { useUserStoriesStripStyles } from "@/shared/theme/catalogProductStyles";
 import {
   AccountRequirementModal,
@@ -37,6 +40,7 @@ export const UserStoriesStrip = ({
 }: UserStoriesStripProps) => {
   const router = useRouter();
   const styles = useUserStoriesStripStyles();
+  const { layoutWidth, contentPaddingHorizontal } = useScreenLayout();
   const storyGate = useAccountRequirementModal();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [viewerAuthor, setViewerAuthor] = useState<UserStoryRing["author"] | null>(
@@ -55,6 +59,22 @@ export const UserStoriesStrip = ({
       }),
     [rings],
   );
+
+  const hasOtherStories = useMemo(
+    () => sortedRings.some((ring) => ring.isOwn !== true),
+    [sortedRings],
+  );
+
+  const emptyPlaceholderCount = useMemo(() => {
+    if (hasOtherStories) {
+      return 0;
+    }
+    const trackWidth = Math.max(0, layoutWidth - contentPaddingHorizontal * 2);
+    return resolveUserStoryStripEmptyPlaceholderCount({
+      trackWidth,
+      occupiedItemCount: 1 + sortedRings.length,
+    });
+  }, [contentPaddingHorizontal, hasOtherStories, layoutWidth, sortedRings.length]);
 
   const handleAddPress = useCallback(() => {
     if (!isAuthorized) {
@@ -91,6 +111,9 @@ export const UserStoriesStrip = ({
               ring={ring}
               onOpen={handleOpenRing}
             />
+          ))}
+          {Array.from({ length: emptyPlaceholderCount }, (_, index) => (
+            <StoryEmptyPlaceholder key={`story-empty-${index}`} />
           ))}
         </HorizontalOverflowRow>
       </View>

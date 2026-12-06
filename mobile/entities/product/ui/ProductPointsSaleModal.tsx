@@ -6,25 +6,33 @@ import {
   isProductPointsSaleActive,
   normalizeProductPointsPerBuyerLimit,
 } from "@molha/api-contract";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
+  Dimensions,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { WHOLESALE_PRICE_SHEET_LAYOUT as WS } from "@/entities/product/lib/wholesalePriceSheetLayout";
+import { useWholesalePriceSheetAnimation } from "@/entities/product/model/useWholesalePriceSheetAnimation";
 import { useMyProductMutations } from "@/entities/product/model/useMyProductMutations";
 import { CREATE_PRODUCT_UI } from "@/shared/config";
 import { keepDigitsOnly } from "@/shared/lib/rubPriceInput";
+import { textInputFocusScrollProps } from "@/shared/lib/scrollTextInputIntoViewOnFocus";
+import { useAnimatedKeyboardBottomPaddingStyle } from "@/shared/lib/useAnimatedKeyboardBottomPaddingStyle";
+import { useKeyboardBottomInset } from "@/shared/lib/useKeyboardBottomInset";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
-import { useInstallmentProgramModalStyles } from "@/shared/theme/sellerFlowStyles";
+import { useWholesalePriceSheetStyles } from "@/shared/theme/wholesalePriceSheetStyles";
+import { AppButton } from "@/shared/ui/AppButton";
 import { CheckboxBox } from "@/shared/ui/AppCheckbox";
+import { ModalSheetGradientBackdrop } from "@/shared/ui/ModalSheetGradientBackdrop";
 
 type CatalogProduct = Record<string, unknown> & { _id: string };
 
@@ -41,9 +49,8 @@ const PRICE_MAX_LENGTH = String(PRODUCT_POINTS_PRICE_MAX).length;
 const LIMIT_MAX_LENGTH = String(PRODUCT_POINTS_PER_BUYER_LIMIT_MAX).length;
 
 /**
- * Продажа за баллы: цена в баллах, лимит в одни руки, включить / выключить.
- * Паритет web `ProductPointsSaleModal`: окно само сохраняет товар, тумблер в
- * управлении только открывает его.
+ * Продажа за баллы — bottom sheet как web `wholesale-price-modal` /
+ * `ProductPointsSaleModal`.
  */
 export const ProductPointsSaleModal = ({
   visible,
@@ -52,11 +59,11 @@ export const ProductPointsSaleModal = ({
   onSaved,
   embedded = false,
 }: ProductPointsSaleModalProps) => {
-  const styles = useInstallmentProgramModalStyles();
+  const styles = useWholesalePriceSheetStyles();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
-  const headerInsetTop = Math.max(insets.top, 16);
-  const footerInsetBottom = Math.max(insets.bottom, 12);
+  const keyboardBottomInset = useKeyboardBottomInset();
+  const keyboardPaddingStyle = useAnimatedKeyboardBottomPaddingStyle();
   const { patchMutation } = useMyProductMutations();
 
   const [price, setPrice] = useState("");
@@ -67,6 +74,10 @@ export const ProductPointsSaleModal = ({
   const productId = product?._id != null ? String(product._id) : "";
   const isSubmitting = patchMutation.isPending;
   const isEnabled = isProductPointsSaleActive(product);
+
+  const sheetSlideDistance = useMemo(() => Dimensions.get("window").height, []);
+  const { modalVisible, backdropAnimatedStyle, sheetAnimatedStyle } =
+    useWholesalePriceSheetAnimation(visible, sheetSlideDistance);
 
   useEffect(() => {
     if (!visible || !product) {
@@ -125,24 +136,37 @@ export const ProductPointsSaleModal = ({
     });
   };
 
-  if (!visible) {
+  if (!modalVisible) {
     return null;
   }
 
   const actionsDisabled = isSubmitting || !productId;
+  const footerPaddingBottom =
+    keyboardBottomInset > 0
+      ? WS.footerPaddingHorizontal
+      : Math.max(insets.bottom, WS.footerPaddingHorizontal);
 
   const sheet = (
-    <View style={styles.overlay}>
-      <View style={styles.card}>
-        <View style={[styles.header, { paddingTop: headerInsetTop }]}>
+    <Animated.View style={[styles.backdrop, keyboardPaddingStyle]}>
+      <Animated.View
+        style={[StyleSheet.absoluteFillObject, backdropAnimatedStyle]}
+        pointerEvents="none"
+      >
+        <ModalSheetGradientBackdrop />
+      </Animated.View>
+      <Pressable
+        style={styles.dismiss}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={CREATE_PRODUCT_UI.POINTS_SALE_MODAL_CLOSE}
+      />
+      <Animated.View style={[styles.panel, sheetAnimatedStyle]}>
+        <View style={styles.header}>
           <Text style={styles.title}>{CREATE_PRODUCT_UI.POINTS_SALE_MODAL_TITLE}</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={CREATE_PRODUCT_UI.POINTS_SALE_MODAL_CLOSE}
-            onPress={onClose}
-            style={styles.closeButton}
-          >
-            <Text style={styles.closeButtonText}>×</Text>
+          <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button">
+            <Text style={styles.close}>
+              {CREATE_PRODUCT_UI.POINTS_SALE_MODAL_CLOSE}
+            </Text>
           </Pressable>
         </View>
 
@@ -150,12 +174,11 @@ export const ProductPointsSaleModal = ({
           style={styles.bodyScroll}
           contentContainerStyle={styles.body}
           keyboardShouldPersistTaps="handled"
+          bounces={false}
         >
-          <Text style={styles.info}>{CREATE_PRODUCT_UI.POINTS_SALE_MODAL_HINT}</Text>
-
-          <View style={styles.rowFields}>
-            <View style={styles.rowField}>
-              <Text style={styles.fieldLabel}>
+          <View style={styles.fieldRow}>
+            <View style={styles.fieldHalf}>
+              <Text style={styles.label}>
                 {CREATE_PRODUCT_UI.POINTS_SALE_MODAL_PRICE_LABEL}
               </Text>
               <TextInput
@@ -164,13 +187,15 @@ export const ProductPointsSaleModal = ({
                 keyboardType="number-pad"
                 editable={!isSubmitting}
                 maxLength={PRICE_MAX_LENGTH}
+                placeholderTextColor={theme.colors.textMuted}
                 onChangeText={(text) => {
                   setPrice(keepDigitsOnly(text).replace(/^0+(?=\d)/, ""));
                 }}
+                {...textInputFocusScrollProps}
               />
             </View>
-            <View style={styles.rowField}>
-              <Text style={styles.fieldLabel}>
+            <View style={styles.fieldHalf}>
+              <Text style={styles.label}>
                 {CREATE_PRODUCT_UI.POINTS_SALE_MODAL_LIMIT_LABEL}
               </Text>
               <TextInput
@@ -179,9 +204,11 @@ export const ProductPointsSaleModal = ({
                 keyboardType="number-pad"
                 editable={!isSubmitting && !noLimit}
                 maxLength={LIMIT_MAX_LENGTH}
+                placeholderTextColor={theme.colors.textMuted}
                 onChangeText={(text) => {
                   setLimit(keepDigitsOnly(text).replace(/^0+(?=\d)/, ""));
                 }}
+                {...textInputFocusScrollProps}
               />
             </View>
           </View>
@@ -191,10 +218,10 @@ export const ProductPointsSaleModal = ({
             accessibilityState={{ checked: noLimit, disabled: isSubmitting }}
             disabled={isSubmitting}
             onPress={() => setNoLimit((prev) => !prev)}
-            style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+            style={styles.checkboxRow}
           >
             <CheckboxBox checked={noLimit} disabled={isSubmitting} />
-            <Text style={styles.fieldLabel}>
+            <Text style={styles.checkboxLabel}>
               {CREATE_PRODUCT_UI.POINTS_SALE_MODAL_NO_LIMIT}
             </Text>
           </Pressable>
@@ -204,43 +231,47 @@ export const ProductPointsSaleModal = ({
               {error}
             </Text>
           ) : null}
+
+          <Text style={styles.hint}>{CREATE_PRODUCT_UI.POINTS_SALE_MODAL_HINT}</Text>
         </ScrollView>
 
-        <View style={[styles.footer, { paddingBottom: footerInsetBottom, gap: 8 }]}>
+        <View
+          style={[
+            styles.footer,
+            isEnabled ? styles.footerSplit : null,
+            { paddingBottom: footerPaddingBottom },
+          ]}
+        >
           {isEnabled ? (
-            <Pressable
-              style={[styles.addPlanButton, actionsDisabled && styles.buttonDisabled]}
-              accessibilityRole="button"
+            <AppButton
+              label={CREATE_PRODUCT_UI.POINTS_SALE_MODAL_DISABLE}
+              variant="secondary"
               disabled={actionsDisabled}
               onPress={() => {
                 setError("");
                 void save({ productPointsSaleEnabled: false });
               }}
-            >
-              <Text style={styles.addPlanButtonText}>
-                {CREATE_PRODUCT_UI.POINTS_SALE_MODAL_DISABLE}
-              </Text>
-            </Pressable>
+              style={styles.footerButtonSplit}
+            />
           ) : null}
-          <Pressable
-            style={[styles.saveButton, actionsDisabled && styles.buttonDisabled]}
-            accessibilityRole="button"
-            disabled={actionsDisabled}
-            onPress={() => void handleSave()}
-          >
-            {isSubmitting ? (
-              <ActivityIndicator color={theme.colors.onContrast} />
-            ) : (
-              <Text style={styles.saveButtonText}>
-                {isEnabled
+          <AppButton
+            label={
+              isSubmitting
+                ? CREATE_PRODUCT_UI.POINTS_SALE_MODAL_PENDING
+                : isEnabled
                   ? CREATE_PRODUCT_UI.POINTS_SALE_MODAL_UPDATE
-                  : CREATE_PRODUCT_UI.POINTS_SALE_MODAL_SAVE}
-              </Text>
-            )}
-          </Pressable>
+                  : CREATE_PRODUCT_UI.POINTS_SALE_MODAL_SAVE
+            }
+            variant="primary"
+            disabled={actionsDisabled}
+            onPress={() => {
+              void handleSave();
+            }}
+            style={isEnabled ? styles.footerButtonSplit : styles.footerButton}
+          />
         </View>
-      </View>
-    </View>
+      </Animated.View>
+    </Animated.View>
   );
 
   if (embedded) {
@@ -253,9 +284,9 @@ export const ProductPointsSaleModal = ({
 
   return (
     <Modal
-      visible={visible}
-      animationType={Platform.OS === "web" ? "none" : "slide"}
+      visible={modalVisible}
       transparent
+      animationType="none"
       onRequestClose={onClose}
     >
       {sheet}

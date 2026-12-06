@@ -15,5 +15,6 @@ alwaysApply: true
 4. Ответ пользователю — по-русски. Фикс и разбор бага — конкретный код и причина, без обзора «как можно сделать».
 5. Стек этого репо. Не подменять его шаблоном Next.js, `pino`/`winston`, `express-async-handler` или `res.status().json()`.
 6. Локальный запуск / Expo / QR / iPhone — `local-stack-start.mdc` + `docs/deploy/SHPARGALKA-LOCAL.md`: только `npm run start:go` (`--go --offline`).
+7. Деплой с ПК — `deploy-local-safety.mdc` + `docs/deploy/SHPARGALKA-SERVER.md` §4: погасить Vite/Expo до `npm ci`, `DEPLOY_REF` = локальный ref, не ломать `node_modules`.
 
 Продуктовые принципы — корневой `AGENTS.md` (не выдумывать сверх него). Нет цифры в коде или доке — писать «Данных недостаточно».

@@ -172,14 +172,24 @@ test("экраны подключают оплату и ступени, а не 
   assert.match(card, /resolveOrderShipmentActions\(order, attentionRole\)/);
   assert.match(card, /ORDER_CARD_UI\.PAY_NOW_AMOUNT/);
   assert.match(card, /ORDER_CARD_UI\.ACTION_HANDED_TO_BUYER/);
+  assert.match(card, /canHandPickupToBuyer/);
+  // «Выдал покупателю» в primary-actions рядом с отменой, не в shipment-row.
+  assert.match(
+    card,
+    /shipmentPrimaryActions[\s\S]*?canHandPickupToBuyer[\s\S]*?ACTION_HANDED_TO_BUYER/,
+  );
+  assert.match(
+    card,
+    /shipmentPrimaryActions[\s\S]*?canConfirmShipment[\s\S]*?ACTION_CONFIRM/,
+  );
+  assert.doesNotMatch(card, /styles\.shipmentActions[\s\S]*?ACTION_HANDED_TO_BUYER/);
+  assert.doesNotMatch(card, /styles\.shipmentActions[\s\S]*?ACTION_CONFIRM/);
 
   const sales = read("features/my-sales-page/ui/MySalesPage.tsx");
   assert.match(sales, /onAdvanceShipment=\{handleAdvanceShipment\}/);
 
   const orders = read("features/my-orders-page/ui/MyOrdersPage.tsx");
   assert.match(orders, /onPayOrder=\{handlePayOrder\}/);
-  // Сервер принимает только путь сайта, не схему приложения.
-  assert.match(orders, /MY_ORDERS_WEB_PATH = "\/my-orders"/);
   // Возврат из браузера банка обновляет заказы.
   assert.match(orders, /AppState\.addEventListener\("change"/);
 

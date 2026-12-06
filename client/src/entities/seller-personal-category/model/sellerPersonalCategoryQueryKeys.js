@@ -6,6 +6,11 @@ export const sellerPersonalCategoryQueryKeys = {
     "catalog-tiles",
     { regionCode },
   ],
+  homeShelves: (regionCode = "") => [
+    ...sellerPersonalCategoryQueryKeys.all,
+    "home-shelves",
+    { regionCode },
+  ],
   moderationPending: () => [
     ...sellerPersonalCategoryQueryKeys.all,
     "moderation",

@@ -1,7 +1,7 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { CATALOG_SEARCH_QUERY_MAX_LENGTH } from "@molha/api-contract";
 import { useState } from "react";
-import { TextInput, View } from "react-native";
+import { TextInput, View, type TextStyle } from "react-native";
 
 import { PRODUCT_SEARCH_INPUT_UI } from "@/shared/config";
 import { HOME_CATALOG_HEADER_SEARCH_ICON_SIZE } from "@/shared/lib/homeCatalogHeaderLayout";
@@ -33,7 +33,12 @@ export const HomeCatalogHeaderSearch = ({
         pointerEvents="none"
       />
       <TextInput
-        style={[styles.searchInput, focused && styles.searchInputFocused]}
+        style={
+          [
+            styles.searchInput,
+            focused && styles.searchInputFocused,
+          ] as unknown as TextStyle
+        }
         value={value}
         onChangeText={onChange}
         onSubmitEditing={onSubmit}

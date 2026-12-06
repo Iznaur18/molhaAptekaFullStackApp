@@ -1,0 +1,29 @@
+.curated-sheet-product-card-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.curated-sheet-product-card-skeleton__media {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 1rem;
+}
+
+.curated-sheet-product-card-skeleton__price {
+  width: 62%;
+  height: 0.95rem;
+  margin: 0 2px;
+}
+
+.curated-sheet-product-card-skeleton__name {
+  width: 92%;
+  height: 0.7rem;
+  margin: 0 2px;
+}
+
+.curated-sheet-product-card-skeleton__name--short {
+  width: 68%;
+}

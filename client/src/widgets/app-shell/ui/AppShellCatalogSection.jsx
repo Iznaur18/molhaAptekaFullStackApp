@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import { HomeCuratedProductListsSection } from "../../../entities/curated-product-list/ui/HomeCuratedProductListsSection.jsx";
 import { CuratedProductListCarouselSkeleton } from "../../../entities/curated-product-list/ui/CuratedProductListCarouselSkeleton.jsx";
 import { BoostProductsHomeSection } from "../../../entities/product/ui/BoostProductsHomeSection.jsx";
-import { HomeCuratedCategoryListsSection } from "../../../entities/curated-category-list/ui/HomeCuratedCategoryListsSection.jsx";
 import { filterSellerStoreTilesBySearch } from "../../../entities/seller-personal-category/lib/filterSellerStoreTilesBySearch.js";
 import { SellerPersonalCategoriesGrid } from "../../../entities/seller-personal-category/ui/SellerPersonalCategoriesGrid.jsx";
 import { CuratedCategoryListCarouselSkeleton } from "../../../entities/curated-category-list/ui/CuratedCategoryListCarouselSkeleton.jsx";
@@ -13,7 +12,10 @@ import { CatalogBrowserLanding } from "../../../entities/product-category-displa
 import { CatalogSubcategoryPicker } from "../../../entities/product-category-display/ui/CatalogSubcategoryPicker.jsx";
 import { useProductPromotionBoostProductsQuery } from "../../../entities/product/model/useProductPromotionBoostProductsQuery.js";
 import { useSellerPersonalCategoryCatalogTilesQuery } from "../../../entities/seller-personal-category/model/useSellerPersonalCategoryCatalogTilesQuery.js";
+import { useSellerPersonalCategoryHomeShelvesQuery } from "../../../entities/seller-personal-category/model/useSellerPersonalCategoryHomeShelvesQuery.js";
+import { useSiteHeaderBannerSlidesQuery } from "../../../entities/site-header-banner/model/useSiteHeaderBannerSlidesQuery.js";
 import { HOME_PAGE_UI } from "../../../shared/config/appUiCopy.js";
+import { IS_HOME_SELLER_SHELF_ROWS_ENABLED } from "../../../shared/config/featureFlags.js";
 import { buildRafflePath } from "../../../shared/lib/rafflePaths.js";
 import { InlineErrorBanner } from "../../../shared/ui/InlineErrorBanner/InlineErrorBanner.jsx";
 import { SearchInput } from "../../../shared/ui/SearchInput/SearchInput.jsx";
@@ -34,6 +36,11 @@ const LazyUserStoriesStrip = lazy(() =>
     default: module.UserStoriesStrip,
   })),
 );
+const LazySiteHeaderBannerCarousel = lazy(() =>
+  import("../../../entities/site-header-banner/ui/SiteHeaderBannerCarousel.jsx").then(
+    (module) => ({ default: module.SiteHeaderBannerCarousel }),
+  ),
+);
 const LazyMyProductsCatalogSection = lazy(() =>
   import("../../my-products-page/ui/MyProductsCatalogSection.jsx").then((module) => ({
     default: module.MyProductsCatalogSection,
@@ -41,11 +48,10 @@ const LazyMyProductsCatalogSection = lazy(() =>
 );
 /** @typedef {import('../../../entities/product/model/types.js').ProductFromApi} ProductFromApi */
 
-/** Надписи-переключатели над лентой главного экрана. */
+/** Надписи-переключатели над лентой главного экрана (curated-категории убраны → /catalog). */
 const HOME_FEED_SECTION_TABS = [
   { id: "home", label: HOME_PAGE_UI.CATALOG_HOME_SECTION },
   { id: "sellers", label: HOME_PAGE_UI.CATALOG_HOME_SECTION_SELLERS },
-  { id: "categories", label: HOME_PAGE_UI.CATALOG_HOME_SECTION_CATEGORIES },
 ];
 
 /**
@@ -64,6 +70,7 @@ const HOME_FEED_SECTION_TABS = [
  *   activeCatalogBrowserCategory: string | null;
  *   selectedProductCategory: string | null;
  *   hasProductSearchQuery: boolean;
+ *   appliedProductSearchTerm?: string;
  *   isMineMode: boolean;
  *   deletingProductId: string | null;
  *   onDeleteMyProduct: (productId: string) => void;
@@ -106,18 +113,15 @@ const HOME_FEED_SECTION_TABS = [
  *   homeCuratedProductLists: import('../../../entities/curated-product-list/model/types.js').HomeCuratedProductListFromApi[];
  *   showCuratedProductLists: boolean;
  *   isCuratedProductListsLoading: boolean;
- *   homeCuratedCategoryLists: import('../../../entities/curated-category-list/model/types.js').HomeCuratedCategoryListFromApi[];
  *   showCuratedCategoryLists: boolean;
- *   isCuratedCategoryListsLoading: boolean;
- *   onOpenCuratedCategory: (category: import('../../../entities/curated-category-list/model/types.js').HomeCuratedCategoryFromApi) => void;
  *   onSellerPersonalCategoryClick: (tile: { _id: string; sellerId: string; labelRu: string }) => void;
  *   isUserDataConfirmed?: boolean;
  *   onPlaceProductClick?: () => void;
  *   isCatalogHomeRoute?: boolean;
  *   productSearchTerm?: string;
  *   setProductSearchTerm?: (next: string) => void;
- *   homeFeedSectionTab?: "home" | "sellers" | "categories";
- *   setHomeFeedSectionTab?: (tab: "home" | "sellers" | "categories") => void;
+ *   homeFeedSectionTab?: "home" | "sellers";
+ *   setHomeFeedSectionTab?: (tab: "home" | "sellers") => void;
  * }} props
  */
 export function AppShellCatalogGridSection({
@@ -135,6 +139,7 @@ export function AppShellCatalogGridSection({
   activeCatalogBrowserCategory,
   selectedProductCategory,
   hasProductSearchQuery,
+  appliedProductSearchTerm = "",
   isMineMode,
   deletingProductId,
   onDeleteMyProduct,
@@ -177,10 +182,7 @@ export function AppShellCatalogGridSection({
   homeCuratedProductLists,
   showCuratedProductLists,
   isCuratedProductListsLoading = false,
-  homeCuratedCategoryLists = [],
   showCuratedCategoryLists = false,
-  isCuratedCategoryListsLoading = false,
-  onOpenCuratedCategory,
   onSellerPersonalCategoryClick,
   isUserDataConfirmed = false,
   onPlaceProductClick,
@@ -199,6 +201,25 @@ export function AppShellCatalogGridSection({
     regionCode: viewerRegionCode ?? "",
   });
   const boostProducts = boostProductsQuery.data ?? [];
+  const showHomeSellerShelves =
+    IS_HOME_SELLER_SHELF_ROWS_ENABLED &&
+    !isMineMode &&
+    isHomeCatalogMainView &&
+    homeFeedSectionTab === "home";
+  const homeSellerShelvesQuery = useSellerPersonalCategoryHomeShelvesQuery({
+    enabled: showHomeSellerShelves,
+    regionCode: viewerRegionCode ?? "",
+  });
+  const homeSellerShelves = showHomeSellerShelves
+    ? (homeSellerShelvesQuery.data ?? [])
+    : [];
+  const siteHeaderBannerSlidesQuery = useSiteHeaderBannerSlidesQuery({
+    enabled: isHomeCatalogMainView,
+    regionCode: viewerRegionCode ?? "",
+  });
+  const siteHeaderBannerSlides = isHomeCatalogMainView
+    ? (siteHeaderBannerSlidesQuery.data ?? [])
+    : [];
   // Оплаченные плитки продавцов — только на вкладке «Продавцы».
   const sellerStoreTilesQuery = useSellerPersonalCategoryCatalogTilesQuery({
     enabled:
@@ -275,27 +296,17 @@ export function AppShellCatalogGridSection({
     return <InlineErrorBanner>{catalogStatus.message}</InlineErrorBanner>;
   }
 
-  // «Категории» есть только там, где витрины категорий вообще показываются.
-  const canShowCategoriesTab = isHomeCatalogMainView && showCuratedCategoryLists;
-  const visibleHomeFeedSectionTabs = canShowCategoriesTab
+  // Вкладки «Главная / Продавцы» — там же, где витрины на главной.
+  const canShowSectionTabs = isHomeCatalogMainView && showCuratedCategoryLists;
+  const visibleHomeFeedSectionTabs = canShowSectionTabs
     ? HOME_FEED_SECTION_TABS
     : HOME_FEED_SECTION_TABS.slice(0, 1);
-  const activeHomeFeedSectionTab = canShowCategoriesTab ? homeFeedSectionTab : "home";
+  const activeHomeFeedSectionTab = canShowSectionTabs ? homeFeedSectionTab : "home";
   const isSellersTabActive = activeHomeFeedSectionTab === "sellers";
-  const isCategoriesTabActive = activeHomeFeedSectionTab === "categories";
   const isHomeProductFeedTabActive = activeHomeFeedSectionTab === "home";
 
   return (
     <>
-      {isHomeCatalogMainView && featuredRaffles.length > 0 ? (
-        <Suspense fallback={null}>
-          <LazyRaffleFeaturedHomeSection
-            raffles={featuredRaffles}
-            onOpenProducts={(raffleId) => navigate(buildRafflePath(raffleId))}
-            getManage={getFeaturedRaffleManage}
-          />
-        </Suspense>
-      ) : null}
       {isHomeCatalogMainView ? (
         <Suspense fallback={null}>
           <LazyUserStoriesStrip
@@ -310,8 +321,25 @@ export function AppShellCatalogGridSection({
           />
         </Suspense>
       ) : null}
+      {siteHeaderBannerSlides.length > 0 ? (
+        <Suspense fallback={null}>
+          <LazySiteHeaderBannerCarousel slides={siteHeaderBannerSlides} />
+        </Suspense>
+      ) : null}
+      {isHomeCatalogMainView && featuredRaffles.length > 0 ? (
+        <Suspense fallback={null}>
+          <LazyRaffleFeaturedHomeSection
+            raffles={featuredRaffles}
+            onOpenProducts={(raffleId) => navigate(buildRafflePath(raffleId))}
+            getManage={getFeaturedRaffleManage}
+          />
+        </Suspense>
+      ) : null}
       {showBoostProductsRow && boostProductsQuery.isError ? (
         <InlineErrorBanner>{boostProductsQuery.error.message}</InlineErrorBanner>
+      ) : null}
+      {showHomeSellerShelves && homeSellerShelvesQuery.isError ? (
+        <InlineErrorBanner>{homeSellerShelvesQuery.error.message}</InlineErrorBanner>
       ) : null}
       {/* Платное место — первым, над подборками админа. */}
       {showBoostProductsRow ? (
@@ -340,9 +368,7 @@ export function AppShellCatalogGridSection({
               className="home-feed-section-tab"
               aria-pressed={activeHomeFeedSectionTab === tab.id}
               onClick={() =>
-                setHomeFeedSectionTab(
-                  /** @type {"home" | "sellers" | "categories"} */ (tab.id),
-                )
+                setHomeFeedSectionTab(/** @type {"home" | "sellers"} */ (tab.id))
               }
             >
               {tab.label}
@@ -396,20 +422,6 @@ export function AppShellCatalogGridSection({
           </p>
         )
       ) : null}
-      {isCategoriesTabActive ? (
-        homeCuratedCategoryLists.length > 0 ? (
-          <HomeCuratedCategoryListsSection
-            lists={homeCuratedCategoryLists}
-            onOpenCategory={onOpenCuratedCategory}
-          />
-        ) : isCuratedCategoryListsLoading ? (
-          <CuratedCategoryListCarouselSkeleton />
-        ) : (
-          <p className="home-feed-section-empty">
-            {HOME_PAGE_UI.CATALOG_HOME_SECTION_CATEGORIES_EMPTY}
-          </p>
-        )
-      ) : null}
       {/* Лента остаётся смонтированной: её дозагрузка привязана к sentinel-ref. */}
       <div className="home-feed-section-panel" hidden={!isHomeProductFeedTabActive}>
         {isCatalogInitialLoading ? (
@@ -425,6 +437,7 @@ export function AppShellCatalogGridSection({
                 : selectedProductCategory
             }
             hasQuery={hasProductSearchQuery}
+            searchQuery={appliedProductSearchTerm}
             isMineMode={isMineMode}
             deletingProductId={deletingProductId}
             onSellerNameClick={onSellerNameClick}
@@ -463,6 +476,7 @@ export function AppShellCatalogGridSection({
             catalogNear={catalogNear}
             showFullWidthTier3Banners={showFullWidthTier3Banners}
             viewerRegionCode={viewerRegionCode}
+            homeSellerShelves={homeSellerShelves}
             sellerRaffleActive={sellerRaffleActive}
             onToggleRaffleParticipation={onToggleRaffleParticipation}
             raffleParticipationPendingProductId={raffleParticipationPendingProductId}
@@ -492,6 +506,10 @@ export function AppShellCatalogGridSection({
  *   categoryDisplaysStatus: { kind: string; message?: string };
  *   onFeedTileClick: (tile: import('../../../entities/product-category-display/lib/buildCatalogFeedTiles.js').CatalogFeedTile) => void;
  *   onCategoryClick: (item: import('../../../entities/product-category-display/model/types.js').ResolvedProductCategoryDisplay) => void;
+ *   onPersonalCategoryTileClick?: (tile: { _id: string; sellerId: string; labelRu: string }) => void;
+ *   personalCategoryTiles?: Array<{ _id: string; sellerId: string; labelRu: string; imageUrl?: string | null }>;
+ *   personalCategoryTilesLoading?: boolean;
+ *   personalCategoryTilesError?: string | null;
  *   onEditCategoryClick: (slug: import('../../../entities/product/model/types.js').ProductCategory) => void;
  *   onEditFeedTileClick: (tileKey: string) => void;
  *   selectedCategoryLabel: string | null;
@@ -520,6 +538,10 @@ export function AppShellCatalogSection({
   categoryDisplaysStatus,
   onFeedTileClick,
   onCategoryClick,
+  onPersonalCategoryTileClick,
+  personalCategoryTiles = [],
+  personalCategoryTilesLoading = false,
+  personalCategoryTilesError = null,
   onEditCategoryClick,
   onEditFeedTileClick,
   selectedCategoryLabel,
@@ -560,6 +582,10 @@ export function AppShellCatalogSection({
         }
         onFeedTileClick={onFeedTileClick}
         onCategoryClick={onCategoryClick}
+        onPersonalCategoryTileClick={onPersonalCategoryTileClick}
+        personalCategoryTiles={personalCategoryTiles}
+        personalCategoryTilesLoading={personalCategoryTilesLoading}
+        personalCategoryTilesError={personalCategoryTilesError}
         onEditCategoryClick={onEditCategoryClick}
         pendingCategoryKey={resolvingLandingCategoryKey}
         onEditFeedTileClick={onEditFeedTileClick}

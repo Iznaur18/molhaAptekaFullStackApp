@@ -5,8 +5,9 @@ import { createThemedStyles } from "@/shared/theme/createThemedStyles";
 
 /**
  * Паритет web `.home-feed-section-tabs` / `.home-feed-sellers` / SearchInput.css.
- * Web: `margin: space-4 0 space-3`.
- * marginTop: listHeader `gap` уже 8 → вычитаем, иначе boost→tabs = 24.
+ * Web: `margin: 0 0 space-3` — зазор сверху даёт `marginBottom` буста (= space-2).
+ * Mobile: listHeader `gap` 8 + boost `marginBottom` space-2 → `marginTop: -space-2`,
+ * иначе boost→tabs = 24; с компенсацией = 8 (как розыгрыш→буст).
  * marginBottom: каталог — sibling FlatList (не в gap) → полный space-3 = 12.
  * sellers/categories в header: `afterTabs` −gap, иначе tabs→panel = 20.
  */
@@ -15,7 +16,7 @@ export const useHomeFeedSectionTabStyles = createThemedStyles((theme) => ({
     flexDirection: "row",
     /** Web `.home-feed-section-tabs { gap: 0.6rem }` */
     gap: 9.6,
-    marginTop: theme.spacing[4] - HOME_FEED_SECTION_GAP,
+    marginTop: -theme.spacing[2],
     marginBottom: theme.spacing[3],
   },
   tab: {

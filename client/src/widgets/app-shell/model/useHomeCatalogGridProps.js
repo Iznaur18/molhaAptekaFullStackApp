@@ -21,6 +21,7 @@ export const useHomeCatalogGridProps = () => {
     activeCatalogBrowserCategory,
     selectedProductCategory,
     hasProductSearchQuery,
+    appliedProductSearchTerm,
     isMineMode,
     deletingProductId,
     handleDeleteMyProduct,
@@ -62,10 +63,7 @@ export const useHomeCatalogGridProps = () => {
     homeCuratedProductLists,
     showCuratedProductLists,
     curatedListsQuery,
-    homeCuratedCategoryLists,
     showCuratedCategoryLists,
-    curatedCategoryListsQuery,
-    handleHomeCuratedCategoryClick,
     handleSellerPersonalCategoryTileClick,
     handlePlaceProductClick,
     viewerRegionCode,
@@ -78,8 +76,6 @@ export const useHomeCatalogGridProps = () => {
 
   const isCuratedProductListsLoading =
     showCuratedProductLists && curatedListsQuery.isPending;
-  const isCuratedCategoryListsLoading =
-    showCuratedCategoryLists && curatedCategoryListsQuery.isPending;
   const isUserDataConfirmed = authUser?.isUserDataConfirmed === true;
 
   // Стабильная ссылка: уходит в каждую карточку ленты (memo). Стрелка прямо в
@@ -105,6 +101,7 @@ export const useHomeCatalogGridProps = () => {
       activeCatalogBrowserCategory,
       selectedProductCategory,
       hasProductSearchQuery,
+      appliedProductSearchTerm,
       isMineMode,
       deletingProductId,
       onDeleteMyProduct: handleDeleteMyProduct,
@@ -147,10 +144,7 @@ export const useHomeCatalogGridProps = () => {
       homeCuratedProductLists,
       showCuratedProductLists,
       isCuratedProductListsLoading,
-      homeCuratedCategoryLists,
       showCuratedCategoryLists,
-      isCuratedCategoryListsLoading,
-      onOpenCuratedCategory: handleHomeCuratedCategoryClick,
       onSellerPersonalCategoryClick: handleSellerPersonalCategoryTileClick,
       isUserDataConfirmed,
       onPlaceProductClick: handlePlaceProductClick,
@@ -175,6 +169,7 @@ export const useHomeCatalogGridProps = () => {
       activeCatalogBrowserCategory,
       selectedProductCategory,
       hasProductSearchQuery,
+      appliedProductSearchTerm,
       isMineMode,
       deletingProductId,
       handleDeleteMyProduct,
@@ -215,10 +210,7 @@ export const useHomeCatalogGridProps = () => {
       homeCuratedProductLists,
       showCuratedProductLists,
       isCuratedProductListsLoading,
-      homeCuratedCategoryLists,
       showCuratedCategoryLists,
-      isCuratedCategoryListsLoading,
-      handleHomeCuratedCategoryClick,
       handleSellerPersonalCategoryTileClick,
       isUserDataConfirmed,
       handlePlaceProductClick,

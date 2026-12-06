@@ -257,6 +257,13 @@ export {
 } from "./catalogTier3Banner.js";
 export type { CatalogTier3Product } from "./catalogTier3Banner.js";
 export {
+  CATALOG_HOME_SELLER_SHELF_ROW_INTERVAL,
+  insertHomeSellerShelvesIntoCatalogRows,
+  interleaveHomeSellerShelfMarkers,
+  isHomeSellerShelfMarker,
+} from "./catalogHomeSellerShelf.js";
+export type { HomeSellerShelfMarker } from "./catalogHomeSellerShelf.js";
+export {
   getProductNonEmptyCharacteristics,
   hasProductCharacteristicsContent,
   hasProductDescriptionContent,
@@ -446,3 +453,25 @@ export type {
   CatalogFiltersDraft,
   CatalogFiltersFlagKey,
 } from "./catalogFilters.js";
+export { parseCatalogSearchProductId } from "./parseCatalogSearchProductId.js";
+export {
+  SOFT_PANEL_ENTER_EASING,
+  SOFT_PANEL_EXIT_EASING,
+  SOFT_PANEL_MOTION,
+  SOFT_PANEL_MOTION_ID,
+} from "./softPanelMotion.js";
+export type { SoftPanelMotion } from "./softPanelMotion.js";
+export {
+  RAFFLE_BRAND_INTRO_MOTION,
+  armRaffleBrandIntro,
+  clearRaffleBrandIntro,
+  consumeRaffleBrandIntro,
+  flushRaffleBrandIntroNavigate,
+  getRaffleBrandIntroGeneration,
+  isRaffleBrandIntroPending,
+  peekRaffleBrandIntroArmed,
+  resetRaffleBrandIntroArm,
+  subscribeRaffleBrandIntro,
+} from "./raffleBrandIntroMotion.js";
+export type { RaffleBrandIntroMotion } from "./raffleBrandIntroMotion.js";
+export { resolveRaffleOrganizerDisplayName } from "./resolveRaffleOrganizerDisplayName.js";

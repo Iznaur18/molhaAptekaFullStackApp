@@ -5,10 +5,11 @@
   width: 100%;
   margin: 0;
   padding: 0.75rem 0.875rem;
-  border: 1px solid var(--iz-color-border);
+  border: 1px solid var(--iz-color-ink);
   border-radius: 0.875rem;
-  background: var(--iz-color-surface-muted);
-  color: inherit;
+  /* Как active modal-section-tabs в content-switcher — nearBlack. */
+  background: var(--iz-color-ink);
+  color: var(--iz-color-on-contrast);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -19,8 +20,12 @@
 }
 
 .product-details-feature-card:hover:not(:disabled) {
-  background: var(--iz-color-action-soft);
-  border-color: color-mix(in srgb, var(--iz-color-action) 28%, var(--iz-color-border));
+  background: color-mix(in srgb, var(--iz-color-on-contrast) 10%, var(--iz-color-ink));
+  border-color: color-mix(
+    in srgb,
+    var(--iz-color-on-contrast) 10%,
+    var(--iz-color-ink)
+  );
 }
 
 .product-details-feature-card:focus-visible {
@@ -40,8 +45,8 @@
   width: 2.75rem;
   height: 2.75rem;
   border-radius: 0.75rem;
-  background: var(--iz-color-surface);
-  color: var(--iz-color-action);
+  background: color-mix(in srgb, var(--iz-color-on-contrast) 14%, transparent);
+  color: var(--iz-color-on-contrast);
 }
 
 .product-details-feature-card__text {
@@ -56,11 +61,7 @@
   font-size: 0.95rem;
   font-weight: 700;
   line-height: 1.25;
-  color: var(--iz-color-ink);
-}
-
-:root[data-theme="dark"] .product-details-feature-card__title {
-  color: var(--iz-color-text);
+  color: var(--iz-color-on-contrast);
 }
 
 .product-details-feature-card__subtitle {
@@ -74,6 +75,28 @@
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  color: var(--iz-color-action);
+  color: var(--iz-color-on-contrast);
   opacity: 0.85;
+}
+
+/* Dark: как active tab content-switcher — elevated + белый текст. */
+:root[data-theme="dark"] .product-details-feature-card {
+  border-color: #ffffff;
+  background: var(--iz-color-surface-elevated);
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .product-details-feature-card:hover:not(:disabled) {
+  background: color-mix(in srgb, #ffffff 8%, var(--iz-color-surface-elevated));
+  border-color: #ffffff;
+}
+
+:root[data-theme="dark"] .product-details-feature-card__icon {
+  background: color-mix(in srgb, #ffffff 14%, transparent);
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .product-details-feature-card__title,
+:root[data-theme="dark"] .product-details-feature-card__chevron {
+  color: #ffffff;
 }

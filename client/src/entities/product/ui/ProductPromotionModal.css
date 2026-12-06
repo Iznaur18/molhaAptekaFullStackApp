@@ -20,7 +20,7 @@
   }
 
   .product-promotion-modal {
-    border-radius: var(--iz-radius-modal);
+    border-radius: var(--iz-radius-sheet);
   }
 }
 

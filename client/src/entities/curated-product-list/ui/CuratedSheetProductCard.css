@@ -1,0 +1,177 @@
+/* Lavka-style card for «Все» sheet: photo, price, name, + cart. */
+.curated-sheet-product-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  color: inherit;
+}
+
+.curated-sheet-product-card__media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 1.375rem;
+  background: var(--iz-color-surface-muted);
+}
+
+@supports (corner-shape: squircle) {
+  .curated-sheet-product-card__media {
+    border-radius: 1.5rem;
+    corner-shape: squircle;
+  }
+}
+
+.curated-sheet-product-card__image-btn {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.curated-sheet-product-card__image-btn:focus-visible {
+  outline: 2px solid var(--iz-color-action);
+  outline-offset: -2px;
+}
+
+.curated-sheet-product-card__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.curated-sheet-product-card__add {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  z-index: 2;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--iz-color-border);
+  border-radius: 999px;
+  background: var(--iz-color-surface);
+  color: var(--iz-color-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--iz-color-ink) 12%, transparent);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.curated-sheet-product-card__plus {
+  position: relative;
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.curated-sheet-product-card__plus-bar {
+  position: absolute;
+  background: currentColor;
+  border-radius: 999px;
+}
+
+.curated-sheet-product-card__plus-bar--h {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 3.5px;
+  transform: translateY(-50%);
+}
+
+.curated-sheet-product-card__plus-bar--v {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 3.5px;
+  transform: translateX(-50%);
+}
+
+.curated-sheet-product-card__add:hover {
+  border-color: var(--iz-color-action);
+  color: var(--iz-color-action);
+}
+
+.curated-sheet-product-card__add:focus-visible {
+  outline: 2px solid var(--iz-color-action);
+  outline-offset: 2px;
+}
+
+.curated-sheet-product-card__add:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.curated-sheet-product-card__add--in-cart {
+  border-color: var(--iz-color-action);
+  background: var(--iz-color-action-soft);
+  color: var(--iz-color-action);
+}
+
+.curated-sheet-product-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.curated-sheet-product-card__meta:focus-visible {
+  outline: 2px solid var(--iz-color-action);
+  outline-offset: 2px;
+}
+
+.curated-sheet-product-card__price {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--iz-color-action);
+}
+
+.curated-sheet-product-card__name {
+  margin: 0;
+  padding: 0 2px;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--iz-color-text);
+}

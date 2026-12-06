@@ -5,6 +5,7 @@ import {
   getSellerPersonalCategoryConfig,
   submitSellerPersonalCategoryCampaign,
 } from "../../services/seller-personal-category/sellerPersonalCategory.js";
+import { getSellerPersonalCategoryHomeShelves } from "../../services/seller-personal-category/getSellerPersonalCategoryHomeShelves.js";
 import { successRes } from "../../services/http/index.js";
 
 export const getSellerPersonalCategoryConfigController = async (req, res) => {
@@ -20,6 +21,20 @@ export const getSellerPersonalCategoryCatalogTilesController = async (req, res) 
     queryRegionCode: req.query.regionCode,
   });
   const result = await getSellerPersonalCategoryCatalogTiles({ viewerRegionCode });
+  return successRes(res, result);
+};
+
+export const getSellerPersonalCategoryHomeShelvesController = async (req, res) => {
+  const { resolveViewerRegionCodeForRequest } =
+    await import("../../services/user/userRegionCatalogFilter.js");
+  const viewerRegionCode = await resolveViewerRegionCodeForRequest({
+    userId: req.userId,
+    queryRegionCode: req.query.regionCode,
+  });
+  const result = await getSellerPersonalCategoryHomeShelves({
+    viewerRegionCode,
+    viewerUserId: req.userId ? String(req.userId) : null,
+  });
   return successRes(res, result);
 };
 

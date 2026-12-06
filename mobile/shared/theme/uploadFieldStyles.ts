@@ -295,6 +295,26 @@ export const useAddToCartButtonStyles = createThemedStyles((theme) => ({
     fontWeight: OOS_BTN.fontWeight,
     fontSize: OOS_BTN.fontSize,
   },
+  /** Dock: высота/паддинг как `detailDockAddButton`, muted fill. */
+  detailDockOutOfStockButton: {
+    marginTop: 0,
+    width: "100%",
+    minHeight: 48,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: 20,
+    backgroundColor: theme.colors.surfaceMuted,
+    alignItems: "center",
+    justifyContent: "center",
+    ...(Platform.OS === "ios" ? { borderCurve: "continuous" as const } : null),
+  },
+  detailDockOutOfStockButtonText: {
+    color: theme.colors.textMuted,
+    fontWeight: "600",
+    fontSize: 16.3,
+  },
   teaserBlockedButton: {
     flexShrink: 0,
     paddingVertical: 10,
@@ -435,6 +455,16 @@ export const useAddToCartButtonStyles = createThemedStyles((theme) => ({
   cardButtonText: {
     fontSize: 12.48,
   },
+  /** Паритет web `.add-to-cart--in-cart` на карточке главной. */
+  cardGoToCartButton: {
+    borderColor: theme.colors.success,
+    backgroundColor: theme.colors.success,
+  },
+  cardGoToCartButtonText: {
+    color: "#ffffff",
+    fontSize: 12.48,
+    fontWeight: CART_BTN.fontWeight,
+  },
   cardStepper: {
     height: PRODUCT_CARD_MOBILE_CATALOG_LAYOUT.actionHeight,
     paddingVertical: 0,
@@ -467,6 +497,25 @@ export const useAddToCartButtonStyles = createThemedStyles((theme) => ({
   },
   bannerButtonText: {
     /* danger fill: onContrast в dark тёмный. */
+    color: "#ffffff",
+    fontSize: 14.72,
+    fontWeight: "600",
+    lineHeight: 17.7,
+  },
+  /** Паритет web `.add-to-cart--in-cart` на баннере ленты. */
+  bannerGoToCartButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7.2,
+    paddingVertical: 8.8,
+    paddingHorizontal: 13.6,
+    borderWidth: 1,
+    borderColor: theme.colors.success,
+    borderRadius: 10.5,
+    backgroundColor: theme.colors.success,
+  },
+  bannerGoToCartButtonText: {
     color: "#ffffff",
     fontSize: 14.72,
     fontWeight: "600",

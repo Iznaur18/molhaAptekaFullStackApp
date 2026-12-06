@@ -1,0 +1,55 @@
+/* Brand intro: home «Открыть розыгрыш» → страница розыгрыша. */
+.raffle-brand-intro {
+  --raffle-brand-intro-enter-ms: 400ms;
+  --raffle-brand-intro-fade-ms: 450ms;
+
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0)
+    env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+  border: none;
+  background: #f25623;
+  color: #ffffff;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--raffle-brand-intro-enter-ms)
+    cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+.raffle-brand-intro--visible {
+  opacity: 1;
+}
+
+.raffle-brand-intro--fading {
+  opacity: 0;
+  transition-duration: var(--raffle-brand-intro-fade-ms);
+}
+
+.raffle-brand-intro__wordmark {
+  margin: 0;
+  font-family: var(--iz-font-display);
+  font-size: clamp(2.75rem, 12vw, 5.5rem);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-transform: lowercase;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .raffle-brand-intro {
+    --raffle-brand-intro-enter-ms: 0ms;
+    --raffle-brand-intro-fade-ms: 0ms;
+    transition: none;
+  }
+}

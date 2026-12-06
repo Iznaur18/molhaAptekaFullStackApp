@@ -1,9 +1,15 @@
 import { useCallback, useMemo } from "react";
 import { splitCatalogNearProducts } from "@molha/api-contract";
+import {
+  interleaveHomeSellerShelfMarkers,
+  isHomeSellerShelfMarker,
+  parseCatalogSearchProductId,
+} from "@izibuy/shared-lib";
 
 import { HOME_PAGE_UI } from "../../../shared/config/appUiCopy.js";
 import { InlineErrorBanner } from "../../../shared/ui/InlineErrorBanner/InlineErrorBanner.jsx";
 import { shouldShowProductTier3BannerFullWidth } from "../../../entities/product/lib/shouldShowProductTier3BannerFullWidth.js";
+import { HomeSellerShelfSection } from "../../../entities/seller-personal-category/ui/HomeSellerShelfSection.jsx";
 import { resolveClientViewerRegionCode } from "../../../entities/region/lib/viewerRegion.js";
 import { interleaveCatalogTier3Banners } from "../lib/interleaveCatalogTier3Banners.js";
 import { useCatalogGridColumnCount } from "../model/useCatalogGridColumnCount.js";
@@ -16,6 +22,7 @@ import { CatalogGridProductCard } from "./CatalogGridProductCard.jsx";
  *   products: import('../../../entities/product/model/types.js').ProductFromApi[];
  *   selectedProductCategory: import('../../../entities/product/model/types.js').ProductCategory | null;
  *   hasQuery: boolean;
+ *   searchQuery?: string;
  *   isMineMode: boolean;
  *   deletingProductId: string | null;
  *   onSellerNameClick: (userId: string) => void;
@@ -51,6 +58,12 @@ import { CatalogGridProductCard } from "./CatalogGridProductCard.jsx";
  *   catalogNear?: boolean;
  *   showFullWidthTier3Banners?: boolean;
  *   viewerRegionCode?: string | null;
+ *   homeSellerShelves?: Array<{
+ *     sellerId: string;
+ *     labelRu: string;
+ *     imageUrl?: string | null;
+ *     products: import('../../../entities/product/model/types.js').ProductFromApi[];
+ *   }>;
  *   highlightRaffleProducts?: boolean;
  *   sellerRaffleActive?: boolean;
  *   onToggleRaffleParticipation?: (
@@ -66,6 +79,7 @@ export function HomeCatalogGrid({
   products,
   selectedProductCategory,
   hasQuery,
+  searchQuery = "",
   isMineMode,
   deletingProductId,
   onSellerNameClick,
@@ -101,6 +115,7 @@ export function HomeCatalogGrid({
   catalogNear = false,
   showFullWidthTier3Banners = false,
   viewerRegionCode = null,
+  homeSellerShelves = null,
   highlightRaffleProducts = false,
   sellerRaffleActive = false,
   onToggleRaffleParticipation,
@@ -113,6 +128,9 @@ export function HomeCatalogGrid({
       ? viewerRegionCode.trim()
       : resolveClientViewerRegionCode(null);
   const shouldInterleaveTier3Banners = showFullWidthTier3Banners && !isMineMode;
+  const sellerShelves = Array.isArray(homeSellerShelves) ? homeSellerShelves : [];
+  const shouldInterleaveSellerShelves =
+    !isMineMode && !catalogNear && sellerShelves.length > 0;
 
   const nearSplit = useMemo(() => {
     if (!catalogNear || isMineMode) {
@@ -126,25 +144,43 @@ export function HomeCatalogGrid({
   );
 
   const columnCount = useCatalogGridColumnCount(null, true);
-  const displayProducts = useMemo(
-    () =>
-      interleaveCatalogTier3Banners(products, columnCount, {
-        enabled: shouldInterleaveTier3Banners,
-      }),
-    [columnCount, products, shouldInterleaveTier3Banners],
-  );
+  const displayProducts = useMemo(() => {
+    const withTier3 = interleaveCatalogTier3Banners(products, columnCount, {
+      enabled: shouldInterleaveTier3Banners,
+    });
+    return interleaveHomeSellerShelfMarkers(withTier3, sellerShelves, columnCount, {
+      enabled: shouldInterleaveSellerShelves,
+      isFullWidthItem: (item) =>
+        shouldShowProductTier3BannerFullWidth(item, {
+          isMineMode,
+          showFullWidthTier3Banners,
+        }),
+    });
+  }, [
+    columnCount,
+    isMineMode,
+    products,
+    sellerShelves,
+    shouldInterleaveSellerShelves,
+    shouldInterleaveTier3Banners,
+    showFullWidthTier3Banners,
+  ]);
 
   const nearDisplaySplit = useMemo(() => {
     if (!hasNearRegionSection) {
       return null;
     }
-    return splitCatalogNearProducts(displayProducts);
+    const productOnly = displayProducts.filter(
+      (item) => !isHomeSellerShelfMarker(item),
+    );
+    return splitCatalogNearProducts(productOnly);
   }, [displayProducts, hasNearRegionSection]);
 
   // Стабильные: от них зависит нарезка ленты на блоки (CatalogGridBlocks).
   const getProductKey = useCallback((product) => String(product._id), []);
   const isFullWidthProduct = useCallback(
     (product) =>
+      isHomeSellerShelfMarker(product) ||
       shouldShowProductTier3BannerFullWidth(product, {
         isMineMode,
         showFullWidthTier3Banners,
@@ -183,7 +219,11 @@ export function HomeCatalogGrid({
 
   const emptyMessage = (() => {
     if (products.length > 0) return "";
-    if (hasQuery) return HOME_PAGE_UI.EMPTY_BY_QUERY;
+    if (hasQuery) {
+      return parseCatalogSearchProductId(searchQuery)
+        ? HOME_PAGE_UI.EMPTY_BY_PRODUCT_ID
+        : HOME_PAGE_UI.EMPTY_BY_QUERY;
+    }
     if (!isMineMode && catalogNear) {
       return HOME_PAGE_UI.EMPTY_NEAR_FILTER;
     }
@@ -220,14 +260,35 @@ export function HomeCatalogGrid({
     return HOME_PAGE_UI.EMPTY_NO_PRODUCTS;
   })();
 
-  const renderProductCard = (product) => (
-    <CatalogGridProductCard
-      key={product._id}
-      product={product}
-      promotionFullWidth={isFullWidthProduct(product)}
-      {...cardProps}
-    />
-  );
+  const renderProductCard = (item) => {
+    if (isHomeSellerShelfMarker(item)) {
+      return (
+        <div
+          key={item._id}
+          className="app-shell__cell app-shell__cell--tier3-full-width"
+          role="listitem"
+        >
+          <HomeSellerShelfSection
+            shelf={item.shelf}
+            onOpenProduct={onOpenProductDetails}
+            onOpenSeller={onSellerNameClick}
+          />
+        </div>
+      );
+    }
+
+    return (
+      <CatalogGridProductCard
+        key={item._id}
+        product={item}
+        promotionFullWidth={shouldShowProductTier3BannerFullWidth(item, {
+          isMineMode,
+          showFullWidthTier3Banners,
+        })}
+        {...cardProps}
+      />
+    );
+  };
 
   /**
    * @param {import('../../../entities/product/model/types.js').ProductFromApi[]} items

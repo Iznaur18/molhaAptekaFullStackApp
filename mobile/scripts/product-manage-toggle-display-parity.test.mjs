@@ -15,6 +15,9 @@ test("mobile ProductManageToggleRow uses themed styles and variant", async () =>
   assert.match(source, /ProductManageToggleRowVariant/);
   assert.match(source, /useProductManageToggleRowStyles/);
   assert.match(source, /imageUrl\?: string \| null/);
+  assert.match(source, /Platform\.OS === "web"/);
+  assert.match(source, /tabIndex: -1/);
+  assert.match(source, /handleActivate/);
 });
 
 test("mobile ProductEditManageSection wires installment manage toggle", async () => {

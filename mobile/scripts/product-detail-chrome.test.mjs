@@ -240,8 +240,12 @@ test("mobile product description panel matches web content-switcher chrome", () 
   assert.match(panelBlock, /backgroundColor:\s*"transparent"/);
   assert.match(tabBlock, /minHeight:\s*CS\.tabMinHeight/);
   assert.match(tabBlock, /borderColor:\s*theme\.colors\.borderStrong/);
-  assert.match(tabActiveBlock, /backgroundColor:\s*theme\.colors\.ink/);
-  assert.match(tabActiveBlock, /borderColor:\s*theme\.colors\.ink/);
+  assert.match(tabActiveBlock, /backgroundColor:\s*theme\.colors\.action/);
+  assert.match(tabActiveBlock, /borderColor:\s*theme\.colors\.action/);
+  assert.match(
+    webCss,
+    /\.modal-section-tabs__tab_active\s*\{[^}]*background:\s*var\(--iz-color-action\)/,
+  );
 });
 
 test("mobile product characteristics row matches web key-value layout", () => {
@@ -296,16 +300,26 @@ test("mobile seller preview matches web product-details-seller-preview chrome", 
 
   assert.match(layout, /rootPadding: 14/);
   assert.match(layout, /avatarSize: 56/);
+  assert.match(layout, /PRODUCT_DETAILS_SELLER_PREVIEW_METRICS_STACK_MAX_WIDTH = 360/);
+  assert.match(layout, /resolveSellerPreviewMetricsStacked/);
   assert.match(webCss, /padding: 0\.875rem/);
   assert.match(webCss, /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(webCss, /@container seller-preview \(max-width: 22\.5rem\)/);
   assert.match(
     webPageCss,
     /product-details-modal--page-split \.product-details-seller-preview/,
   );
   assert.match(sellerStylesBlock, /backgroundColor:\s*theme\.colors\.surfaceMuted/);
   assert.match(sellerStylesBlock, /rootSplit:/);
+  assert.match(
+    sellerStylesBlock,
+    /marginHorizontal:\s*layout\.contentPaddingHorizontal/,
+  );
   assert.match(sellerStylesBlock, /marginHorizontal: 0/);
+  assert.match(sellerStylesBlock, /metricsStacked:/);
   assert.match(preview, /presentation === "split-rest" && styles\.rootSplit/);
+  assert.match(preview, /resolveSellerPreviewMetricsStacked/);
+  assert.match(preview, /metricsStacked && styles\.metricsStacked/);
   // Нажатое состояние переехало в ProductDetailsSellerStorefrontButton и
   // записано тернарником, а не &&. Гарантия та же: у карточки продавца есть
   // отклик на нажатие.
@@ -409,6 +423,7 @@ test("product detail dock CTA uses AddToCartButton only", () => {
   assert.match(purchaseActions, /BlockedPurchaseButton/);
   const blockedButton = readFile(MOBILE_ROOT, "shared/ui/BlockedPurchaseButton.tsx");
   assert.match(blockedButton, /detailOutOfStockButton/);
+  assert.match(blockedButton, /detailDockOutOfStockButton/);
   assert.match(purchaseActions, /OutOfStockPurchaseButton/);
   assert.doesNotMatch(purchaseActions, /buttonDisabled/);
   assert.doesNotMatch(purchaseActions, /AUCTION_SHORTCUT/);
@@ -418,6 +433,8 @@ test("product detail dock CTA uses AddToCartButton only", () => {
   assert.match(addToCart, /PRODUCT_DETAIL_DOCK_CTA_BORDER_RADIUS/);
   assert.match(cartStyles, /PRODUCT_DETAIL_DOCK_CTA_BORDER_RADIUS = 20/);
   assert.match(cartStyles, /detailOutOfStockButton:/);
+  assert.match(cartStyles, /detailDockOutOfStockButton:[\s\S]*minHeight: 48/);
+  assert.match(cartStyles, /detailDockAddButton:[\s\S]*minHeight: 48/);
   assert.match(cartStyles, /backgroundColor: theme\.colors\.surfaceMuted/);
   assert.match(cartStyles, /ADD_TO_CART_BUTTON_LAYOUT/);
   assert.match(cartStyles, /loginButton:[\s\S]*backgroundColor: theme\.colors\.action/);
@@ -437,12 +454,24 @@ test("mobile product detail screen is outside tabs and uses dock-only scroll pad
   const layoutLib = readFile(MOBILE_ROOT, "shared/lib/productDetailScreenLayout.ts");
   const styles = readFile(MOBILE_ROOT, "shared/theme/catalogProductStyles.ts");
   const tabLayout = readFile(MOBILE_ROOT, "app/(tabs)/_layout.tsx");
+  const screen = readFile(MOBILE_ROOT, "app/product/[id].tsx");
+  const skeleton = readFile(
+    MOBILE_ROOT,
+    "features/product-detail/ui/ProductDetailsSkeleton.tsx",
+  );
 
   assert.match(rootLayout, /name="product\/\[id\]"/);
   assert.doesNotMatch(tabLayout, /product\/\[id\]/);
   assert.match(layoutLib, /PRODUCT_DETAIL_DOCK_SCROLL_PADDING = 100/);
   assert.match(styles, /PRODUCT_DETAIL_DOCK_SCROLL_PADDING/);
   assert.doesNotMatch(styles, /DETAIL_DOCK_SCROLL_PADDING = 124/);
+  /* Edge-bleed: top inset в contentContainer, не на корне screen (как home). */
+  assert.match(
+    screen,
+    /paddingTop:\s*insets\.top,\s*paddingBottom:\s*scrollPaddingBottom/,
+  );
+  assert.doesNotMatch(screen, /styles\.screen,\s*\{\s*paddingTop:\s*insets\.top/);
+  assert.doesNotMatch(skeleton, /styles\.screen,\s*\{\s*paddingTop:\s*insets\.top/);
 });
 
 test("mobile installment tab matches web buyer hint and docked submit", () => {

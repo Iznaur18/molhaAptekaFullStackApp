@@ -2,24 +2,32 @@ import {
   PRODUCT_BUY_N_FREE_THRESHOLD_MAX,
   PRODUCT_BUY_N_FREE_THRESHOLD_MIN,
 } from "@izibuy/shared-lib";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
+  Dimensions,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { WHOLESALE_PRICE_SHEET_LAYOUT as WS } from "@/entities/product/lib/wholesalePriceSheetLayout";
+import { useWholesalePriceSheetAnimation } from "@/entities/product/model/useWholesalePriceSheetAnimation";
 import { useMyProductMutations } from "@/entities/product/model/useMyProductMutations";
 import { CREATE_PRODUCT_UI } from "@/shared/config";
 import { keepDigitsOnly } from "@/shared/lib/rubPriceInput";
+import { textInputFocusScrollProps } from "@/shared/lib/scrollTextInputIntoViewOnFocus";
+import { useAnimatedKeyboardBottomPaddingStyle } from "@/shared/lib/useAnimatedKeyboardBottomPaddingStyle";
+import { useKeyboardBottomInset } from "@/shared/lib/useKeyboardBottomInset";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
-import { useInstallmentProgramModalStyles } from "@/shared/theme/sellerFlowStyles";
+import { useWholesalePriceSheetStyles } from "@/shared/theme/wholesalePriceSheetStyles";
+import { AppButton } from "@/shared/ui/AppButton";
+import { ModalSheetGradientBackdrop } from "@/shared/ui/ModalSheetGradientBackdrop";
 
 type CatalogProduct = Record<string, unknown> & { _id: string };
 
@@ -34,6 +42,9 @@ type ProductBuyNFreeModalProps = {
 
 const THRESHOLD_MAX_LENGTH = 2;
 
+/**
+ * «Бесплатно от N» — bottom sheet как web `wholesale-price-modal`.
+ */
 export const ProductBuyNFreeModal = ({
   visible,
   product,
@@ -41,11 +52,11 @@ export const ProductBuyNFreeModal = ({
   onSaved,
   embedded = false,
 }: ProductBuyNFreeModalProps) => {
-  const styles = useInstallmentProgramModalStyles();
+  const styles = useWholesalePriceSheetStyles();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
-  const headerInsetTop = Math.max(insets.top, 16);
-  const footerInsetBottom = Math.max(insets.bottom, 12);
+  const keyboardBottomInset = useKeyboardBottomInset();
+  const keyboardPaddingStyle = useAnimatedKeyboardBottomPaddingStyle();
   const { patchMutation } = useMyProductMutations();
 
   const [threshold, setThreshold] = useState(String(PRODUCT_BUY_N_FREE_THRESHOLD_MIN));
@@ -53,6 +64,10 @@ export const ProductBuyNFreeModal = ({
 
   const productId = product?._id != null ? String(product._id) : "";
   const isSubmitting = patchMutation.isPending;
+
+  const sheetSlideDistance = useMemo(() => Dimensions.get("window").height, []);
+  const { modalVisible, backdropAnimatedStyle, sheetAnimatedStyle } =
+    useWholesalePriceSheetAnimation(visible, sheetSlideDistance);
 
   useEffect(() => {
     if (!visible || !product) {
@@ -97,22 +112,35 @@ export const ProductBuyNFreeModal = ({
     }
   };
 
-  if (!visible) {
+  if (!modalVisible) {
     return null;
   }
 
+  const actionsDisabled = isSubmitting || !productId;
+  const footerPaddingBottom =
+    keyboardBottomInset > 0
+      ? WS.footerPaddingHorizontal
+      : Math.max(insets.bottom, WS.footerPaddingHorizontal);
+
   const sheet = (
-    <View style={styles.overlay}>
-      <View style={styles.card}>
-        <View style={[styles.header, { paddingTop: headerInsetTop }]}>
+    <Animated.View style={[styles.backdrop, keyboardPaddingStyle]}>
+      <Animated.View
+        style={[StyleSheet.absoluteFillObject, backdropAnimatedStyle]}
+        pointerEvents="none"
+      >
+        <ModalSheetGradientBackdrop />
+      </Animated.View>
+      <Pressable
+        style={styles.dismiss}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={CREATE_PRODUCT_UI.BUY_N_FREE_MODAL_CLOSE}
+      />
+      <Animated.View style={[styles.panel, sheetAnimatedStyle]}>
+        <View style={styles.header}>
           <Text style={styles.title}>{CREATE_PRODUCT_UI.BUY_N_FREE_MODAL_TITLE}</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={CREATE_PRODUCT_UI.BUY_N_FREE_MODAL_CLOSE}
-            onPress={onClose}
-            style={styles.closeButton}
-          >
-            <Text style={styles.closeButtonText}>×</Text>
+          <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button">
+            <Text style={styles.close}>{CREATE_PRODUCT_UI.BUY_N_FREE_MODAL_CLOSE}</Text>
           </Pressable>
         </View>
 
@@ -120,11 +148,10 @@ export const ProductBuyNFreeModal = ({
           style={styles.bodyScroll}
           contentContainerStyle={styles.body}
           keyboardShouldPersistTaps="handled"
+          bounces={false}
         >
-          <Text style={styles.info}>{CREATE_PRODUCT_UI.BUY_N_FREE_MODAL_HINT}</Text>
-
-          <View style={styles.rowField}>
-            <Text style={styles.fieldLabel}>
+          <View style={styles.field}>
+            <Text style={styles.label}>
               {CREATE_PRODUCT_UI.BUY_N_FREE_MODAL_THRESHOLD_LABEL}
             </Text>
             <TextInput
@@ -133,9 +160,11 @@ export const ProductBuyNFreeModal = ({
               keyboardType="number-pad"
               editable={!isSubmitting}
               maxLength={THRESHOLD_MAX_LENGTH}
+              placeholderTextColor={theme.colors.textMuted}
               onChangeText={(text) => {
                 setThreshold(keepDigitsOnly(text).replace(/^0+(?=\d)/, ""));
               }}
+              {...textInputFocusScrollProps}
             />
           </View>
 
@@ -144,29 +173,27 @@ export const ProductBuyNFreeModal = ({
               {error}
             </Text>
           ) : null}
+
+          <Text style={styles.hint}>{CREATE_PRODUCT_UI.BUY_N_FREE_MODAL_HINT}</Text>
         </ScrollView>
 
-        <View style={[styles.footer, { paddingBottom: footerInsetBottom }]}>
-          <Pressable
-            style={[
-              styles.saveButton,
-              (isSubmitting || !productId) && styles.buttonDisabled,
-            ]}
-            accessibilityRole="button"
-            disabled={isSubmitting || !productId}
-            onPress={() => void handleSave()}
-          >
-            {isSubmitting ? (
-              <ActivityIndicator color={theme.colors.onContrast} />
-            ) : (
-              <Text style={styles.saveButtonText}>
-                {CREATE_PRODUCT_UI.BUY_N_FREE_MODAL_SAVE}
-              </Text>
-            )}
-          </Pressable>
+        <View style={[styles.footer, { paddingBottom: footerPaddingBottom }]}>
+          <AppButton
+            label={
+              isSubmitting
+                ? CREATE_PRODUCT_UI.BUY_N_FREE_MODAL_PENDING
+                : CREATE_PRODUCT_UI.BUY_N_FREE_MODAL_SAVE
+            }
+            variant="primary"
+            disabled={actionsDisabled}
+            onPress={() => {
+              void handleSave();
+            }}
+            style={styles.footerButton}
+          />
         </View>
-      </View>
-    </View>
+      </Animated.View>
+    </Animated.View>
   );
 
   if (embedded) {
@@ -179,9 +206,9 @@ export const ProductBuyNFreeModal = ({
 
   return (
     <Modal
-      visible={visible}
-      animationType={Platform.OS === "web" ? "none" : "slide"}
+      visible={modalVisible}
       transparent
+      animationType="none"
       onRequestClose={onClose}
     >
       {sheet}

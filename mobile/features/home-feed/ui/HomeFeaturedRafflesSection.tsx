@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { useCallback } from "react";
 import { View } from "react-native";
 
+import { armRaffleBrandIntro } from "@/entities/raffle/lib/raffleBrandIntroMotion";
 import type { RaffleFromApi } from "@/entities/raffle/model/types";
 import { HomeFeaturedRafflesRevealButton } from "@/features/home-feed/ui/HomeFeaturedRafflesRevealButton";
 import { HOME_FEED_UI } from "@/shared/config";
@@ -23,7 +24,10 @@ export const HomeFeaturedRafflesSection = ({
     if (!firstId) {
       return;
     }
-    router.push(`/raffle/${String(firstId)}` as never);
+    const raffleId = String(firstId);
+    armRaffleBrandIntro(() => {
+      router.push(`/raffle/${raffleId}` as never);
+    });
   }, [raffles, router]);
 
   if (!hasRaffles) {

@@ -10,6 +10,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useProfileAccountNestedListScroll } from "@/features/profile-tab/model/ProfileAccountScrollContext";
 
@@ -39,12 +40,15 @@ export const ProfileAccountScrollBody = ({
   onScrollOffsetChange,
   keyboardBottomInset = 0,
 }: ProfileAccountScrollBodyProps): ReactElement => {
+  const insets = useSafeAreaInsets();
   const { outerScrollOwns, scrollEnabled, resolveListStyle } =
     useProfileAccountNestedListScroll();
 
   const listStyle = resolveListStyle(style);
   const keyboardPad =
     keyboardBottomInset > 0 ? { paddingBottom: keyboardBottomInset + 24 } : null;
+  /* Drawer hub: top inset в content — скролл под статус-бар (как home). */
+  const drawerTopPad = outerScrollOwns ? null : { paddingTop: insets.top };
 
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     onScrollOffsetChange?.(event.nativeEvent.contentOffset.y);
@@ -71,7 +75,7 @@ export const ProfileAccountScrollBody = ({
       ref={scrollRef}
       style={listStyle}
       scrollEnabled={scrollEnabled}
-      contentContainerStyle={[contentContainerStyle, keyboardPad]}
+      contentContainerStyle={[drawerTopPad, contentContainerStyle, keyboardPad]}
       accessibilityLabel={accessibilityLabel}
       refreshControl={refreshControl}
       keyboardShouldPersistTaps="handled"

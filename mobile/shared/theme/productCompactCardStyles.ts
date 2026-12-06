@@ -12,6 +12,9 @@ const useProductCompactCardBaseStyles = createThemedStyles((theme) => {
   const BC = resolveProductCardBadgeColors(theme.colors);
   return {
     card: {
+      width: "100%",
+      minWidth: 0,
+      overflow: "hidden",
       gap: L.cardGap,
       paddingVertical: L.paddingVertical,
       paddingHorizontal: L.paddingHorizontal,
@@ -24,6 +27,8 @@ const useProductCompactCardBaseStyles = createThemedStyles((theme) => {
       flexDirection: "row",
       gap: L.topRowGap,
       alignItems: "flex-start",
+      width: "100%",
+      minWidth: 0,
     },
     thumbWrap: {
       width: L.thumbSize,
@@ -84,18 +89,12 @@ const useProductCompactCardBaseStyles = createThemedStyles((theme) => {
       minWidth: 0,
       gap: 4,
     },
-    statusRowScroll: {
-      alignSelf: "stretch",
-      maxWidth: "100%",
-      flexGrow: 0,
-    },
     statusRow: {
-      flexDirection: "row",
-      flexWrap: "nowrap",
       gap: 4,
-      alignItems: "center",
     },
     statusPill: {
+      flexGrow: 0,
+      flexShrink: 0,
       paddingHorizontal: 7,
       paddingVertical: 2,
       borderRadius: 999,
@@ -123,6 +122,7 @@ const useProductCompactCardBaseStyles = createThemedStyles((theme) => {
       color: theme.colors.danger,
     },
     title: {
+      minWidth: 0,
       fontSize: theme.typography.fontMd,
       fontWeight: theme.typography.fontWeightSemibold,
       lineHeight: theme.typography.leadingBase,
@@ -135,6 +135,8 @@ const useProductCompactCardBaseStyles = createThemedStyles((theme) => {
       gap: 6,
     },
     discountPill: {
+      flexGrow: 0,
+      flexShrink: 0,
       paddingHorizontal: 7,
       paddingVertical: 2,
       borderRadius: 999,
@@ -147,6 +149,8 @@ const useProductCompactCardBaseStyles = createThemedStyles((theme) => {
       color: theme.colors.danger,
     },
     promotionPill: {
+      flexGrow: 0,
+      flexShrink: 0,
       paddingHorizontal: 7,
       paddingVertical: 2,
       borderRadius: 999,
@@ -175,6 +179,8 @@ const useProductCompactCardBaseStyles = createThemedStyles((theme) => {
       color: BC.promotionBannerText,
     },
     featurePill: {
+      flexGrow: 0,
+      flexShrink: 0,
       paddingHorizontal: 7,
       paddingVertical: 2,
       borderRadius: 999,

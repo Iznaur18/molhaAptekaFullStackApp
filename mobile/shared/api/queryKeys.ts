@@ -59,6 +59,8 @@ export const sellerPersonalCategoryQueryKeys = {
   myCampaign: () => [...sellerPersonalCategoryQueryKeys.all, "me"] as const,
   catalogTiles: (regionCode = "") =>
     [...sellerPersonalCategoryQueryKeys.all, "catalog-tiles", { regionCode }] as const,
+  homeShelves: (regionCode = "") =>
+    [...sellerPersonalCategoryQueryKeys.all, "home-shelves", { regionCode }] as const,
   moderationPending: (limit = 50) =>
     [...sellerPersonalCategoryQueryKeys.all, "moderation", "pending", limit] as const,
   moderationManaged: () =>

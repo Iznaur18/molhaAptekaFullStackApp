@@ -713,8 +713,7 @@ export const useSellerProductsPageStyles = createThemedStyles((theme, layout) =>
   header: {
     gap: L.screenGap,
     paddingTop: L.screenPaddingTop,
-    // Паритет web `.seller-products-page` gap после header → сетка товаров.
-    paddingBottom: L.screenGap,
+    paddingBottom: 0,
   },
   sellerMetaZone: {
     flexDirection: "row",
@@ -722,6 +721,7 @@ export const useSellerProductsPageStyles = createThemedStyles((theme, layout) =>
     alignItems: "center",
     justifyContent: "space-between",
     gap: L.metaZoneGap,
+    marginVertical: L.metaZoneMarginVertical,
     paddingHorizontal: L.metaZonePaddingHorizontal,
   },
   sellerMetaNameHost: {
@@ -819,23 +819,8 @@ export const useSellerProfileQuickStatsStyles = createThemedStyles((theme, layou
   },
   gridRow: {
     flexDirection: "row",
+    alignItems: "flex-start",
     gap: L.statsGridGap,
-  },
-  gridCompact: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: L.statsGridGap,
-  },
-  itemCompactHalf: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: "48%",
-    maxWidth: "48%",
-  },
-  itemCompactFull: {
-    width: "100%",
-    flexBasis: "100%",
-    maxWidth: "100%",
   },
   item: {
     alignItems: "center",
@@ -843,11 +828,6 @@ export const useSellerProfileQuickStatsStyles = createThemedStyles((theme, layou
     minWidth: 0,
     paddingVertical: L.statsItemPaddingVertical,
     paddingHorizontal: L.statsItemPaddingHorizontal,
-    borderRadius: L.statsItemBorderRadius,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: theme.colors.border,
-    /* Паритет web PR #87: белые блоки, как `.seller-profile-quick-stats__item`. */
-    backgroundColor: theme.colors.surface,
   },
   itemFollowers: {
     flex: L.statsColumnFlexFollowers,
@@ -859,7 +839,7 @@ export const useSellerProfileQuickStatsStyles = createThemedStyles((theme, layou
     flex: L.statsColumnFlexPhone,
   },
   body: {
-    gap: 2,
+    gap: 1,
     minWidth: 0,
     width: "100%",
     alignItems: "center",
@@ -867,9 +847,12 @@ export const useSellerProfileQuickStatsStyles = createThemedStyles((theme, layou
   value: {
     fontSize: L.statsValueFontSize,
     fontWeight: theme.typography.fontWeightBold,
-    lineHeight: theme.typography.leadingSm,
+    lineHeight: 17,
     color: theme.colors.text,
     textAlign: "center",
+  },
+  valueOnBanner: {
+    color: "#ffffff",
   },
   valuePhone: {
     fontSize: L.statsPhoneValueFontSize,
@@ -878,12 +861,18 @@ export const useSellerProfileQuickStatsStyles = createThemedStyles((theme, layou
   label: {
     fontSize: L.statsLabelFontSize,
     fontWeight: theme.typography.fontWeightMedium,
-    lineHeight: 13,
+    lineHeight: 12,
     color: theme.colors.textMuted,
     textAlign: "center",
   },
+  labelOnBanner: {
+    color: "rgba(255, 255, 255, 0.78)",
+  },
   link: {
     color: theme.colors.text,
+  },
+  linkOnBanner: {
+    color: "#ffffff",
   },
   reveal: {
     padding: 0,
@@ -894,6 +883,9 @@ export const useSellerProfileQuickStatsStyles = createThemedStyles((theme, layou
     lineHeight: theme.typography.leading2xs,
     color: theme.colors.action,
     textDecorationLine: "underline",
+  },
+  revealTextOnBanner: {
+    color: "#ffffff",
   },
   revealError: {
     marginTop: 4,
@@ -984,7 +976,7 @@ export const useInstallmentProgramModalStyles = createThemedStyles((theme, layou
     fontWeight: theme.typography.fontWeightSemibold,
   },
   planCard: {
-    borderRadius: 10,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: theme.colors.border,
     backgroundColor: theme.colors.surfaceElevated,

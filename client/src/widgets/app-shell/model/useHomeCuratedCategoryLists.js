@@ -1,7 +1,7 @@
-import { useMemo } from "react";
-
 import { isHomeCuratedCategoryListsVisible } from "../../../entities/curated-category-list/lib/isHomeCuratedCategoryListsVisible.js";
 import { useHomeCuratedCategoryListsQuery } from "../../../entities/curated-category-list/model/useHomeCuratedCategoryListsQuery.js";
+
+const EMPTY_HOME_CURATED_CATEGORY_LISTS = [];
 
 /**
  * @param {Parameters<typeof isHomeCuratedCategoryListsVisible>[0] & {
@@ -11,21 +11,18 @@ import { useHomeCuratedCategoryListsQuery } from "../../../entities/curated-cate
 export function useHomeCuratedCategoryLists(params) {
   const { viewerRegionCode, ...visibilityParams } = params;
 
+  // Флаг оставляем для вкладки «Продавцы» на главной; сами curated-карусели
+  // категорий убраны — личные категории только в /catalog.
   const showCuratedCategoryLists = isHomeCuratedCategoryListsVisible(visibilityParams);
 
   const curatedListsQuery = useHomeCuratedCategoryListsQuery({
-    enabled: showCuratedCategoryLists,
+    enabled: false,
     regionCode: viewerRegionCode,
   });
 
-  const homeCuratedCategoryLists = useMemo(
-    () => (showCuratedCategoryLists ? (curatedListsQuery.data ?? []) : []),
-    [curatedListsQuery.data, showCuratedCategoryLists],
-  );
-
   return {
     showCuratedCategoryLists,
-    homeCuratedCategoryLists,
+    homeCuratedCategoryLists: EMPTY_HOME_CURATED_CATEGORY_LISTS,
     curatedCategoryListsQuery: curatedListsQuery,
   };
 }

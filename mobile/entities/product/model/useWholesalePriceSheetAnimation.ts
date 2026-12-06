@@ -23,13 +23,14 @@ type WholesalePriceSheetAnimation = {
 export const useWholesalePriceSheetAnimation = (
   visible: boolean,
   sheetSlideDistance: number,
+  options?: { enterMs?: number; exitMs?: number },
 ): WholesalePriceSheetAnimation => {
   const slideDistance = Math.max(sheetSlideDistance, 1);
 
   const animation = useAdminEditModalAnimation(visible, {
     sheetSlideDistance: slideDistance,
-    enterMs,
-    exitMs,
+    enterMs: options?.enterMs ?? enterMs,
+    exitMs: options?.exitMs ?? exitMs,
     enterEasing,
     exitEasing,
     deferEnterUntilPaint: true,

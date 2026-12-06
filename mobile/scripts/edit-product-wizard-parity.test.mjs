@@ -19,6 +19,12 @@ assert.match(wizardScreen, /resolveProductWizardStepIds/);
 assert.match(wizardScreen, /CreateProductDealTermsFields/);
 assert.match(wizardScreen, /CreateProductWizardInstagramLinkCard/);
 assert.match(modalShell, /MODAL_BACKDROP_SCRIM|useProductModalShellStyles/);
+assert.match(modalShell, /headerAddon/);
+assert.match(modalShell, /hideTitle/);
+assert.match(modalShell, /fullScreen/);
+assert.match(modalShell, /FULL_HEIGHT_WIDE_BREAKPOINT_PX/);
+assert.match(modalShell, /bodyContentFullScreenPhone/);
+assert.match(modalShell, /footerFullScreen/);
 assert.match(wizardScreen, /fullScreen/);
 
 console.log("edit-product-wizard-parity.test.mjs: ok");

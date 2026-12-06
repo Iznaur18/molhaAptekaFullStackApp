@@ -17,8 +17,9 @@ import {
   resolvePageBackground,
 } from "../src/index.ts";
 
-test("radius includes card scale + integer lg", () => {
+test("radius includes card scale + sheet + integer lg", () => {
   assert.equal(izRadius.lg, 17);
+  assert.equal(izRadius.sheet, 32);
   assert.equal(izRadius.card, 14);
   assert.equal(izRadius.cardLg, 16);
   assert.equal(izRadius.segmentTab, 11);

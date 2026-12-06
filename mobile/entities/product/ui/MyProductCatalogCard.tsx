@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { useUserAccess } from "@/entities/access/model/useUserAccess";
 import { formatProductReviewRatingLine } from "@/entities/product-review/lib/formatProductReviewRatingLine";
@@ -28,8 +28,11 @@ import {
   PRODUCT_MODERATION_PAGE_UI,
   PRODUCT_UI,
 } from "@/shared/config";
-import { nestedHorizontalScrollProps } from "@/shared/lib/nestedHorizontalScrollProps";
 import { useProductCompactCardStyles } from "@/shared/theme/productCompactCardStyles";
+import { HorizontalOverflowRow } from "@/shared/ui/HorizontalOverflowRow";
+
+/** lineHeight 14 + pad 2×2 — паритет pill; RN-web ScrollView раздувал topRow. */
+const STATUS_ROW_HEIGHT = 18;
 
 type MyProductCatalogCardProps = {
   product: Record<string, unknown> & {
@@ -100,13 +103,9 @@ export const MyProductCatalogCard = ({
         />
 
         <View style={styles.summary}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.statusRowScroll}
-            contentContainerStyle={styles.statusRow}
-            {...nestedHorizontalScrollProps}
-            keyboardShouldPersistTaps="handled"
+          <HorizontalOverflowRow
+            height={STATUS_ROW_HEIGHT}
+            trackStyle={styles.statusRow}
           >
             <View
               style={[
@@ -163,7 +162,7 @@ export const MyProductCatalogCard = ({
                 variant={badge.variant}
               />
             ))}
-          </ScrollView>
+          </HorizontalOverflowRow>
 
           <Pressable
             onPress={openProduct}

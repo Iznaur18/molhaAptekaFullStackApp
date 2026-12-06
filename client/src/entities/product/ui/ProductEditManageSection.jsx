@@ -1,5 +1,3 @@
-import { useEffect, useState } from "react";
-
 import {
   isProductAffiliateConfigured,
   isProductWholesaleConfigured,
@@ -42,7 +40,6 @@ import "./ProductEditManageSection.css";
  *     affiliateEnabled: boolean,
  *     product?: import("../model/types.js").ProductFromApi,
  *   ) => void | Promise<void>;
- *   onDelete?: (productId: string) => void | Promise<void>;
  *   isAvailabilityTogglePending?: boolean;
  *   isAuctionTogglePending?: boolean;
  *   isQaTogglePending?: boolean;
@@ -51,10 +48,8 @@ import "./ProductEditManageSection.css";
  *   isWholesaleTogglePending?: boolean;
  *   isRentalTogglePending?: boolean;
  *   isAffiliateTogglePending?: boolean;
- *   isDeletePending?: boolean;
  *   errorMessage?: string;
  *   canEdit?: boolean;
- *   canDelete?: boolean;
  *   canToggleVisibility?: boolean;
  *   sellerRaffleActive?: boolean;
  *   onToggleRaffleParticipation?: (
@@ -92,7 +87,6 @@ export function ProductEditManageSection({
   onSetWholesale,
   onSetRental,
   onSetAffiliate,
-  onDelete,
   isAvailabilityTogglePending = false,
   isAuctionTogglePending = false,
   isQaTogglePending = false,
@@ -102,10 +96,8 @@ export function ProductEditManageSection({
   isRentalTogglePending = false,
   isAffiliateTogglePending = false,
   isInstallmentTogglePending = false,
-  isDeletePending = false,
   errorMessage = "",
   canEdit = true,
-  canDelete = false,
   canToggleVisibility = true,
   sellerRaffleActive = false,
   onToggleRaffleParticipation,
@@ -130,7 +122,6 @@ export function ProductEditManageSection({
   isBuyNFreeTogglePending = false,
   onOpenPointsSaleSettings,
 }) {
-  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const isListedForOthers = product.productIsAvailable !== false;
   const hasOpenSalesLocked = product.hasOpenSales === true;
   const showVisibility = typeof onSetAvailability === "function" && canToggleVisibility;
@@ -201,14 +192,12 @@ export function ProductEditManageSection({
   const isFlashSaleEnabled = product.productFlashSaleEnabled === true;
   const flashSaleBlockedByAuction = product.productAuctionEnabled === true;
   const flashSaleBlockedByManualDiscount = hasProductManualCatalogDiscount(product);
-  const showDelete = canDelete && typeof onDelete === "function";
   const isRaffleParticipant = isProductRaffleParticipant(product);
   const canOpenInstallment =
     canOpenInstallmentProgram &&
     (product.productModerationStatus ?? PRODUCT_MODERATION_APPROVED) ===
       PRODUCT_MODERATION_APPROVED;
-  const showOpenSalesHint =
-    hasOpenSalesLocked && (showAuctionToggle || showVisibility || showDelete);
+  const showOpenSalesHint = hasOpenSalesLocked && (showAuctionToggle || showVisibility);
 
   const actionsLocked =
     disabled ||
@@ -225,16 +214,10 @@ export function ProductEditManageSection({
     isInstallmentTogglePending ||
     isFlashSaleTogglePending ||
     isRaffleParticipationPending ||
-    isDeletePending ||
-    isDeleteConfirmOpen ||
     !canEdit;
 
   const auctionActionsLocked = actionsLocked || hasOpenSalesLocked;
   const visibilityActionsLocked = actionsLocked || hasOpenSalesLocked;
-
-  useEffect(() => {
-    setIsDeleteConfirmOpen(false);
-  }, [product._id, onDelete]);
 
   return (
     <section
@@ -346,7 +329,6 @@ export function ProductEditManageSection({
               isAuctionTogglePending ||
               isWholesaleTogglePending ||
               isAffiliateTogglePending ||
-              isDeletePending ||
               disabled
             }
             pending={isRaffleParticipationPending}
@@ -369,7 +351,6 @@ export function ProductEditManageSection({
               isAffiliateTogglePending ||
               isInstallmentTogglePending ||
               isRaffleParticipationPending ||
-              isDeletePending ||
               !canOpenInstallment
             }
             pending={isInstallmentTogglePending}
@@ -621,57 +602,6 @@ export function ProductEditManageSection({
           />
         ) : null}
       </div>
-      {showDelete ? (
-        <div className="product-edit-manage__delete">
-          {isDeletePending ? (
-            <p className="product-edit-manage__delete-pending" aria-live="polite">
-              {PRODUCT_CARD_UI.DELETE_PRODUCT_PENDING}
-            </p>
-          ) : isDeleteConfirmOpen ? (
-            <div className="product-edit-manage__delete-confirm" role="group">
-              <p className="product-edit-manage__delete-confirm-question">
-                {PRODUCT_CARD_UI.DELETE_CONFIRM_QUESTION}
-              </p>
-              <div className="product-edit-manage__delete-confirm-actions">
-                <button
-                  type="button"
-                  className="product-edit-manage__delete-confirm-cancel"
-                  onClick={() => setIsDeleteConfirmOpen(false)}
-                >
-                  {PRODUCT_CARD_UI.DELETE_CONFIRM_CANCEL}
-                </button>
-                <button
-                  type="button"
-                  className="product-edit-manage__delete-confirm-yes"
-                  onClick={() => {
-                    if (product._id == null) {
-                      return;
-                    }
-                    setIsDeleteConfirmOpen(false);
-                    void onDelete(String(product._id));
-                  }}
-                >
-                  {PRODUCT_CARD_UI.DELETE_CONFIRM_YES}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="product-edit-manage__delete-btn"
-              disabled={disabled || hasOpenSalesLocked}
-              onClick={() => setIsDeleteConfirmOpen(true)}
-            >
-              <span className="product-edit-manage__delete-btn-title">
-                {CREATE_PRODUCT_MODAL_UI.MANAGE_DELETE_TITLE}
-              </span>
-              <span className="product-edit-manage__delete-btn-hint">
-                {CREATE_PRODUCT_MODAL_UI.MANAGE_DELETE_HINT}
-              </span>
-            </button>
-          )}
-        </div>
-      ) : null}
     </section>
   );
 }

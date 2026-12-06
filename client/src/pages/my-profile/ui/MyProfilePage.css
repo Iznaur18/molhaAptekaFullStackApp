@@ -503,6 +503,12 @@
   border-radius: var(--modal-profile-banner-radius);
 }
 
+/* Без scrim: цвет/фото баннера как есть, без затемнения. */
+.my-profile-page .user-details-modal__banner_has-bg::after {
+  content: none;
+  display: none;
+}
+
 .my-profile-page__banner-actions {
   position: absolute;
   top: var(--modal-banner-avatar-inset);

@@ -36,6 +36,7 @@ import { PRODUCT_CARD_GALLERY_DOT_COLOR } from "@/entities/product/lib/productCa
 import {
   PRODUCT_CARD_DESKTOP_LAYOUT as PCD,
   PRODUCT_CARD_MOBILE_CATALOG_LAYOUT as MCL,
+  PRODUCT_CARD_RADIUS,
   resolveProductCardCatalogGridContentBelowImageHeight,
 } from "@/entities/product/lib/productCardMobileCatalogLayout";
 import {
@@ -364,7 +365,7 @@ export const useProductCardStyles = createThemedStyles((theme, layout) => {
       position: "relative",
       margin: 3,
       paddingBottom: 7,
-      borderRadius: theme.radius.cardLg,
+      borderRadius: PRODUCT_CARD_RADIUS,
       backgroundColor: theme.colors.surface,
       shadowColor: soft.shadowColor,
       shadowOffset: { width: 0, height: soft.shadowOffsetY },
@@ -757,7 +758,10 @@ export const useProductCardSellerToolbarStyles = createThemedStyles(
     },
     toolbarCompact: {
       flexDirection: "row",
+      alignItems: "center",
       gap: 8,
+      width: "100%",
+      minWidth: 0,
     },
     promoteButton: {
       width: "100%",
@@ -768,6 +772,7 @@ export const useProductCardSellerToolbarStyles = createThemedStyles(
       paddingVertical: 7.2,
       paddingHorizontal: 10.4,
       alignItems: "center",
+      justifyContent: "center",
     },
     promoteButtonText: {
       fontSize: 13.1,
@@ -775,8 +780,18 @@ export const useProductCardSellerToolbarStyles = createThemedStyles(
       color: theme.colors.accent,
     },
     promoteButtonCompact: {
-      flex: 1,
-      width: undefined,
+      // Не `flex: 1` — на RN-web часто `0 1 0%` и кнопки ломают ряд.
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 0,
+      minWidth: 0,
+      // Сбрасывает `width: "100%"` с base (undefined на RN-web не снимает).
+      width: "auto",
+      height: 33,
+      maxHeight: 33,
+      paddingVertical: 0,
+      paddingHorizontal: 10,
+      alignSelf: "center",
     },
     editButton: {
       width: "100%",
@@ -787,6 +802,7 @@ export const useProductCardSellerToolbarStyles = createThemedStyles(
       paddingVertical: 7.2,
       paddingHorizontal: 10.4,
       alignItems: "center",
+      justifyContent: "center",
     },
     editButtonText: {
       fontSize: 13.1,
@@ -794,13 +810,25 @@ export const useProductCardSellerToolbarStyles = createThemedStyles(
       color: theme.colors.text,
     },
     editButtonCompact: {
-      flex: 1,
-      width: undefined,
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 0,
+      minWidth: 0,
+      width: "auto",
+      height: 33,
+      maxHeight: 33,
+      paddingVertical: 0,
+      paddingHorizontal: 10,
+      alignSelf: "center",
     },
     copyButton: {
       width: 33,
+      height: 33,
       minHeight: 33,
-      alignSelf: "stretch",
+      maxHeight: 33,
+      flexGrow: 0,
+      flexShrink: 0,
+      alignSelf: "center",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.border,
       borderRadius: 14,
@@ -1380,7 +1408,6 @@ export const useProductPriceStyles = createThemedStyles((theme, layout) => {
 
 /** Web `--product-details-section-gap: 6px`. */
 const PRODUCT_DETAILS_GAP = 6;
-const DETAIL_SPEC_PADDING_H = 16;
 const DETAIL_DOCK_SCROLL_PADDING = PRODUCT_DETAIL_DOCK_SCROLL_PADDING;
 
 /**
@@ -1426,7 +1453,7 @@ export const useProductDetailFieldStyles = createThemedStyles((theme, layout) =>
   rowBlock: {
     gap: 6.6,
     paddingVertical: 13.6,
-    paddingHorizontal: DETAIL_SPEC_PADDING_H,
+    paddingHorizontal: layout.contentPaddingHorizontal,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: theme.colors.border,
     borderRadius: 10.4,
@@ -1563,7 +1590,7 @@ export const useProductDetailsSellerPreviewStyles = createThemedStyles(
     root: {
       alignSelf: "stretch",
       marginTop: SP.rootMarginTop,
-      marginHorizontal: SP.rootMarginHorizontal,
+      marginHorizontal: layout.contentPaddingHorizontal,
       padding: SP.rootPadding,
       borderWidth: SP.rootBorderWidth,
       borderColor: theme.colors.border,
@@ -1635,6 +1662,15 @@ export const useProductDetailsSellerPreviewStyles = createThemedStyles(
             gap: SP.metricsGap,
             width: "100%",
           },
+    metricsStacked:
+      Platform.OS === "web"
+        ? ({
+            gridTemplateColumns: "1fr",
+          } as unknown as ViewStyle)
+        : {
+            flexDirection: "column",
+            flexWrap: "nowrap",
+          },
     metric: {
       flexDirection: "row",
       alignItems: "center",
@@ -1649,6 +1685,10 @@ export const useProductDetailsSellerPreviewStyles = createThemedStyles(
         : {
             flex: 1,
           }),
+    },
+    metricStacked: {
+      width: "100%",
+      ...(Platform.OS === "web" ? null : { flex: 0, flexGrow: 0 }),
     },
     metricIcon: {
       width: SP.metricIconSize,
@@ -1746,19 +1786,21 @@ export const useProductDetailsSellerStorefrontButtonStyles = createThemedStyles(
 );
 
 /** Паритет web `.product-details-seller-stack` — gap section, без marginTop. */
-export const useProductDetailsSellerStackStyles = createThemedStyles(() => ({
-  root: {
-    alignSelf: "stretch",
-    gap: PRODUCT_DETAILS_GAP,
-    marginTop: 0,
-    marginHorizontal: SP.rootMarginHorizontal,
-  },
-  rootSplit: {
-    width: "100%",
-    marginTop: 0,
-    marginHorizontal: 0,
-  },
-}));
+export const useProductDetailsSellerStackStyles = createThemedStyles(
+  (_theme, layout) => ({
+    root: {
+      alignSelf: "stretch",
+      gap: PRODUCT_DETAILS_GAP,
+      marginTop: 0,
+      marginHorizontal: layout.contentPaddingHorizontal,
+    },
+    rootSplit: {
+      width: "100%",
+      marginTop: 0,
+      marginHorizontal: 0,
+    },
+  }),
+);
 
 export const useProductCharacteristicsDetailsStyles = createThemedStyles(
   (theme, layout) => ({
@@ -2158,7 +2200,7 @@ export const useProductDetailScreenStyles = createThemedStyles((theme, layout) =
     gap: PRODUCT_DETAILS_GAP,
   },
   tabPanelInset: {
-    paddingHorizontal: DETAIL_SPEC_PADDING_H,
+    paddingHorizontal: layout.contentPaddingHorizontal,
     paddingBottom: 16,
   },
   /** Паритет `.product-details-modal--page-split .product-details-modal__tab-panel--inset`. */
@@ -2170,7 +2212,7 @@ export const useProductDetailScreenStyles = createThemedStyles((theme, layout) =
   },
   pageWideLayout: {
     gap: PRODUCT_DETAILS_GAP,
-    padding: DETAIL_SPEC_PADDING_H,
+    padding: layout.contentPaddingHorizontal,
     paddingBottom: 0,
   },
   pageWideTop: {
@@ -2225,7 +2267,7 @@ export const useProductDetailScreenStyles = createThemedStyles((theme, layout) =
     paddingHorizontal: 0,
   },
   spec: {
-    paddingHorizontal: DETAIL_SPEC_PADDING_H,
+    paddingHorizontal: layout.contentPaddingHorizontal,
     paddingBottom: 0,
     gap: PRODUCT_DETAILS_GAP,
   },
@@ -2476,9 +2518,9 @@ export const useProductDetailScreenStyles = createThemedStyles((theme, layout) =
     paddingVertical: FC.cardPaddingVertical,
     paddingHorizontal: FC.cardPaddingHorizontal,
     borderRadius: FC.cardBorderRadius,
-    backgroundColor: theme.colors.bg,
+    backgroundColor: theme.colors.ink,
     borderWidth: FC.cardBorderWidth,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.ink,
     ...(Platform.OS === "ios" ? { borderCurve: "continuous" as const } : null),
   },
   featureCardIcon: {
@@ -2487,7 +2529,7 @@ export const useProductDetailScreenStyles = createThemedStyles((theme, layout) =
     borderRadius: FC.iconRadius,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: theme.colors.surfaceMuted,
+    backgroundColor: "rgba(255,255,255,0.14)",
   },
   featureCardText: {
     flex: 1,
@@ -2497,7 +2539,7 @@ export const useProductDetailScreenStyles = createThemedStyles((theme, layout) =
   featureCardTitle: {
     fontSize: FC.titleFontSize,
     fontWeight: FC.titleFontWeight,
-    color: theme.colors.text,
+    color: "#ffffff",
     lineHeight: FC.titleLineHeight,
   },
   featureCardSubtitle: {
@@ -2587,7 +2629,7 @@ export const useProductDetailScreenStyles = createThemedStyles((theme, layout) =
     color: theme.colors.onContrast,
   },
   detailsSection: {
-    paddingHorizontal: DETAIL_SPEC_PADDING_H,
+    paddingHorizontal: layout.contentPaddingHorizontal,
     paddingTop: 0,
     paddingBottom: 0,
     gap: PRODUCT_DETAILS_GAP,
@@ -2597,7 +2639,7 @@ export const useProductDetailScreenStyles = createThemedStyles((theme, layout) =
     flexWrap: "wrap",
     justifyContent: "center",
     gap: 7.2,
-    paddingHorizontal: DETAIL_SPEC_PADDING_H,
+    paddingHorizontal: layout.contentPaddingHorizontal,
     paddingTop: 4,
     paddingBottom: 12,
   },
@@ -2613,7 +2655,7 @@ export const useProductDetailScreenStyles = createThemedStyles((theme, layout) =
     fontSize: 13,
     color: theme.colors.success,
     textAlign: "center",
-    paddingHorizontal: DETAIL_SPEC_PADDING_H,
+    paddingHorizontal: layout.contentPaddingHorizontal,
   },
   detailReportButton: {
     width: PRODUCT_DETAIL_HERO_CHROME.actionSize,
@@ -2668,8 +2710,8 @@ export const useProductDetailScreenStyles = createThemedStyles((theme, layout) =
     justifyContent: "center",
   },
   contentSwitcherTabActive: {
-    borderColor: theme.colors.ink,
-    backgroundColor: theme.colors.ink,
+    borderColor: theme.colors.action,
+    backgroundColor: theme.colors.action,
   },
   contentSwitcherTabText: {
     fontSize: CS.tabFontSize,
@@ -2677,12 +2719,12 @@ export const useProductDetailScreenStyles = createThemedStyles((theme, layout) =
     fontWeight: CS.tabFontWeight,
     color: theme.colors.textSecondary,
   },
-  /** Dark: onContrast тёмный на ink — бери text (светлый). Паритет web #fff override. */
+  /** Active на action: onContrast (тёмный в dark / белый в light). */
   contentSwitcherTabTextActive: {
-    color: layout.isDim ? theme.colors.text : theme.colors.onContrast,
+    color: theme.colors.onContrast,
     fontWeight: CS.tabFontWeight,
   },
-  /** Паритет с web `product-details-content-switcher__panel` — без chrome. */
+  /** Паритет web panel: gutter только у detailsSection, как seller-stack. */
   contentSwitcherPanel: {
     minWidth: 0,
     paddingVertical: CS.panelPaddingVertical,
@@ -2691,7 +2733,7 @@ export const useProductDetailScreenStyles = createThemedStyles((theme, layout) =
     borderRadius: CS.panelBorderRadius,
     backgroundColor: "transparent",
   },
-  /** Delivery: без лишнего inset — ширина как у seller-stack (gutter 16). */
+  /** Delivery / edge — то же (горизонталь уже 0). */
   contentSwitcherPanelEdge: {
     paddingHorizontal: 0,
   },
@@ -2752,15 +2794,16 @@ export const useProductDetailsFeatureCardStyles = createThemedStyles(
       paddingVertical: FC.cardPaddingVertical,
       paddingHorizontal: FC.cardPaddingHorizontal,
       borderRadius: FC.cardBorderRadius,
-      /* Dark: фиолетовый wash как у аукциона — все тизеры одинаковые. */
-      backgroundColor: layout.isDim ? theme.colors.accentSoft : theme.colors.bg,
+      /* Light: ink (nearBlack); dark: surfaceElevated — отдельно от action-табов. */
+      backgroundColor: layout.isDim ? theme.colors.surfaceElevated : theme.colors.ink,
       borderWidth: FC.cardBorderWidth,
-      borderColor: layout.isDim ? `${theme.colors.accent}73` : theme.colors.border,
+      borderColor: layout.isDim ? "#ffffff" : theme.colors.ink,
       ...(Platform.OS === "ios" ? { borderCurve: "continuous" as const } : null),
     },
     cardPressed: {
-      backgroundColor: layout.isDim ? theme.colors.accentSoft : theme.colors.actionSoft,
-      borderColor: layout.isDim ? theme.colors.accent : theme.colors.actionBorder,
+      backgroundColor: layout.isDim ? theme.colors.surfaceElevated : theme.colors.ink,
+      borderColor: layout.isDim ? "#ffffff" : theme.colors.ink,
+      opacity: 0.92,
     },
     cardDisabled: {
       opacity: FC.disabledOpacity,
@@ -2771,12 +2814,10 @@ export const useProductDetailsFeatureCardStyles = createThemedStyles(
       borderRadius: FC.iconRadius,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: layout.isDim
-        ? `${theme.colors.accent}33`
-        : theme.colors.surfaceMuted,
+      backgroundColor: "rgba(255,255,255,0.14)",
     },
     iconColor: {
-      color: layout.isDim ? theme.colors.accent : theme.colors.action,
+      color: "#ffffff",
     },
     textWrap: {
       flex: 1,
@@ -2787,16 +2828,17 @@ export const useProductDetailsFeatureCardStyles = createThemedStyles(
       fontSize: FC.titleFontSize,
       fontWeight: FC.titleFontWeight,
       lineHeight: FC.titleLineHeight,
-      color: theme.colors.ink,
+      /* Dark: onContrast тёмный — на ink/elevated нужен белый. */
+      color: "#ffffff",
     },
     titleDark: {
-      color: theme.colors.text,
+      color: "#ffffff",
     },
     subtitle: {
       fontSize: FC.subtitleFontSize,
       fontWeight: FC.subtitleFontWeight,
       lineHeight: FC.subtitleLineHeight,
-      color: layout.isDim ? theme.colors.accent : theme.colors.action,
+      color: theme.colors.action,
     },
     chevronWrap: {
       flexShrink: 0,
@@ -2804,7 +2846,7 @@ export const useProductDetailsFeatureCardStyles = createThemedStyles(
       justifyContent: "center",
     },
     chevronColor: {
-      color: layout.isDim ? theme.colors.accent : theme.colors.action,
+      color: "#ffffff",
     },
   }),
 );
@@ -3058,7 +3100,7 @@ export const useProductDetailTabBarStyles = createThemedStyles((theme, layout) =
     alignItems: "stretch",
     flexGrow: 1,
     gap: PRODUCT_DETAIL_TAB_BAR_LAYOUT.tabGap,
-    paddingHorizontal: DETAIL_SPEC_PADDING_H,
+    paddingHorizontal: layout.contentPaddingHorizontal,
     paddingTop: PRODUCT_DETAIL_TAB_BAR_LAYOUT.containerPaddingTop,
     paddingBottom: 0,
   },
@@ -3565,6 +3607,7 @@ export const useProductDetailTabStyles = createThemedStyles((theme, layout) => (
     flexWrap: "wrap",
     alignItems: "center",
     gap: 6,
+    minHeight: 24,
     fontSize: IB.planMetaFontSize,
     color: theme.colors.textSecondary,
   },
@@ -4176,6 +4219,18 @@ export const useUserStoriesStripStyles = createThemedStyles((theme, layout) => (
     shadowOpacity: 0.14,
     shadowRadius: 12,
     elevation: 2,
+  },
+  /** Пустые кружки, когда чужих сторис нет — до края трека. */
+  ringPlaceholder: {
+    width: USER_STORY_STRIP_LAYOUT.ringSize,
+    height: USER_STORY_STRIP_LAYOUT.ringSize,
+    borderRadius: USER_STORY_STRIP_LAYOUT.ringSize / 2,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: mixHexColors(theme.colors.border, theme.colors.surface, 0.45),
+  },
+  labelPlaceholder: {
+    opacity: 0,
   },
   plus: {
     fontSize: USER_STORY_STRIP_LAYOUT.plusFontSize,

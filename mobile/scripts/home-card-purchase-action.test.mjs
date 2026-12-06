@@ -76,7 +76,9 @@ test("баннер в ленте: кнопка под текстом, по ши�
 
   const cart = read("features/cart-add/ui/AddToCartButton.tsx");
   assert.match(cart, /<ShoppingCart/);
-  assert.match(cart, /isBanner && styles\.bannerStepper/);
+  // После добавления — зелёная «Перейти в корзину» (web ProductPurchaseCartButton detail).
+  assert.match(cart, /isBanner\) \{\s*return \([\s\S]*?ADD_TO_CART_UI\.GO_TO_CART/);
+  assert.match(cart, /bannerGoToCartButton/);
   assert.match(read("shared/ui/BlockedPurchaseButton.tsx"), /variant === "banner"/);
   assert.match(
     read("entities/deal-request/ui/ProductDealActions.tsx"),

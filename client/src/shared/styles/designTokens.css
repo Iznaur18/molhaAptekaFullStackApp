@@ -332,6 +332,8 @@
   --iz-radius-button: 10px;
   --iz-radius-input: 0.5rem;
   --iz-radius-modal: 0.75rem;
+  /* Bottom sheet: верхние углы (ProductModalShell / promo / checkout). */
+  --iz-radius-sheet: 2rem;
 
   --iz-space-1: 0.25rem;
   --iz-space-2: 0.5rem;

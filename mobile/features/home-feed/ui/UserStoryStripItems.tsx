@@ -72,4 +72,23 @@ const StoryAddButton = memo(({ onPress }: StoryAddButtonProps) => {
 
 StoryAddButton.displayName = "StoryAddButton";
 
-export { StoryAddButton, StoryRingItem };
+const StoryEmptyPlaceholder = memo(() => {
+  const styles = useUserStoriesStripStyles();
+
+  return (
+    <View
+      style={styles.item}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <View style={styles.ringPlaceholder} />
+      <Text style={[styles.label, styles.labelPlaceholder]} numberOfLines={1}>
+        {" "}
+      </Text>
+    </View>
+  );
+});
+
+StoryEmptyPlaceholder.displayName = "StoryEmptyPlaceholder";
+
+export { StoryAddButton, StoryEmptyPlaceholder, StoryRingItem };

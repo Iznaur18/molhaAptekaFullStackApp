@@ -41,6 +41,10 @@ test("поиск перебивает любой фильтр", () => {
     resolveCatalogEmptyReason({ hasQuery: true, isMineMode: true }),
     "query",
   );
+  assert.equal(
+    resolveCatalogEmptyReason({ hasQuery: true, isProductIdQuery: true }),
+    "productId",
+  );
 });
 
 test("фильтр перебивает категорию", () => {
@@ -79,6 +83,7 @@ test("тексты совпадают с вебом дословно", () => {
   const mobileCopy = allMobileCopy.slice(blockStart).split("};")[0];
 
   const pairs = [
+    ["EMPTY_BY_PRODUCT_ID", "productId"],
     ["EMPTY_BY_QUERY", "query"],
     ["EMPTY_NEAR_FILTER", "near"],
     ["EMPTY_SALE_FILTER", "sale"],
@@ -103,13 +108,10 @@ test("тексты совпадают с вебом дословно", () => {
   }
 
   // Ровно столько причин, сколько текстов — новая причина без текста не пройдёт.
+  // `generic` в union заканчивается на `";` — якорь `$` не подходит, берём loose.
   const lib = readMobileFile("entities/product/lib/resolveCatalogEmptyReason.ts");
-  const reasons = [...lib.matchAll(/^\s{2}\| "([a-zA-Z]+)"$/gm)].map((m) => m[1]);
-  assert.equal(
-    reasons.length + 1,
-    pairs.length,
-    "число причин разошлось с числом текстов",
-  );
+  const reasons = [...lib.matchAll(/\|\s*"([a-zA-Z]+)"/g)].map((m) => m[1]);
+  assert.equal(reasons.length, pairs.length, "число причин разошлось с числом текстов");
 });
 
 test("упавшая догрузка показывает ошибку и «Повторить»", () => {

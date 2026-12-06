@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { ChevronRight, Gift } from "lucide-react";
 
 import { RAFFLE_FEATURED_CAROUSEL_UI } from "../../../shared/config/appUiCopy.js";
+import { armRaffleBrandIntro } from "../lib/raffleBrandIntroMotion.js";
 
 import "./RaffleFeaturedHomeSection.css";
 
@@ -19,7 +20,10 @@ export function RaffleFeaturedHomeSection({ raffles, onOpenProducts, getManage }
     if (!firstId) {
       return;
     }
-    onOpenProducts(String(firstId));
+    const raffleId = String(firstId);
+    armRaffleBrandIntro(() => {
+      onOpenProducts(raffleId);
+    });
   }, [onOpenProducts, raffles]);
 
   if (!Array.isArray(raffles) || raffles.length === 0) {

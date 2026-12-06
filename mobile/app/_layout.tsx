@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import "react-native-reanimated";
 
 import { AddressPromptHost } from "@/features/address-prompt/ui/AddressPromptHost";
+import { RaffleBrandIntroOverlay } from "@/features/raffle-brand-intro/ui/RaffleBrandIntroOverlay";
 import { createAppQueryClient } from "@/shared/api";
 import {
   COLD_START_SPLASH_MAX_WAIT_MS,
@@ -122,6 +123,7 @@ function RootLayoutNav() {
         <Stack.Screen name="faq" />
       </Stack>
       <AddressPromptHost />
+      <RaffleBrandIntroOverlay />
     </ThemeProvider>
   );
 }

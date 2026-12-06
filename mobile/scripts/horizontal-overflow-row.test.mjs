@@ -35,6 +35,10 @@ test("horizontal overflow row avoids RN Web scroll stretch", () => {
   assert.match(gallery, /HorizontalOverflowRow/);
   assert.match(gallery, /height=\{GRL\.thumbSize\}/);
   assert.doesNotMatch(profileSection, /<ScrollView[\s\S]*horizontal/);
+  const myProductCard = readFile("entities/product/ui/MyProductCatalogCard.tsx");
+  assert.match(myProductCard, /HorizontalOverflowRow/);
+  assert.match(myProductCard, /STATUS_ROW_HEIGHT/);
+  assert.doesNotMatch(myProductCard, /<ScrollView[\s\S]*horizontal/);
   assert.match(stories, /HorizontalOverflowRow/);
   assert.match(stories, /USER_STORY_STRIP_TRACK_HEIGHT/);
   assert.doesNotMatch(stories, /FlatList/);

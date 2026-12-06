@@ -9,6 +9,7 @@ import { CreateProductCategoryPicker } from "../../../product-category-tree/ui/C
  *   isSubmitting: boolean;
  *   handleChange?: import('react').ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>;
  *   className?: string;
+ *   stepTitleExtra?: import('react').ReactNode;
  * }} props
  */
 export function CreateProductCategorySection({
@@ -16,6 +17,7 @@ export function CreateProductCategorySection({
   setForm,
   isSubmitting,
   className = "",
+  stepTitleExtra = null,
 }) {
   return (
     <div className={["create-product-section", className].filter(Boolean).join(" ")}>
@@ -26,6 +28,7 @@ export function CreateProductCategorySection({
           productCategory: form.productCategory,
         }}
         disabled={isSubmitting}
+        stepTitleExtra={stepTitleExtra}
         onChange={({
           productCategoryId,
           categoryBreadcrumbRu,

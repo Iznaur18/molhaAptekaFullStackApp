@@ -19,12 +19,32 @@ type BoostProductMiniCardProps = {
   product: BoostHomeProduct;
   width: number;
   onOpen?: () => void;
+  showWishlist?: boolean;
+  showTitle?: boolean;
+  /** Цена под названием, а не поверх фото (полки ЛК). */
+  priceBelowTitle?: boolean;
+  /** Общий фон + обводка вокруг фото/названия/цены (полки ЛК). */
+  framed?: boolean;
+  titleColor?: string;
+  priceColor?: string;
 };
+
+/** Высота названия (3 строки) + цены под фото — для track height полок ЛК. */
+export const BOOST_MINI_CARD_TITLE_BLOCK_HEIGHT = 52;
+export const BOOST_MINI_CARD_PRICE_BELOW_HEIGHT = 20;
+/** padding + border у framed-карточки (top 5 + bottom 8) */
+export const BOOST_MINI_CARD_FRAME_EXTRA_HEIGHT = 15;
 
 export const BoostProductMiniCard = ({
   product,
   width,
   onOpen,
+  showWishlist = true,
+  showTitle = false,
+  priceBelowTitle = false,
+  framed = false,
+  titleColor,
+  priceColor,
 }: BoostProductMiniCardProps) => {
   const router = useRouter();
   const styles = useBoostProductMiniCardStyles();
@@ -45,8 +65,8 @@ export const BoostProductMiniCard = ({
   };
 
   return (
-    <View style={[styles.card, { width }]}>
-      <View style={styles.media}>
+    <View style={[styles.card, framed ? styles.cardFramed : null, { width }]}>
+      <View style={[styles.media, framed ? styles.mediaFramed : null]}>
         <Pressable
           onPress={handleOpen}
           accessibilityRole="button"
@@ -61,24 +81,58 @@ export const BoostProductMiniCard = ({
             </Text>
           )}
         </Pressable>
+        {!priceBelowTitle ? (
+          <Pressable
+            style={styles.priceWrap}
+            onPress={handleOpen}
+            accessibilityRole="button"
+            accessibilityLabel={openLabel}
+          >
+            <Text style={styles.price} numberOfLines={1}>
+              {priceLabel}
+            </Text>
+          </Pressable>
+        ) : null}
+        {showWishlist ? (
+          <View style={styles.wishlistSlot}>
+            <WishlistToggleButton
+              productId={String(product._id)}
+              product={product}
+              variant="card"
+            />
+          </View>
+        ) : null}
+      </View>
+      {showTitle && productName ? (
         <Pressable
-          style={styles.priceWrap}
           onPress={handleOpen}
           accessibilityRole="button"
           accessibilityLabel={openLabel}
+          style={framed ? styles.textPad : null}
         >
-          <Text style={styles.price} numberOfLines={1}>
+          <Text
+            style={[styles.title, titleColor ? { color: titleColor } : null]}
+            numberOfLines={3}
+          >
+            {productName}
+          </Text>
+        </Pressable>
+      ) : null}
+      {priceBelowTitle ? (
+        <Pressable
+          onPress={handleOpen}
+          accessibilityRole="button"
+          accessibilityLabel={openLabel}
+          style={framed ? styles.textPad : null}
+        >
+          <Text
+            style={[styles.priceBelow, priceColor ? { color: priceColor } : null]}
+            numberOfLines={1}
+          >
             {priceLabel}
           </Text>
         </Pressable>
-        <View style={styles.wishlistSlot}>
-          <WishlistToggleButton
-            productId={String(product._id)}
-            product={product}
-            variant="card"
-          />
-        </View>
-      </View>
+      ) : null}
     </View>
   );
 };

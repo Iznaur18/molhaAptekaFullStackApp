@@ -21,7 +21,7 @@ export const ProductCardPromotionBackground = ({
   tier,
   variant = "compact",
   isPremium = false,
-  borderRadius = 14,
+  borderRadius = 24,
   style,
 }: ProductCardPromotionBackgroundProps) => {
   const theme = useAppTheme();

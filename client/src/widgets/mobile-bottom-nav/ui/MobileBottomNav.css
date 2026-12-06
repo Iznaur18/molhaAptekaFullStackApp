@@ -109,17 +109,6 @@
   outline-offset: 2px;
 }
 
-/* Подпись под иконкой (макет главной). */
-.mobile-bottom-nav__label {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.66rem;
-  font-weight: 600;
-  line-height: 1.1;
-}
-
 /* Центральный «+»: круглая залитая кнопка акцентного цвета. */
 .mobile-bottom-nav__item--primary,
 .mobile-bottom-nav__item--primary:hover {

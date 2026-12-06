@@ -11,7 +11,7 @@
   --checkout-sheet-enter-ease: cubic-bezier(0.215, 0.61, 0.355, 1);
   --checkout-sheet-exit-ease: cubic-bezier(0.55, 0.055, 0.675, 1);
   --checkout-sheet-height: 70%;
-  --checkout-sheet-radius: 2rem;
+  --checkout-sheet-radius: var(--iz-radius-sheet);
 
   position: fixed;
   inset: 0;

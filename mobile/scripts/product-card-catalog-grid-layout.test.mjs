@@ -90,7 +90,8 @@ test("ProductCard catalog-grid uses web mobile catalog spacing tokens", () => {
   );
 
   assert.match(layout, /contentInsetX: 10/);
-  assert.match(layout, /imageTopRadius: 15/);
+  assert.match(layout, /PRODUCT_CARD_RADIUS = 24/);
+  assert.match(layout, /imageTopRadius: PRODUCT_CARD_RADIUS - 1/);
   assert.match(layout, /priceColumnGap: 5\.6/);
   assert.match(layout, /resolveProductCardCatalogGridImageHeight/);
   assert.match(priceDisplay, /\[styles\.cardRoot, styles\.cardRootCatalogGrid\]/);

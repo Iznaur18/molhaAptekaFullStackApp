@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { CURATED_LIST_CAROUSEL_UI } from "../../../shared/config/appUiCopy.js";
@@ -12,30 +12,36 @@ import {
   CURATED_CATEGORY_LIST_HOME_CARD_MIN_WIDTH_PX,
 } from "../../curated-category-list/lib/curatedCategoryListHomeLayout.js";
 import { CuratedCategoryCompactCard } from "../../curated-category-list/ui/CuratedCategoryCompactCard.jsx";
+import { CURATED_LIST_VIEW_ALL_SHEET_ANIMATION } from "../lib/curatedListViewAllSheetAnimation.js";
 import {
   CURATED_PRODUCT_LIST_HOME_CARD_GAP_PX,
   CURATED_PRODUCT_LIST_HOME_CARD_MAX_WIDTH_PX,
   CURATED_PRODUCT_LIST_HOME_CARD_MIN_WIDTH_PX,
 } from "../lib/curatedProductListHomeLayout.js";
-import { CuratedProductCompactCard } from "./CuratedProductCompactCard.jsx";
+import { useSheetEnterInteractionGate } from "../lib/useSheetEnterInteractionGate.js";
+import { CuratedSheetProductCard } from "./CuratedSheetProductCard.jsx";
+import { CuratedSheetProductCardSkeletonGrid } from "./CuratedSheetProductCardSkeleton.jsx";
 
 import "../../curated-category-list/ui/CuratedCategoryCompactCard.css";
 import "./CuratedListViewAllSheet.css";
-import "./CuratedProductCompactCard.css";
+import "./CuratedSheetProductCard.css";
 
 const TITLE_ID = "curated-list-view-all-sheet-title";
 
 /**
  * Bottom sheet «Все» из curated-карусели.
- * Товары / категории — сетка компактных карточек; клик открывает сущность, sheet не закрывает.
- * Закрытие — клик вне панели / Escape.
+ * Товары: фиксированная высота панели (85dvh) → скелетон и сетка в одном
+ * «окне», без прыжка; контент монтируется после slide-in + fade-in.
  *
  * @param {{
  *   isOpen: boolean;
  *   title: string;
+ *   subtitle?: string;
+ *   headerIcon?: import('react').ReactNode;
  *   onClose: () => void;
  *   products?: import('../../product/model/types.js').ProductFromApi[];
  *   onOpenProduct?: (product: import('../../product/model/types.js').ProductFromApi) => void;
+ *   onRequestLogin?: () => void;
  *   categories?: import('../../curated-category-list/model/types.js').HomeCuratedCategoryFromApi[];
  *   onOpenCategory?: (category: import('../../curated-category-list/model/types.js').HomeCuratedCategoryFromApi) => void;
  * }} props
@@ -43,14 +49,19 @@ const TITLE_ID = "curated-list-view-all-sheet-title";
 export function CuratedListViewAllSheet({
   isOpen,
   title,
+  subtitle = "",
+  headerIcon = null,
   onClose,
   products = [],
   onOpenProduct,
+  onRequestLogin,
   categories = [],
   onOpenCategory,
 }) {
   const panelRef = useRef(/** @type {HTMLDivElement | null} */ (null));
-  const { mounted, isVisible } = useWholesalePriceSheetAnimation(isOpen);
+  const { mounted, isVisible } = useWholesalePriceSheetAnimation(isOpen, {
+    exitMs: CURATED_LIST_VIEW_ALL_SHEET_ANIMATION.exitMs,
+  });
   const showProducts = products.length > 0 && typeof onOpenProduct === "function";
   const showCategories =
     !showProducts && categories.length > 0 && typeof onOpenCategory === "function";
@@ -64,14 +75,98 @@ export function CuratedListViewAllSheet({
     ? CURATED_CATEGORY_LIST_HOME_CARD_MAX_WIDTH_PX
     : CURATED_PRODUCT_LIST_HOME_CARD_MAX_WIDTH_PX;
 
+  const sheetEntering = Boolean(mounted && isVisible);
+  const interactionsEnabled = useSheetEnterInteractionGate({
+    active: sheetEntering,
+    enterMs: CURATED_LIST_VIEW_ALL_SHEET_ANIMATION.enterMs,
+  });
+
+  const [productsMounted, setProductsMounted] = useState(false);
+  const [productsVisible, setProductsVisible] = useState(false);
+  const [skeletonMounted, setSkeletonMounted] = useState(true);
+
+  // Полный unmount sheet — сброс к скелетону для следующего открытия.
+  useEffect(() => {
+    if (mounted) {
+      return undefined;
+    }
+    setProductsMounted(false);
+    setProductsVisible(false);
+    setSkeletonMounted(true);
+    return undefined;
+  }, [mounted]);
+
+  // Закрытие: плавно гасим товары, сетку держим до конца exit.
+  useEffect(() => {
+    if (!showProducts || isOpen) {
+      return undefined;
+    }
+    setProductsVisible(false);
+    return undefined;
+  }, [isOpen, showProducts]);
+
+  // Открытие: после enter — mount сетки → fade-in → убрать скелетон.
+  useEffect(() => {
+    if (!isOpen || !sheetEntering || !showProducts || !interactionsEnabled) {
+      return undefined;
+    }
+
+    let fadeTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
+    let removeSkeletonTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (
+      null
+    );
+    const raf = window.requestAnimationFrame(() => {
+      setProductsMounted(true);
+      fadeTimer = window.setTimeout(() => {
+        setProductsVisible(true);
+        removeSkeletonTimer = window.setTimeout(() => {
+          setSkeletonMounted(false);
+        }, CURATED_LIST_VIEW_ALL_SHEET_ANIMATION.contentFadeMs);
+      }, 32);
+    });
+
+    return () => {
+      window.cancelAnimationFrame(raf);
+      if (fadeTimer != null) {
+        window.clearTimeout(fadeTimer);
+      }
+      if (removeSkeletonTimer != null) {
+        window.clearTimeout(removeSkeletonTimer);
+      }
+    };
+  }, [interactionsEnabled, isOpen, sheetEntering, showProducts]);
+
+  const handleOpenProduct = (product) => {
+    if (!interactionsEnabled) {
+      return;
+    }
+    onClose();
+    onOpenProduct?.(product);
+  };
+
+  const handleOpenCategory = (category) => {
+    if (!interactionsEnabled) {
+      return;
+    }
+    onClose();
+    onOpenCategory?.(category);
+  };
+
+  const handleDismiss = () => {
+    if (!interactionsEnabled) {
+      return;
+    }
+    onClose();
+  };
+
   useScrollLock(mounted);
   useDialogFocusTrap(panelRef, {
-    active: isOpen && isVisible,
+    active: isOpen && isVisible && interactionsEnabled,
     initialFocusRef: panelRef,
   });
 
   useEffect(() => {
-    if (!isOpen) {
+    if (!isOpen || !interactionsEnabled) {
       return undefined;
     }
 
@@ -90,7 +185,7 @@ export function CuratedListViewAllSheet({
 
     document.addEventListener("keydown", onKeyDown, true);
     return () => document.removeEventListener("keydown", onKeyDown, true);
-  }, [isOpen, onClose]);
+  }, [interactionsEnabled, isOpen, onClose]);
 
   if (!mounted) {
     return null;
@@ -102,6 +197,10 @@ export function CuratedListViewAllSheet({
         "curated-list-view-all-sheet__backdrop",
         isVisible ? "curated-list-view-all-sheet__backdrop--open" : "",
         showCategories ? "curated-list-view-all-sheet__backdrop--categories" : "",
+        showProducts ? "curated-list-view-all-sheet__backdrop--products" : "",
+        interactionsEnabled && isOpen
+          ? ""
+          : "curated-list-view-all-sheet__backdrop--enter-locked",
       ]
         .filter(Boolean)
         .join(" ")}
@@ -115,32 +214,83 @@ export function CuratedListViewAllSheet({
         type="button"
         className="curated-list-view-all-sheet__dismiss"
         aria-label={CURATED_LIST_CAROUSEL_UI.SHEET_CLOSE_ARIA}
-        onClick={onClose}
+        onClick={handleDismiss}
+        disabled={!interactionsEnabled}
+        tabIndex={interactionsEnabled ? 0 : -1}
       />
       <div
         ref={panelRef}
-        className="curated-list-view-all-sheet__panel"
+        className={[
+          "curated-list-view-all-sheet__panel",
+          showProducts ? "curated-list-view-all-sheet__panel--products" : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
         role="dialog"
         aria-modal="true"
         aria-labelledby={TITLE_ID}
         aria-label={CURATED_LIST_CAROUSEL_UI.SHEET_ARIA}
+        aria-busy={(showProducts && !productsVisible) || undefined}
         tabIndex={-1}
       >
         <div className="curated-list-view-all-sheet__body">
-          <h2 id={TITLE_ID} className="curated-list-view-all-sheet__title">
-            {title}
-          </h2>
+          <div className="curated-list-view-all-sheet__heading-row">
+            {headerIcon ? (
+              <span className="curated-list-view-all-sheet__icon" aria-hidden>
+                {headerIcon}
+              </span>
+            ) : null}
+            <div className="curated-list-view-all-sheet__headings">
+              <h2 id={TITLE_ID} className="curated-list-view-all-sheet__title">
+                {title}
+              </h2>
+              {subtitle ? (
+                <p className="curated-list-view-all-sheet__subtitle">{subtitle}</p>
+              ) : null}
+            </div>
+          </div>
           {showProducts ? (
-            <ul className="curated-list-view-all-sheet__grid" role="list">
-              {products.map((product) => (
-                <li
-                  key={product._id}
-                  className="curated-list-view-all-sheet__grid-item"
+            <div className="curated-list-view-all-sheet__stage">
+              {skeletonMounted ? (
+                <div
+                  className={[
+                    "curated-list-view-all-sheet__stage-skeleton",
+                    productsVisible
+                      ? "curated-list-view-all-sheet__stage-skeleton--hidden"
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
                 >
-                  <CuratedProductCompactCard product={product} onOpen={onOpenProduct} />
-                </li>
-              ))}
-            </ul>
+                  <CuratedSheetProductCardSkeletonGrid />
+                </div>
+              ) : null}
+              {productsMounted ? (
+                <ul
+                  className={[
+                    "curated-list-view-all-sheet__grid",
+                    "curated-list-view-all-sheet__grid--fade-in",
+                    productsVisible ? "is-visible" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  role="list"
+                >
+                  {products.map((product) => (
+                    <li
+                      key={product._id}
+                      className="curated-list-view-all-sheet__grid-item"
+                    >
+                      <CuratedSheetProductCard
+                        product={product}
+                        onOpen={handleOpenProduct}
+                        onRequestLogin={onRequestLogin}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
           ) : null}
           {showCategories ? (
             <ul
@@ -154,7 +304,7 @@ export function CuratedListViewAllSheet({
                 >
                   <CuratedCategoryCompactCard
                     category={category}
-                    onOpen={onOpenCategory}
+                    onOpen={handleOpenCategory}
                     showDetails
                   />
                 </li>

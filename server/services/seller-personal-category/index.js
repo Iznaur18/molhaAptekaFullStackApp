@@ -5,6 +5,7 @@ export {
   getSellerPersonalCategoryConfig,
   submitSellerPersonalCategoryCampaign,
 } from "./sellerPersonalCategory.js";
+export { getSellerPersonalCategoryHomeShelves } from "./getSellerPersonalCategoryHomeShelves.js";
 export {
   approveSellerPersonalCategoryCampaign,
   cancelSellerPersonalCategoryCampaignByStaff,

@@ -1,3 +1,5 @@
+import { MODAL_SHEET_PANEL_TOP_RADIUS } from "@/shared/lib/modalSheetLayout";
+
 /** Паритет `ProductBadgeExplainSheet.css`. */
 export const PRODUCT_BADGE_EXPLAIN_SHEET_LAYOUT = {
   enterMs: 280,
@@ -6,7 +8,7 @@ export const PRODUCT_BADGE_EXPLAIN_SHEET_LAYOUT = {
   exitEasingCss: "cubic-bezier(0.55, 0.055, 0.675, 1)",
   panelMaxWidth: 480,
   panelMaxHeightRatio: 0.7,
-  panelTopRadius: 32,
+  panelTopRadius: MODAL_SHEET_PANEL_TOP_RADIUS,
   mediaAspectRatio: 16 / 9,
   bodyPadding: 16,
   bodyGap: 10.4,

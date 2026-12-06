@@ -10,6 +10,8 @@ export const izRadius = {
   button: 10,
   input: 8,
   modal: 12,
+  /** Bottom sheet top corners / `--iz-radius-sheet` (2rem). ProductModalShell, promo, checkout. */
+  sheet: 32,
   /** Mobile parity scale / `--iz-radius-card` */
   card: 14,
   /** Mobile parity scale / `--iz-radius-card-lg` */

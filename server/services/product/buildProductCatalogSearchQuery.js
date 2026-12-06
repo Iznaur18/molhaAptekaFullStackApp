@@ -48,6 +48,20 @@ export const buildProductCatalogSearchQuery = async (
     };
   }
 
+  // Точный ObjectId / `/product/:id` — одна карточка по `_id` (не Atlas/regex).
+  if (intent.productId) {
+    return {
+      mode: CATALOG_SEARCH_MODE_REGEX,
+      query: {
+        $and: [baseQuery, { _id: intent.productId }],
+      },
+      baseQuery,
+      intent,
+      searchRank: null,
+      atlasSearch: null,
+    };
+  }
+
   if (nameOnly) {
     return {
       mode: CATALOG_SEARCH_MODE_REGEX,

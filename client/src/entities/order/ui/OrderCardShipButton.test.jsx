@@ -100,13 +100,18 @@ describe("кнопка «Отгрузить»", () => {
     expect(shipButton()).not.toBeNull();
   });
 
-  it("на самовывозе вместо неё «Выдал покупателю»", () => {
-    renderCard(makeOrder({ method: "pickup", status: "ready_for_pickup" }));
+  it("на самовывозе «Выдал покупателю» справа от отмены в primary-actions", () => {
+    const { container } = renderCard(
+      makeOrder({ method: "pickup", status: "ready_for_pickup" }),
+    );
 
     expect(shipButton()).toBeNull();
-    expect(
-      screen.getByRole("button", { name: ORDER_CARD_UI.ACTION_HANDED_TO_BUYER }),
-    ).toBeTruthy();
+    const primary = container.querySelector(".order-card__shipment-primary-actions");
+    const shipmentRow = container.querySelector(".order-card__shipment-row");
+    expect(primary?.textContent ?? "").toContain(ORDER_CARD_UI.ACTION_HANDED_TO_BUYER);
+    expect(shipmentRow?.textContent ?? "").not.toContain(
+      ORDER_CARD_UI.ACTION_HANDED_TO_BUYER,
+    );
   });
 
   it("у доставки на той же ступени выдачи нет — товар ещё повезут", () => {
@@ -182,7 +187,7 @@ describe("кнопка «Отгрузить»", () => {
     expect(itemRow?.textContent ?? "").not.toContain(ORDER_CARD_UI.ACTION_DELIVERED);
   });
 
-  it("«Подтвердить» у покупателя в строке отправления", () => {
+  it("«Подтвердить» у покупателя в primary-actions над способом получения", () => {
     const { container } = renderWithProviders(
       <OrderCard
         order={makeOrder({
@@ -196,9 +201,11 @@ describe("кнопка «Отгрузить»", () => {
       />,
     );
 
+    const primary = container.querySelector(".order-card__shipment-primary-actions");
     const shipmentRow = container.querySelector(".order-card__shipment-row");
     const itemRow = container.querySelector(".order-card__item-actions-row");
-    expect(shipmentRow?.textContent ?? "").toContain(ORDER_CARD_UI.ACTION_CONFIRM);
+    expect(primary?.textContent ?? "").toContain(ORDER_CARD_UI.ACTION_CONFIRM);
+    expect(shipmentRow?.textContent ?? "").not.toContain(ORDER_CARD_UI.ACTION_CONFIRM);
     expect(itemRow?.textContent ?? "").not.toContain(ORDER_CARD_UI.ACTION_CONFIRM);
   });
 

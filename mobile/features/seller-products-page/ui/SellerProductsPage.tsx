@@ -40,6 +40,7 @@ import {
   USER_LIST_ROW_UI,
   PRODUCT_CARD_UI,
 } from "@/shared/config";
+import { SELLER_PRODUCTS_PAGE_LAYOUT as L } from "@/features/seller-products-page/lib/sellerProductsPageLayout";
 import { formatApiErrorMessage } from "@/shared/lib";
 import { navigateBackOrHome } from "@/shared/lib/navigateBackOrHome";
 import { useProductGridLayout } from "@/shared/model/useProductGridLayout";
@@ -300,13 +301,25 @@ export const SellerProductsPage = () => {
                   <ProfileOverviewBanner
                     user={seller}
                     bannerAction={storefrontActions("banner")}
+                    bannerFooter={
+                      hasProfileBanner ? (
+                        <SellerProfileQuickStats
+                          seller={seller}
+                          userId={sellerId}
+                          hidePhoneUntilReveal={!isSelf}
+                          variant="onBanner"
+                        />
+                      ) : null
+                    }
                   />
 
-                  <SellerProfileQuickStats
-                    seller={seller}
-                    userId={sellerId}
-                    hidePhoneUntilReveal={!isSelf}
-                  />
+                  {!hasProfileBanner ? (
+                    <SellerProfileQuickStats
+                      seller={seller}
+                      userId={sellerId}
+                      hidePhoneUntilReveal={!isSelf}
+                    />
+                  ) : null}
 
                   <View style={styles.sellerMetaZone}>
                     <View style={styles.sellerMetaNameHost}>

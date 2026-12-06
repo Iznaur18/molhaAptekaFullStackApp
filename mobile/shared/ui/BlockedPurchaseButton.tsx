@@ -75,8 +75,8 @@ export const BlockedPurchaseButton = ({
 
   if (isDetailDock) {
     return (
-      <SquircleView radius={20} style={styles.detailOutOfStockButton}>
-        <Text style={styles.detailOutOfStockButtonText} {...fixedFontProps}>
+      <SquircleView radius={20} style={styles.detailDockOutOfStockButton}>
+        <Text style={styles.detailDockOutOfStockButtonText} {...fixedFontProps}>
           {label}
         </Text>
       </SquircleView>

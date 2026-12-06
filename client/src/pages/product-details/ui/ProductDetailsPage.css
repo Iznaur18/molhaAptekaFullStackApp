@@ -5,9 +5,11 @@
 .product-details-page {
   --product-details-page-enter-ms: 220ms;
   --product-details-page-exit-ms: 180ms;
-  /* Gutter контента страницы: на телефоне 0 (см. media ≤640 ниже),
-     на больших — 1rem. Паритет app-shell --app-shell-content-inline-padding. */
-  --product-details-page-inline-padding: var(--iz-space-4);
+  /* Единый gutter: `--app-shell-content-inline-padding` (8 / 12 / 16). */
+  --product-details-page-inline-padding: var(
+    --app-shell-content-inline-padding,
+    var(--iz-space-4)
+  );
 
   /* fixed inset — не 100dvh внутри 100vh: на iOS Safari иначе дыра под CTA */
   position: fixed;
@@ -67,17 +69,6 @@
   .product-details-page,
   .product-details-page--closing {
     animation: none;
-  }
-}
-
-/* Телефон: gutter 8px, как app-shell (safe-area остаётся). */
-@media (max-width: 640px) {
-  .product-details-page {
-    --product-details-page-inline-padding: max(
-      0.5rem,
-      env(safe-area-inset-left, 0px),
-      env(safe-area-inset-right, 0px)
-    );
   }
 }
 

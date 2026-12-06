@@ -23,7 +23,7 @@ function readBoolEnv(key, defaultValue) {
   return defaultValue;
 }
 
-/** @type {Readonly<{ catalogBrowserSubcategoryFilter: boolean; productCategoryTreePicker: boolean; requireAddressFromDadataSuggest: boolean }>} */
+/** @type {Readonly<{ catalogBrowserSubcategoryFilter: boolean; productCategoryTreePicker: boolean; requireAddressFromDadataSuggest: boolean; homeSellerShelfRows: boolean }>} */
 export const FEATURE_FLAGS = Object.freeze({
   catalogBrowserSubcategoryFilter: readBoolEnv(
     "VITE_FF_CATALOG_BROWSER_SUBCATEGORY_FILTER",
@@ -34,6 +34,7 @@ export const FEATURE_FLAGS = Object.freeze({
     "VITE_FF_REQUIRE_ADDRESS_FROM_DADATA_SUGGEST",
     false,
   ),
+  homeSellerShelfRows: readBoolEnv("VITE_FF_HOME_SELLER_SHELF_ROWS", true),
 });
 
 export const IS_CATALOG_BROWSER_SUBCATEGORY_FILTER_ENABLED =
@@ -44,3 +45,5 @@ export const IS_PRODUCT_CATEGORY_TREE_PICKER_ENABLED =
 
 export const IS_REQUIRE_ADDRESS_FROM_DADATA_SUGGEST_ENABLED =
   FEATURE_FLAGS.requireAddressFromDadataSuggest;
+
+export const IS_HOME_SELLER_SHELF_ROWS_ENABLED = FEATURE_FLAGS.homeSellerShelfRows;

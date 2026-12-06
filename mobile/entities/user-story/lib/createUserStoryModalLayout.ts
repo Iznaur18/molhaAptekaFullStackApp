@@ -1,9 +1,11 @@
+import { MODAL_SHEET_PANEL_TOP_RADIUS } from "@/shared/lib/modalSheetLayout";
+
 /** Паритет client `CreateUserStoryModal.css` + `createUserStoryModalAnimation.js`. */
 export const CREATE_USER_STORY_MODAL_LAYOUT = {
   enterMs: 420,
   exitMs: 420,
   heightRatio: 0.8,
-  borderRadius: 32,
+  borderRadius: MODAL_SHEET_PANEL_TOP_RADIUS,
   maxWidthWide: 416,
   wideBreakpoint: 641,
   backdropScrim: "rgba(0,0,0,0.62)",

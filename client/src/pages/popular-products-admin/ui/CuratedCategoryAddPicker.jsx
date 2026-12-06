@@ -35,8 +35,9 @@ function formatCategoryPath(node) {
  * @returns {CuratedCategoryAddKind}
  */
 function normalizeKind(value) {
+  // personal на главную больше не добавляем — только /catalog.
   if (value === "personal") {
-    return "personal";
+    return "tree";
   }
   if (value === "user") {
     return "user";
@@ -192,9 +193,6 @@ export function CuratedCategoryAddPicker({
         >
           <option value="tree">
             {POPULAR_CATEGORIES_ADMIN_PAGE_UI.CATEGORY_KIND_TREE}
-          </option>
-          <option value="personal">
-            {POPULAR_CATEGORIES_ADMIN_PAGE_UI.CATEGORY_KIND_PERSONAL}
           </option>
           <option value="user">
             {POPULAR_CATEGORIES_ADMIN_PAGE_UI.CATEGORY_KIND_USER}

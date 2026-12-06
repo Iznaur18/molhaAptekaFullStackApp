@@ -49,6 +49,9 @@ export const useSellerGamesStyles = createThemedStyles((theme) => ({
     gap: 12,
     zIndex: 1,
   },
+  toggleContentIconOnly: {
+    justifyContent: "space-between",
+  },
   toggleHead: {
     flex: 1,
     minWidth: 0,

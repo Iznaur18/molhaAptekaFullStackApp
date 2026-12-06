@@ -30,7 +30,7 @@ test("product compact/list card geometry matches web ProductCardListLayout", () 
   assert.match(layout, /thumbSize: 112/);
   assert.match(layout, /thumbSizeNarrow: 96/);
   assert.match(layout, /thumbRadius: 16/);
-  assert.match(layout, /cardRadius: 20/);
+  assert.match(layout, /cardRadius: 24/);
   assert.match(layout, /topRowGap: 12/);
 
   assert.match(styles, /PRODUCT_COMPACT_CARD_LAYOUT/);
@@ -49,12 +49,17 @@ test("catalog mini card tokens stay ALIGNED with web mobile catalog", () => {
   const styles = readMobile("shared/theme/catalogProductStyles.ts");
   const frame = readClient("entities/product/ui/product-card/ProductCardFrame.css");
 
-  assert.match(layout, /imageTopRadius: 15/);
-  assert.match(layout, /imageBottomRadius: 10/);
+  assert.match(layout, /PRODUCT_CARD_RADIUS = 24/);
+  assert.match(layout, /imageTopRadius: PRODUCT_CARD_RADIUS - 1/);
+  assert.match(
+    layout,
+    /imageBottomRadius: Math\.round\(\(PRODUCT_CARD_RADIUS \* 10\) \/ 16\)/,
+  );
   assert.match(layout, /actionHeight: 34\.4/);
   assert.match(layout, /contentInsetX: 10/);
   assert.match(layout, /nameFontSize: 14/);
 
+  assert.match(tokens, /--product-card-radius:\s*24px/);
   assert.match(tokens, /--product-card-overlay-badge-radius:\s*6px/);
   assert.match(tokens, /--product-card-overlay-badge-pad-y:\s*2px/);
   assert.match(tokens, /--product-card-overlay-badge-pad-x:\s*10px/);
@@ -66,7 +71,7 @@ test("catalog mini card tokens stay ALIGNED with web mobile catalog", () => {
   assert.match(palette, /fontSize: 10/);
   assert.match(palette, /lineHeight: 12/);
 
-  assert.match(styles, /borderRadius: theme\.radius\.cardLg/);
+  assert.match(styles, /borderRadius: PRODUCT_CARD_RADIUS/);
   assert.match(styles, /borderCurve: "continuous"/);
   assert.match(styles, /cornerShape: "squircle"/);
   assert.match(frame, /corner-shape:\s*squircle/);

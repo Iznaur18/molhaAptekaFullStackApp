@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { USER_STORY_UI } from "../../../shared/config/appUiCopy.js";
 import {
@@ -6,6 +6,7 @@ import {
   useAccountRequirementModal,
 } from "../../../shared/ui/AccountRequirementModal/index.js";
 import { resolveUserStoryAvatarUrl } from "../lib/resolveUserStoryMedia.js";
+import { resolveUserStoryStripEmptyPlaceholderCount } from "../lib/resolveUserStoryStripEmptyPlaceholderCount.js";
 import { CreateUserStoryModal } from "./CreateUserStoryModal.jsx";
 import { UserStoryViewer } from "./UserStoryViewer.jsx";
 
@@ -40,6 +41,9 @@ export function UserStoriesStrip({
       null
     ),
   );
+  const [trackWidth, setTrackWidth] = useState(0);
+  /** @type {import('react').RefObject<HTMLDivElement | null>} */
+  const scrollRef = useRef(null);
 
   const sortedRings = useMemo(
     () =>
@@ -53,6 +57,35 @@ export function UserStoriesStrip({
       }),
     [rings],
   );
+
+  const hasOtherStories = useMemo(
+    () => sortedRings.some((ring) => ring.isOwn !== true),
+    [sortedRings],
+  );
+
+  const emptyPlaceholderCount = useMemo(() => {
+    if (hasOtherStories) {
+      return 0;
+    }
+    return resolveUserStoryStripEmptyPlaceholderCount({
+      trackWidth,
+      occupiedItemCount: 1 + sortedRings.length,
+    });
+  }, [hasOtherStories, sortedRings.length, trackWidth]);
+
+  useEffect(() => {
+    const node = scrollRef.current;
+    if (!node || typeof ResizeObserver === "undefined") {
+      return undefined;
+    }
+    const syncWidth = () => {
+      setTrackWidth(Math.round(node.getBoundingClientRect().width));
+    };
+    syncWidth();
+    const observer = new ResizeObserver(syncWidth);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   const handleAddClick = useCallback(() => {
     if (!isAuthorized) {
@@ -73,7 +106,7 @@ export function UserStoriesStrip({
   return (
     <>
       <section className="user-stories-strip" aria-label="Сторисы">
-        <div className="user-stories-strip__scroll">
+        <div className="user-stories-strip__scroll" ref={scrollRef}>
           <button
             type="button"
             className="user-stories-strip__item user-stories-strip__item_add"
@@ -125,6 +158,19 @@ export function UserStoriesStrip({
               </button>
             );
           })}
+
+          {Array.from({ length: emptyPlaceholderCount }, (_, index) => (
+            <div
+              key={`story-empty-${index}`}
+              className="user-stories-strip__item user-stories-strip__item_placeholder"
+              aria-hidden="true"
+            >
+              <span className="user-stories-strip__ring user-stories-strip__ring_placeholder" />
+              <span className="user-stories-strip__label user-stories-strip__label_placeholder">
+                {" "}
+              </span>
+            </div>
+          ))}
         </div>
       </section>
 

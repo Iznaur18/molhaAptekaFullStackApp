@@ -23,7 +23,6 @@ import {
   resolveAffiliateEnableLoyaltyGate,
 } from "@izibuy/shared-lib";
 import {
-  canSellerDeleteProduct,
   canSellerEditProduct,
   canSellerToggleCatalogVisibility,
 } from "@/entities/product/lib/getProductModerationUi";
@@ -857,9 +856,7 @@ export default function ProductDetailScreen() {
 
   return (
     <ProductDetailsPageEnterShell>
-      <View
-        style={[styles.screen, { paddingTop: insets.top }, pageLayout.pageShellStyle]}
-      >
+      <View style={[styles.screen, pageLayout.pageShellStyle]}>
         <View style={[styles.scrollArea, centeredContentStyle]}>
           <KeyboardAvoidingView
             style={styles.scrollArea}
@@ -876,7 +873,8 @@ export default function ProductDetailScreen() {
                   !showInstallmentDock &&
                   !showAuctionDock &&
                   styles.containerNoDock,
-                { paddingBottom: scrollPaddingBottom },
+                /* Safe-area в content, не на корне — контент уходит под статус-бар при скролле (как home). */
+                { paddingTop: insets.top, paddingBottom: scrollPaddingBottom },
                 keyboardBottomInset > 0 ? { paddingBottom: keyboardBottomInset } : null,
               ]}
               keyboardShouldPersistTaps="handled"
@@ -1130,28 +1128,6 @@ export default function ProductDetailScreen() {
             isOwnProduct ? handleSetProductInstallment : undefined
           }
           onWholesaleSaved={isOwnProduct ? handleWholesaleSaved : undefined}
-          onDeleteProduct={
-            isOwnProduct || isAdmin
-              ? async (id) => {
-                  try {
-                    await deleteMutation.mutateAsync(id);
-                    handleClosePromotionModal();
-                    if (router.canGoBack()) {
-                      router.back();
-                    } else {
-                      router.replace("/(tabs)");
-                    }
-                  } catch (error) {
-                    setManageErrorMessage(
-                      formatApiErrorMessage(
-                        error,
-                        API_CLIENT_UI.DELETE_MY_PRODUCT_FALLBACK,
-                      ),
-                    );
-                  }
-                }
-              : undefined
-          }
           isAvailabilityTogglePending={isAvailabilityTogglePending}
           isAuctionTogglePending={isAuctionTogglePending}
           isOriginalityTogglePending={isOriginalityTogglePending}
@@ -1161,15 +1137,10 @@ export default function ProductDetailScreen() {
           isAffiliateTogglePending={isAffiliateTogglePending}
           isLoyaltyTogglePending={isLoyaltyTogglePending}
           isInstallmentTogglePending={isInstallmentTogglePending}
-          isDeletePending={deleteMutation.isPending}
           manageErrorMessage={manageErrorMessage}
           canManageEdit={
             (isOwnProduct || isAdmin) &&
             (isAdmin || canSellerEditProduct(productRecord))
-          }
-          canManageDelete={
-            (isOwnProduct || isAdmin) &&
-            (isAdmin || canSellerDeleteProduct(productRecord))
           }
           canManageToggleVisibility={
             isOwnProduct && (isAdmin || canSellerToggleCatalogVisibility(productRecord))

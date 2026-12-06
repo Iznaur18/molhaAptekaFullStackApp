@@ -7,7 +7,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ProfileHubMenu } from "@/features/profile-hub/ui/ProfileHubMenu";
 import type { ProfileSectionId } from "@/features/profile-hub/model/profileSections";
@@ -53,12 +53,13 @@ const DesktopShellScroll = ({
   mainContentStyle,
 }: DesktopShellScrollProps) => {
   const styles = useProfileScreenStyles();
+  const insets = useSafeAreaInsets();
   const { centeredContentStyle, contentPaddingBottom, contentPaddingHorizontal } =
     useScreenLayout();
   const { handleOuterScroll } = useProfileAccountScroll();
 
   return (
-    <SafeAreaView edges={["top"]} style={styles.safeArea}>
+    <View style={styles.safeArea}>
       <View
         style={[
           styles.safeArea,
@@ -71,7 +72,8 @@ const DesktopShellScroll = ({
           style={styles.safeArea}
           contentContainerStyle={[
             styles.pageScrollContent,
-            { paddingBottom: contentPaddingBottom },
+            /* Top inset в content — контент уходит под статус-бар (как home). */
+            { paddingTop: insets.top, paddingBottom: contentPaddingBottom },
             contentContainerStyle,
           ]}
           refreshControl={refreshControl}
@@ -84,7 +86,7 @@ const DesktopShellScroll = ({
           </View>
         </ScrollView>
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -102,6 +104,7 @@ export const ProfileAccountShell = ({
 }: ProfileAccountShellProps) => {
   const router = useRouter();
   const styles = useProfileScreenStyles();
+  const insets = useSafeAreaInsets();
   const { centeredContentStyle, contentPaddingBottom, contentPaddingHorizontal } =
     useScreenLayout();
   const { isDrawerLayout } = useProfileAdaptiveLayout();
@@ -131,7 +134,7 @@ export const ProfileAccountShell = ({
     if (mode === "overview") {
       return (
         <ProfileAccountScrollProvider outerScrollOwns={false}>
-          <SafeAreaView edges={["top"]} style={styles.safeArea}>
+          <View style={styles.safeArea}>
             <View
               style={[
                 styles.safeArea,
@@ -144,7 +147,7 @@ export const ProfileAccountShell = ({
                 style={styles.safeArea}
                 contentContainerStyle={[
                   styles.pageScrollContent,
-                  { paddingBottom: contentPaddingBottom },
+                  { paddingTop: insets.top, paddingBottom: contentPaddingBottom },
                   contentContainerStyle,
                 ]}
                 refreshControl={refreshControl}
@@ -152,16 +155,15 @@ export const ProfileAccountShell = ({
                 <View style={styles.mainColumnContent}>{children}</View>
               </ScrollView>
             </View>
-          </SafeAreaView>
+          </View>
         </ProfileAccountScrollProvider>
       );
     }
 
+    /* Hub phone: top inset даёт ProfileAccountScrollBody / ProfileAccountList. */
     return (
       <ProfileAccountScrollProvider outerScrollOwns={false}>
-        <SafeAreaView edges={["top"]} style={styles.safeArea}>
-          {children}
-        </SafeAreaView>
+        <View style={styles.safeArea}>{children}</View>
       </ProfileAccountScrollProvider>
     );
   }

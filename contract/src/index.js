@@ -1288,7 +1288,10 @@ export {
   sellerPersonalCategoryCampaignSchema,
   sellerPersonalCategoryCatalogTilesDataSchema,
   sellerPersonalCategoryConfigDataSchema,
+  sellerPersonalCategoryHomeShelfSchema,
+  sellerPersonalCategoryHomeShelvesDataSchema,
   sellerPersonalCategoryTileSchema,
+  SELLER_PERSONAL_CATEGORY_HOME_SHELF_PRODUCTS_LIMIT,
   submitSellerPersonalCategoryCampaignBodySchema,
   submitSellerPersonalCategoryCampaignDataSchema,
 } from "./sellerPersonalCategory.js";

@@ -21,7 +21,9 @@ import { productPromoCodeQueryKeys } from "@/entities/product-promo-code/model/p
 import { WHOLESALE_PRICE_SHEET_LAYOUT as WS } from "@/entities/product/lib/wholesalePriceSheetLayout";
 import { useWholesalePriceSheetAnimation } from "@/entities/product/model/useWholesalePriceSheetAnimation";
 import { PRODUCT_PROMO_CODE_UI } from "@/shared/config";
+import { useAnimatedKeyboardBottomPaddingStyle } from "@/shared/lib/useAnimatedKeyboardBottomPaddingStyle";
 import { textInputFocusScrollProps } from "@/shared/lib/scrollTextInputIntoViewOnFocus";
+import { useKeyboardBottomInset } from "@/shared/lib/useKeyboardBottomInset";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
 import { useWholesalePriceSheetStyles } from "@/shared/theme/wholesalePriceSheetStyles";
 import { AppButton } from "@/shared/ui/AppButton";
@@ -47,6 +49,8 @@ export const ProductPromoCodeActivateSheet = ({
 }: ProductPromoCodeActivateSheetProps) => {
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
+  const keyboardBottomInset = useKeyboardBottomInset();
+  const keyboardPaddingStyle = useAnimatedKeyboardBottomPaddingStyle();
   const styles = useWholesalePriceSheetStyles();
   const queryClient = useQueryClient();
   const [code, setCode] = useState("");
@@ -112,7 +116,11 @@ export const ProductPromoCodeActivateSheet = ({
     return null;
   }
 
-  const footerPaddingBottom = Math.max(insets.bottom, WS.footerPaddingHorizontal);
+  /* Клавиатура перекрывает safe-area — не суммируем insets.bottom. */
+  const footerPaddingBottom =
+    keyboardBottomInset > 0
+      ? WS.footerPaddingHorizontal
+      : Math.max(insets.bottom, WS.footerPaddingHorizontal);
 
   return (
     <Modal
@@ -121,7 +129,7 @@ export const ProductPromoCodeActivateSheet = ({
       animationType="none"
       onRequestClose={onClose}
     >
-      <View style={styles.backdrop}>
+      <Animated.View style={[styles.backdrop, keyboardPaddingStyle]}>
         <BackdropContainer
           style={[StyleSheet.absoluteFillObject, backdropAnimatedStyle]}
           pointerEvents="none"
@@ -207,7 +215,7 @@ export const ProductPromoCodeActivateSheet = ({
             </View>
           ) : null}
         </SheetContainer>
-      </View>
+      </Animated.View>
     </Modal>
   );
 };

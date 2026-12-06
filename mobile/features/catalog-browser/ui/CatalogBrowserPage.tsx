@@ -13,6 +13,8 @@ import {
 import { useProductCatalogFeedTileDisplaysQuery } from "@/entities/product-category-display/model/useProductCatalogFeedTileDisplaysQuery";
 import { useProductCategoryDisplaysQuery } from "@/entities/product-category-display/model/useProductCategoryDisplaysQuery";
 import { useProductCategoryRootsQuery } from "@/entities/product-category-tree/model/useProductCategoryRootsQuery";
+import { useViewerRegion } from "@/entities/region/model/ViewerRegionProvider";
+import { useSellerPersonalCategoryCatalogTilesQuery } from "@/entities/seller-personal-category/model/useSellerPersonalCategoryCatalogTilesQuery";
 import type { CatalogListFilters } from "@/entities/product/model/catalogListFilters";
 import { buildQueryForCatalogFeedTile } from "@/features/catalog-browser/model/buildQueryForCatalogFeedTile";
 import { setPendingCatalogFilters } from "@/features/catalog-browser/model/pendingCatalogFilters";
@@ -28,6 +30,7 @@ import {
   API_CLIENT_UI,
   CATALOG_BROWSER_UI,
   PRODUCT_CATEGORY_DISPLAY_UI,
+  SELLER_PERSONAL_CATEGORY_PAGE_UI,
 } from "@/shared/config";
 import { formatApiErrorMessage } from "@/shared/lib";
 import { useScreenLayout } from "@/shared/model/useScreenLayout";
@@ -49,10 +52,14 @@ export const CatalogBrowserPage = () => {
   const { contentPaddingTop, centeredContentStyle } = useScreenLayout();
   const { isAdmin, isAuthorized } = useUserAccess();
   const sessionQuery = useAuthSessionQuery();
+  const { viewerRegionCode } = useViewerRegion();
 
   const categoryDisplaysQuery = useProductCategoryDisplaysQuery();
   const feedTileDisplaysQuery = useProductCatalogFeedTileDisplaysQuery();
   const categoryRootsQuery = useProductCategoryRootsQuery();
+  const personalTilesQuery = useSellerPersonalCategoryCatalogTilesQuery({
+    regionCode: viewerRegionCode,
+  });
 
   const [editingCategorySlug, setEditingCategorySlug] = useState<string | null>(null);
   const [editingFeedTileKey, setEditingFeedTileKey] = useState<string | null>(null);
@@ -64,6 +71,7 @@ export const CatalogBrowserPage = () => {
   const categoryDisplays = categoryDisplaysQuery.data ?? [];
   const feedTileDisplays = feedTileDisplaysQuery.data ?? [];
   const categoryRoots = categoryRootsQuery.data ?? [];
+  const personalTiles = personalTilesQuery.data ?? [];
 
   const feedTiles = useMemo(
     () => buildResolvedCatalogFeedTileDisplays(feedTileDisplays),
@@ -155,15 +163,26 @@ export const CatalogBrowserPage = () => {
       categoryDisplaysQuery.refetch(),
       feedTileDisplaysQuery.refetch(),
       categoryRootsQuery.refetch(),
+      personalTilesQuery.refetch(),
     ]);
+  };
+
+  const openPersonalCategorySeller = (sellerId: string) => {
+    const id = sellerId.trim();
+    if (!id) {
+      return;
+    }
+    router.push(`/seller/${id}`);
   };
 
   const isRefreshing =
     categoryDisplaysQuery.isRefetching ||
     feedTileDisplaysQuery.isRefetching ||
-    categoryRootsQuery.isRefetching;
+    categoryRootsQuery.isRefetching ||
+    personalTilesQuery.isRefetching;
 
-  const isCatalogEmpty = feedTiles.length === 0 && categoryItems.length === 0;
+  const isCatalogEmpty =
+    feedTiles.length === 0 && categoryItems.length === 0 && personalTiles.length === 0;
 
   if (isLoading) {
     return <ScreenLoadingState message={PRODUCT_CATEGORY_DISPLAY_UI.LOADING} />;
@@ -263,6 +282,28 @@ export const CatalogBrowserPage = () => {
                   />
                 ))}
               </CatalogBrowserTilesGrid>
+
+              {personalTiles.length > 0 ? (
+                <CatalogBrowserTilesGrid
+                  title={SELLER_PERSONAL_CATEGORY_PAGE_UI.TILES_SECTION_TITLE}
+                  accessibilityLabel={
+                    SELLER_PERSONAL_CATEGORY_PAGE_UI.TILES_SECTION_TITLE
+                  }
+                  gap={gridLayout.gap}
+                  variant="categories"
+                >
+                  {personalTiles.map((tile) => (
+                    <CatalogBrowserTileCard
+                      key={tile._id}
+                      label={tile.labelRu}
+                      imageUrl={tile.imageUrl}
+                      placeholderImageUrl={PRODUCT_CATEGORY_DISPLAY_PLACEHOLDER_IMAGE}
+                      {...tileLayoutProps}
+                      onPress={() => openPersonalCategorySeller(tile.sellerId)}
+                    />
+                  ))}
+                </CatalogBrowserTilesGrid>
+              ) : null}
 
               <CatalogBrowserTilesGrid
                 title={PRODUCT_CATEGORY_DISPLAY_UI.CATEGORIES_SECTION_TITLE}

@@ -1,0 +1,40 @@
+---
+description: Безопасный деплой с ПК — не ломать локальный node_modules / стек
+alwaysApply: true
+---
+
+# Деплой с этого ПК (анти-грабли)
+
+Канон: `docs/deploy/SHPARGALKA-SERVER.md` §4 + `bash scripts/deploy-prod.sh` (Git Bash).
+
+## Обязательный порядок
+
+1. **PR → merge в `main`**, зелёный CI. Прямой `push …:main` часто режется rules.
+2. `git fetch origin main && git checkout -B main origin/main`  
+   **`DEPLOY_REF` только локальный ref** (`main` / `feat/…`), **не** `origin/main` — иначе bundle на VPS: `not something we can merge`.
+3. **Остановить локальный стек** до `npm ci` в скрипте: Vite `:5173`, Expo/Metro `:8081`, и процессы `esbuild`/`rollup`.  
+   Иначе Windows → `EPERM unlink` → **оборванный `npm ci` → битый `node_modules`** (нет `.bin`, куски пакетов, Expo/`tsc` падают).
+4. Запуск: `bash scripts/deploy-prod.sh` или `DEPLOY_REF=main bash scripts/deploy-prod.sh` из корня (Git Bash: `C:\Program Files\Git\bin\bash.exe`).
+5. После успеха: при необходимости снова `powershell -File scripts/start-local.ps1` (см. `local-stack-start.mdc`).
+
+## Запрещено при деплое
+
+- Гнать `deploy-prod.sh`, пока крутится `npm run dev` / `npm run start:go`.
+- Чинить «зависший npm ci» через `robocopy … /MIR` на что угодно кроме **явного** пути `node_modules` (риск снести исходники).
+- `DEPLOY_REF=origin/main`.
+- Продолжать деплой после `EPERM` / полупустого `node_modules` «пропустив npm ci» без проверки: есть `node_modules/.bin/vite.cmd`, `expo.cmd`, `tsc.cmd` и `node_modules/@esbuild/win32-x64/esbuild.exe`.
+
+## Если уже сломали локалку
+
+```powershell
+# погасить :4444 :5173 :8081 (и esbuild)
+# затем из корня:
+npm ci --prefer-offline --no-audit --fund=false
+npm ci --prefix server --ignore-scripts
+npm rebuild bcrypt --prefix server
+npm run build --prefix packages/shared-lib
+# восстановить mobile/.env из .env.example с LAN IP (файл часто gitignored)
+powershell -File scripts/start-local.ps1
+```
+
+Не удалять дерево репо целиком. `git checkout -- .` только для отслеживаемых файлов, если их случайно снесли.

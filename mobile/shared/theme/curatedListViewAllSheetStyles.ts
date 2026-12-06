@@ -31,6 +31,7 @@ export const useCuratedListViewAllSheetStyles = createThemedStyles((theme) => ({
     elevation: 16,
   },
   bodyScroll: {
+    flex: 1,
     flexGrow: 1,
     flexShrink: 1,
   },
@@ -38,12 +39,37 @@ export const useCuratedListViewAllSheetStyles = createThemedStyles((theme) => ({
     gap: L.bodyGap,
     padding: L.bodyPadding,
   },
+  headingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minWidth: 0,
+  },
+  icon: {
+    width: 38,
+    height: 38,
+    borderRadius: theme.radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: theme.colors.actionSoft,
+  },
+  headings: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
   title: {
     margin: 0,
     fontSize: L.titleFontSize,
     fontWeight: L.titleFontWeight,
     lineHeight: L.titleLineHeight,
     color: theme.colors.text,
+  },
+  subtitle: {
+    margin: 0,
+    fontSize: 13.1,
+    lineHeight: 16.4,
+    color: theme.colors.textSecondary,
   },
   grid: {
     flexDirection: "row",

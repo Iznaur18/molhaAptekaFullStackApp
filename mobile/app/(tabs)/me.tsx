@@ -2,7 +2,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ThemedRefreshControl } from "@/shared/ui/ThemedRefreshControl";
 
 import { useAuthSessionQuery } from "@/entities/session/model/useAuthSessionQuery";
@@ -26,6 +26,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const scrollRef = useRef<ScrollView>(null);
   const styles = useProfileScreenStyles();
+  const insets = useSafeAreaInsets();
   const { contentPaddingBottom } = useScreenLayout();
   const { isPhoneLayout } = useProfileAdaptiveLayout();
   const guestHeroHeight = useStableAuthHeroHeight();
@@ -64,20 +65,20 @@ export default function ProfileScreen() {
 
   if (isSessionLoading) {
     return (
-      <SafeAreaView edges={["top"]} style={styles.safeArea}>
+      <View style={[styles.safeArea, { paddingTop: insets.top }]}>
         <ScreenLoadingState message={AUTH_UI.SESSION_CHECK} />
-      </SafeAreaView>
+      </View>
     );
   }
 
   if (sessionQuery.isError && sessionQuery.data === undefined) {
     return (
-      <SafeAreaView edges={["top"]} style={styles.safeArea}>
+      <View style={[styles.safeArea, { paddingTop: insets.top }]}>
         <ScreenErrorState
           message={formatApiErrorMessage(sessionQuery.error, AUTH_UI.SESSION_ERROR)}
           onRetry={() => sessionQuery.refetch()}
         />
-      </SafeAreaView>
+      </View>
     );
   }
 

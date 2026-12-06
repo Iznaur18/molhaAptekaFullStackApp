@@ -327,14 +327,22 @@ export function SellerProductsPage({
                 variant="banner"
                 bannerSlot="third"
               />
+              <div className="seller-products-page__banner-stats">
+                <SellerProfileQuickStats
+                  seller={seller}
+                  userId={sellerId}
+                  hidePhoneUntilReveal={!isSelf}
+                  variant="onBanner"
+                />
+              </div>
             </div>
-          ) : null}
-
-          <SellerProfileQuickStats
-            seller={seller}
-            userId={sellerId}
-            hidePhoneUntilReveal={!isSelf}
-          />
+          ) : (
+            <SellerProfileQuickStats
+              seller={seller}
+              userId={sellerId}
+              hidePhoneUntilReveal={!isSelf}
+            />
+          )}
 
           <div className="seller-products-page__seller-meta">
             <button

@@ -33,6 +33,11 @@ test("profile account shell keeps sidebar on hub desktop like web /me", () => {
   assert.match(shell, /ProfileAccountScrollProvider/);
   assert.match(shell, /outerScrollOwns/);
   assert.match(shell, /DesktopShellScroll/);
+  assert.match(shell, /useSafeAreaInsets/);
+  assert.match(shell, /paddingTop: insets\.top/);
+  assert.doesNotMatch(shell, /SafeAreaView/);
+  assert.match(profileAccountScrollBody, /paddingTop: insets\.top/);
+  assert.match(profileAccountList, /paddingTop: insets\.top/);
   assert.match(scrollContext, /outerScrollOwns/);
   assert.match(scrollContext, /useProfileAccountNestedListScroll/);
   assert.match(myProducts, /ProfileAccountList/);

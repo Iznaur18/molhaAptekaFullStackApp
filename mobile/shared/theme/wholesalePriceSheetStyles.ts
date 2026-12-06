@@ -4,6 +4,11 @@ import { WHOLESALE_PRICE_SHEET_LAYOUT as WS } from "@/entities/product/lib/whole
 import { createThemedStyles } from "@/shared/theme/createThemedStyles";
 
 export const useWholesalePriceSheetStyles = createThemedStyles((theme) => ({
+  embeddedRoot: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 100,
+    elevation: 100,
+  },
   backdrop: {
     flex: 1,
     justifyContent: "flex-end",
@@ -69,12 +74,50 @@ export const useWholesalePriceSheetStyles = createThemedStyles((theme) => ({
     lineHeight: WS.hintLineHeight,
     color: theme.colors.textMuted,
   },
+  /** Web `.wholesale-price-modal__retail-price`. */
+  retailPrice: {
+    color: theme.colors.action,
+    fontWeight: theme.typography.fontWeightSemibold,
+  },
   field: {
     gap: WS.fieldGap,
+  },
+  /** Web `.wholesale-price-modal__field-row`. */
+  fieldRow: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  /** Web `.wholesale-price-modal__field--half`. */
+  fieldHalf: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    gap: WS.fieldGap,
+  },
+  /** Web `.wholesale-price-modal__promo-enabled`. */
+  checkboxRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  checkboxLabel: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: WS.hintFontSize,
+    color: theme.colors.text,
   },
   label: {
     fontSize: WS.labelFontSize,
     fontWeight: theme.typography.fontWeightSemibold,
+    color: theme.colors.text,
+  },
+  /** Web `.wholesale-price-modal__promo-card-title` — 0.95rem/700. */
+  promoCardTitle: {
+    margin: 0,
+    fontSize: 15.2,
+    fontWeight: theme.typography.fontWeightBold,
+    letterSpacing: 0.152,
     color: theme.colors.text,
   },
   input: {
@@ -138,8 +181,22 @@ export const useWholesalePriceSheetStyles = createThemedStyles((theme) => ({
     borderTopColor: theme.colors.border,
     backgroundColor: theme.colors.surface,
   },
+  /** Web `.wholesale-price-modal__footer--split`. */
+  footerSplit: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing[3],
+  },
   footerButton: {
     width: "100%",
+    minHeight: WS.inputMinHeight,
+  },
+  footerButtonSplit: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
     minHeight: WS.inputMinHeight,
   },
 }));

@@ -29,12 +29,16 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { isCatalogFiltersDraftEmpty } from "@izibuy/shared-lib";
+import {
+  isCatalogFiltersDraftEmpty,
+  parseCatalogSearchProductId,
+} from "@izibuy/shared-lib";
 
 import type { CatalogListFilters } from "@/entities/product/model/catalogListFilters";
 import { buildCatalogListScopeKey } from "@/entities/product/lib/shouldRetainCatalogListPlaceholderData";
 import { useCatalogProductsInfiniteQuery } from "@/entities/product/model/useCatalogProductsInfiniteQuery";
 import { useViewerRegion } from "@/entities/region/model/ViewerRegionProvider";
+import { useSellerPersonalCategoryHomeShelvesQuery } from "@/entities/seller-personal-category/model/useSellerPersonalCategoryHomeShelvesQuery";
 import { buildCatalogGridRows } from "@/features/catalog-grid/lib/buildCatalogGridRows";
 import type { CatalogGridRow } from "@/features/catalog-grid/lib/buildCatalogGridRows";
 import { catalogGridListPerformanceProps } from "@/features/catalog-grid/lib/catalogGridListPerformanceProps";
@@ -47,7 +51,6 @@ import { CatalogScrollAnimationProvider } from "@/features/catalog-grid/model/Ca
 import { useCatalogBreadcrumbLabel } from "@/features/catalog-filter/model/useCatalogBreadcrumbLabel";
 import { CATALOG_BROWSER_TOOLBAR_MARGIN_BOTTOM } from "@/features/catalog-filter/ui/CatalogBreadcrumb";
 import { consumePendingCatalogFilters } from "@/features/catalog-browser/model/pendingCatalogFilters";
-import type { HomeCuratedCategory } from "@/entities/curated-category-list/api/fetchHomeCuratedCategoryLists";
 import { isHomeCuratedProductListsVisible } from "@/entities/curated-product-list/lib/isHomeCuratedProductListsVisible";
 import { CATALOG_SORT_NEWEST } from "@/entities/product/model/productConstants";
 import { isHomeCatalogMainView } from "@/features/home-feed/lib/isHomeCatalogMainView";
@@ -86,6 +89,7 @@ import {
   CATALOG_EMPTY_MESSAGE,
   CATALOG_LOAD_MORE_UI,
   CATALOG_SEARCH_MIN_LENGTH,
+  IS_HOME_SELLER_SHELF_ROWS_ENABLED,
 } from "@/shared/config";
 import { CATALOG_SEARCH_QUERY_MAX_LENGTH } from "@molha/api-contract";
 import { formatApiErrorMessage } from "@/shared/lib";
@@ -300,6 +304,16 @@ export default function CatalogScreen() {
 
   const showFullWidthTier3Banners = shouldShowCatalogTier3Banners({ showHomeFeed });
 
+  const showHomeSellerShelves =
+    IS_HOME_SELLER_SHELF_ROWS_ENABLED && showHomeFeed && homeFeedSectionTab === "home";
+  const homeSellerShelvesQuery = useSellerPersonalCategoryHomeShelvesQuery({
+    enabled: showHomeSellerShelves,
+    regionCode: viewerRegionCode ?? "",
+  });
+  const homeSellerShelves = showHomeSellerShelves
+    ? (homeSellerShelvesQuery.data ?? [])
+    : [];
+
   const showCuratedProductLists = useMemo(
     () =>
       isHomeCuratedProductListsVisible({
@@ -334,6 +348,7 @@ export default function CatalogScreen() {
     CATALOG_EMPTY_MESSAGE[
       resolveCatalogEmptyReason({
         hasQuery: Boolean(submittedSearch),
+        isProductIdQuery: Boolean(parseCatalogSearchProductId(submittedSearch)),
         hasSelectedCategory: Boolean(selectedRootSlug || selectedSubcategoryId),
         near: feedFilters.near === true,
         saleOnly: feedFilters.saleOnly === true,
@@ -419,32 +434,6 @@ export default function CatalogScreen() {
     router.replace("/(tabs)/catalog");
   }, [resetToHomeMainView, router]);
 
-  /**
-   * Клик по кураторской подборке категорий (паритет с web
-   * `useHomeCuratedCategoryClick`): personal-категория продавца → страница
-   * продавца; иначе — фильтр каталога по категории (дерево/персональная).
-   */
-  const handleOpenCuratedCategory = useCallback(
-    (category: HomeCuratedCategory) => {
-      if (category.kind === "personal" || category.kind === "user") {
-        const sellerId = category.sellerId?.trim() || category.refId?.trim();
-        if (sellerId) {
-          router.push(`/seller/${sellerId}`);
-          return;
-        }
-      }
-      setSearchInput("");
-      setSubmittedSearch("");
-      setSelectedRootSlug(null);
-      setSelectedSubcategoryId(category.kind === "tree" ? category.refId : null);
-      setSelectedSellerPersonalCategoryId(
-        category.kind === "personal" ? category.refId : null,
-      );
-      setFeedFilters({ ...EMPTY_FEED_FILTERS, sort: CATALOG_SORT_NEWEST });
-    },
-    [router],
-  );
-
   // Пока на вкладке index открыта категория/фильтр, нижний навбар подсвечивает
   // «Каталог», а не «Домой» (флаг читает MobileBottomTabBar).
   useEffect(() => {
@@ -482,10 +471,12 @@ export default function CatalogScreen() {
         showFullWidthTier3Banners,
         catalogNear: feedFilters.near === true,
         viewerRegionCode,
+        homeSellerShelves: homeSellerShelves as never,
       }),
     [
       catalogQuery.products,
       feedFilters.near,
+      homeSellerShelves,
       productGrid.columns,
       showFullWidthTier3Banners,
       viewerRegionCode,
@@ -630,7 +621,6 @@ export default function CatalogScreen() {
       onSectionTabChange={setHomeFeedSectionTab}
       sellerSearch={searchInput}
       onSellerSearchChange={handleSearchInputChange}
-      onOpenCuratedCategory={handleOpenCuratedCategory}
       onCatalogRootPress={handleCatalogRootPress}
       catalogBreadcrumbToolbarMarginBottom={catalogBreadcrumbToolbarMarginBottom}
     />
@@ -649,7 +639,6 @@ export default function CatalogScreen() {
         onSectionTabChange={setHomeFeedSectionTab}
         sellerSearch={searchInput}
         onSellerSearchChange={handleSearchInputChange}
-        onOpenCuratedCategory={handleOpenCuratedCategory}
         onCatalogRootPress={handleCatalogRootPress}
       />
     ),
@@ -659,7 +648,6 @@ export default function CatalogScreen() {
       catalogEmptyLabel,
       catalogGridRows.length,
       handleCatalogRootPress,
-      handleOpenCuratedCategory,
       handleSearchInputChange,
       searchInput,
       showCuratedProductLists,

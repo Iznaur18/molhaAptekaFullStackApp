@@ -386,7 +386,6 @@ export const CREATE_PRODUCT_MODAL_UI = {
   WIZARD_MEDIA_INSTAGRAM_PLACEHOLDER: "https://www.instagram.com/p/…",
   ERROR_INSTAGRAM_POST_URL: "Укажите ссылку на пост Instagram: /p/, /reel/ или /tv/",
   WIZARD_MEDIA_FILLED_COUNT: (count, max) => `${count} из ${max} фото`,
-  WIZARD_CATEGORY_LEAD: "Выберите самую точную подкатегорию.",
   WIZARD_COMMERCE_LEAD: "Старая цена покажет скидку, если она выше текущей.",
   WIZARD_REVIEW_LEAD: "Проверьте данные перед публикацией. Любой блок можно изменить.",
   WIZARD_REVIEW_EDIT: "Изменить",

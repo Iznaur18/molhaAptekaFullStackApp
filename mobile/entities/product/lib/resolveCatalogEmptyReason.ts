@@ -5,6 +5,7 @@
  * и её можно гонять юнит-тестом напрямую, а копирайт остаётся в одном месте.
  */
 export type CatalogEmptyReason =
+  | "productId"
   | "query"
   | "near"
   | "sale"
@@ -22,6 +23,8 @@ export type CatalogEmptyReason =
 
 export type CatalogEmptyContext = {
   hasQuery?: boolean;
+  /** Поиск по ObjectId / `/product/:id` — отдельный копирайт. */
+  isProductIdQuery?: boolean;
   isMineMode?: boolean;
   hasSelectedCategory?: boolean;
   hasModerationFilter?: boolean;
@@ -51,7 +54,7 @@ export const resolveCatalogEmptyReason = (
   const isMine = context.isMineMode === true;
 
   if (context.hasQuery === true) {
-    return "query";
+    return context.isProductIdQuery === true ? "productId" : "query";
   }
 
   if (!isMine) {

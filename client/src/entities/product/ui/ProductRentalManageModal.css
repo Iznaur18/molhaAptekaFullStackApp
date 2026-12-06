@@ -73,11 +73,10 @@
 
 .rental-manage-modal__unit-option:has(.rental-manage-modal__unit-input:checked)
   .rental-manage-modal__unit-face {
-  background: var(--iz-color-surface);
+  /* Паритет mobile unitOptionActive: surfaceElevated + action border */
+  background: var(--iz-color-surface-elevated);
   color: var(--iz-color-ink, var(--iz-color-text));
-  box-shadow:
-    0 1px 2px color-mix(in srgb, var(--iz-color-ink) 10%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--iz-color-action) 35%, transparent);
+  box-shadow: 0 0 0 1px var(--iz-color-action);
 }
 
 :root[data-theme="dark"]

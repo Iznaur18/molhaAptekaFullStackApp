@@ -493,14 +493,17 @@ export const useOrderCardStyles = createThemedStyles((theme) => ({
     flexWrap: "wrap",
     gap: 4.8,
   },
-  /** Compact item action: web pad 0.28/0.65rem. */
+  /** Compact item action: web pad 0.4/0.65rem. */
   actionButtonCompact: {
-    paddingVertical: 4.48,
+    paddingVertical: 6.4,
     paddingHorizontal: 10.4,
   },
   actionButton: {
-    paddingVertical: 5.1,
+    paddingVertical: 8,
     paddingHorizontal: 11.5,
+    minHeight: 36,
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: 14,
     borderWidth: 1,
     borderColor: theme.colors.action,
@@ -516,7 +519,8 @@ export const useOrderCardStyles = createThemedStyles((theme) => ({
     opacity: theme.interaction.disabledOpacity,
   },
   actionButtonText: {
-    fontSize: 13.1,
+    fontSize: 15,
+    lineHeight: 20,
     fontWeight: theme.typography.fontWeightSemibold,
     color: theme.colors.onContrast,
   },
@@ -1285,45 +1289,40 @@ export const useRaffleProductsPageStyles = createThemedStyles((theme, layout) =>
     ...StyleSheet.absoluteFillObject,
     zIndex: 5,
   },
-  swipeOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: 6,
-    opacity: 0.01,
-    ...(Platform.OS === "web"
-      ? ({
-          // Оверлей ловит ГОРИЗОНТАЛЬНЫЙ свайп между розыгрышами, а `pan-y`
-          // отдаёт браузеру только вертикаль — горизонтальные жесты до списка
-          // не доходили, и карусель не листалась. Нужны обе оси: вертикаль
-          // уходит на прокрутку страницы, горизонталь — в карусель.
-          // Так же сделано в вебе у галереи товара (touch-action: pan-x pan-y).
-          touchAction: "pan-x pan-y",
-        } as const)
-      : null),
-  },
   swipeSoundToggle: {
     zIndex: 7,
   },
-  swipeDots: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 12,
-    zIndex: 8,
+  organizerChips: {
+    marginBottom: 8,
+  },
+  organizerChipsRow: {
     flexDirection: "row",
-    justifyContent: "center",
+    flexWrap: "nowrap",
+    alignItems: "center",
     gap: 6,
+    paddingVertical: 2,
+  },
+  organizerChip: {
+    maxWidth: 180,
     paddingVertical: 6,
-    paddingHorizontal: 10,
-    alignSelf: "center",
-  },
-  swipeDot: {
-    width: 8,
-    height: 8,
+    paddingHorizontal: 12,
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.55)",
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
   },
-  swipeDotActive: {
-    backgroundColor: "#fff",
+  organizerChipActive: {
+    backgroundColor: theme.colors.action,
+    borderColor: theme.colors.action,
+  },
+  organizerChipText: {
+    fontSize: 13,
+    fontWeight: theme.typography.fontWeightBold,
+    lineHeight: 16,
+    color: theme.colors.text,
+  },
+  organizerChipTextActive: {
+    color: theme.colors.onContrast,
   },
   copy: {
     gap: 6,
@@ -1366,9 +1365,9 @@ export const useRaffleProductsPageStyles = createThemedStyles((theme, layout) =>
     paddingVertical: 14,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: "#1a1a1a",
     borderRadius: 18,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: "#000000",
   },
   progressWide: {
     gap: L.progressGapWide,
@@ -1381,10 +1380,10 @@ export const useRaffleProductsPageStyles = createThemedStyles((theme, layout) =>
     height: 9,
     overflow: "hidden",
     borderRadius: 999,
-    backgroundColor: theme.colors.actionBorder,
+    backgroundColor: "rgba(255,255,255,0.18)",
   },
   progressBarCompleted: {
-    backgroundColor: theme.colors.successSurface,
+    backgroundColor: "rgba(22,163,74,0.28)",
   },
   progressFill: {
     height: "100%",
@@ -1408,9 +1407,9 @@ export const useRaffleProductsPageStyles = createThemedStyles((theme, layout) =>
     paddingVertical: 9,
     paddingHorizontal: 7,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: "rgba(255,255,255,0.14)",
     borderRadius: 14,
-    backgroundColor: theme.colors.surfaceMuted,
+    backgroundColor: "rgba(255,255,255,0.08)",
     alignItems: "center",
   },
   statWide: {
@@ -1418,22 +1417,22 @@ export const useRaffleProductsPageStyles = createThemedStyles((theme, layout) =>
     paddingHorizontal: L.statPaddingWideHorizontal,
   },
   statAccent: {
-    borderColor: `${theme.colors.action}59`,
-    backgroundColor: theme.colors.actionSoft,
+    borderColor: `${theme.colors.action}99`,
+    backgroundColor: `${theme.colors.action}22`,
   },
   statLabel: {
     fontSize: 10.5,
     fontWeight: theme.typography.fontWeightBold,
     letterSpacing: 0.4,
     textTransform: "uppercase",
-    color: theme.colors.textMuted,
+    color: "rgba(255,255,255,0.55)",
     textAlign: "center",
   },
   statValue: {
     fontSize: theme.typography.fontMd,
     fontWeight: "800",
     lineHeight: theme.typography.leadingSm,
-    color: theme.colors.text,
+    color: "#ffffff",
     textAlign: "center",
   },
   statValueAccent: {

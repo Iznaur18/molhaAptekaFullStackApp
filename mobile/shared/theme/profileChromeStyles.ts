@@ -290,10 +290,6 @@ export const useProfileOverviewBannerStyles = createThemedStyles((theme, layout)
     height: "100%",
     borderRadius: PROFILE_BANNER_RADIUS,
   },
-  bannerScrim: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.28)",
-  },
   avatarWrapPremium: {
     borderColor: theme.colors.premium,
   },
@@ -320,6 +316,16 @@ export const useProfileOverviewBannerStyles = createThemedStyles((theme, layout)
     backgroundColor: theme.colors.surface,
     alignItems: "center",
     justifyContent: "center",
+  },
+  bannerFooter: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 10,
+    backgroundColor: "rgba(0, 0, 0, 0.42)",
   },
   bannerActions: {
     position: "absolute",

@@ -676,12 +676,10 @@ export const OrderCard = ({
     isCourierActionPending;
   // Ошибка отгрузки или выдачи привязана к позиции и показывается у неё.
   const shipmentActionError = itemActionErrors[advanceKey] ?? "";
-  // Accept/cancel над «Получение»; в shipmentActions — отгрузка/выдача/подтверждение.
+  // Accept/cancel/выдал/подтвердить — над «Получение»; в shipmentActions — отгрузка/доставлен.
+  const canHandPickupToBuyer = handOverItemIndexes.length > 0;
   const hasShipmentActions =
-    canConfirmShipment ||
-    shipItemIndexes.length > 0 ||
-    deliverItemIndexes.length > 0 ||
-    handOverItemIndexes.length > 0;
+    shipItemIndexes.length > 0 || deliverItemIndexes.length > 0;
   const runForItems = async (
     itemIndexes: number[],
     action?: (ctx: OrderItemActionContext) => void | Promise<void>,
@@ -1126,10 +1124,12 @@ export const OrderCard = ({
             </>
           ) : null}
 
-          {/* Отменить слева / принять справа — над способом получения. */}
+          {/* Отменить слева / принять|выдал|подтвердить справа — над способом получения. */}
           <View style={styles.shipmentBlock}>
             {canCancelOrder ||
             shipmentAdvance ||
+            canHandPickupToBuyer ||
+            canConfirmShipment ||
             cancelOrderError ||
             shipmentActionError ? (
               <View style={styles.shipmentPrimaryActions}>
@@ -1183,6 +1183,47 @@ export const OrderCard = ({
                       {isAdvancePending
                         ? ORDER_CARD_UI.ACTION_PENDING
                         : shipmentAdvance.label}
+                    </Text>
+                  </Pressable>
+                ) : null}
+                {canHandPickupToBuyer ? (
+                  <Pressable
+                    style={[
+                      styles.actionButton,
+                      styles.shipmentPrimaryActionEnd,
+                      compact ? styles.actionButtonCompact : null,
+                      isShipmentBusy && styles.actionDisabled,
+                    ]}
+                    onPress={() =>
+                      void runForItems(handOverItemIndexes, onMarkDelivered)
+                    }
+                    disabled={isShipmentBusy}
+                  >
+                    <Text style={styles.actionButtonText}>
+                      {isHandOverPending
+                        ? ORDER_CARD_UI.ACTION_PENDING
+                        : ORDER_CARD_UI.ACTION_HANDED_TO_BUYER}
+                    </Text>
+                  </Pressable>
+                ) : null}
+                {canConfirmShipment ? (
+                  <Pressable
+                    style={[
+                      styles.actionButton,
+                      styles.shipmentPrimaryActionEnd,
+                      compact ? styles.actionButtonCompact : null,
+                      isShipmentBusy && styles.actionDisabled,
+                    ]}
+                    onPress={() =>
+                      void runForItems(confirmItemIndexes, onConfirmDelivered)
+                    }
+                    disabled={isShipmentBusy}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.actionButtonText}>
+                      {isConfirmPending
+                        ? ORDER_CARD_UI.ACTION_PENDING
+                        : ORDER_CARD_UI.ACTION_CONFIRM}
                     </Text>
                   </Pressable>
                 ) : null}
@@ -1315,45 +1356,6 @@ export const OrderCard = ({
                         {isDeliverPending
                           ? ORDER_CARD_UI.ACTION_PENDING
                           : ORDER_CARD_UI.ACTION_DELIVERED}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                  {handOverItemIndexes.length > 0 ? (
-                    <Pressable
-                      style={[
-                        styles.actionButton,
-                        compact ? styles.actionButtonCompact : null,
-                        isShipmentBusy && styles.actionDisabled,
-                      ]}
-                      onPress={() =>
-                        void runForItems(handOverItemIndexes, onMarkDelivered)
-                      }
-                      disabled={isShipmentBusy}
-                    >
-                      <Text style={styles.actionButtonText}>
-                        {isHandOverPending
-                          ? ORDER_CARD_UI.ACTION_PENDING
-                          : ORDER_CARD_UI.ACTION_HANDED_TO_BUYER}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                  {canConfirmShipment ? (
-                    <Pressable
-                      style={[
-                        styles.actionButton,
-                        compact ? styles.actionButtonCompact : null,
-                        isShipmentBusy && styles.actionDisabled,
-                      ]}
-                      onPress={() =>
-                        void runForItems(confirmItemIndexes, onConfirmDelivered)
-                      }
-                      disabled={isShipmentBusy}
-                      accessibilityRole="button"
-                    >
-                      <Text style={styles.actionButtonText}>
-                        {isConfirmPending
-                          ? ORDER_CARD_UI.ACTION_PENDING
-                          : ORDER_CARD_UI.ACTION_CONFIRM}
                       </Text>
                     </Pressable>
                   ) : null}

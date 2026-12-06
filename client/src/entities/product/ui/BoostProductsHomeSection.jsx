@@ -87,8 +87,11 @@ export function BoostProductsHomeSection({
       <CuratedListViewAllSheet
         isOpen={isViewAllOpen}
         title={title}
+        subtitle={HOME_PAGE_UI.CATALOG_HOME_SECTION_BOOST_PRODUCTS_SUBTITLE}
+        headerIcon={<Zap size={18} />}
         products={products}
         onOpenProduct={onOpenProduct}
+        onRequestLogin={onRequestLogin}
         onClose={() => setIsViewAllOpen(false)}
       />
     </>

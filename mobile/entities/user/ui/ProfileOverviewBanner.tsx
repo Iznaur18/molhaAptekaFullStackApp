@@ -21,6 +21,8 @@ type ProfileOverviewBannerProps = {
   showEditButton?: boolean;
   onEditPress?: () => void;
   bannerAction?: ReactNode;
+  /** Контент у нижнего края баннера (оверлей). */
+  bannerFooter?: ReactNode;
 };
 
 export const ProfileOverviewBanner = ({
@@ -28,6 +30,7 @@ export const ProfileOverviewBanner = ({
   showEditButton = false,
   onEditPress,
   bannerAction = null,
+  bannerFooter = null,
 }: ProfileOverviewBannerProps) => {
   const theme = useAppTheme();
   const styles = useProfileOverviewBannerStyles();
@@ -93,10 +96,6 @@ export const ProfileOverviewBanner = ({
           />
         ) : null}
 
-        {canShowBackground ? (
-          <View style={styles.bannerScrim} pointerEvents="none" />
-        ) : null}
-
         {photoUrl && !avatarLoadFailed ? (
           <UserPremiumAvatar
             uri={photoUrl}
@@ -119,6 +118,12 @@ export const ProfileOverviewBanner = ({
                 <Feather name="edit-2" size={16} color={theme.colors.text} />
               </Pressable>
             ) : null}
+          </View>
+        ) : null}
+
+        {bannerFooter ? (
+          <View style={styles.bannerFooter} pointerEvents="box-none">
+            {bannerFooter}
           </View>
         ) : null}
       </View>

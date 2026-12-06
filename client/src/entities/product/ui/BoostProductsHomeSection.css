@@ -1,12 +1,16 @@
-/* Блок «Буст продвижение» на главной — белая карточка по макету:
-   шапка с молнией и «Все товары →», ряд мини-карточек без бейджа. */
+/* Блок «Буст продвижение» на главной — surface-карточка + border + тень.
+   Горизонтальный ряд bleeds до края (как curated): padding только у шапки/трека. */
 .boost-home-section {
+  --boost-home-pad-x: 14px;
   margin: 0 0 var(--iz-space-2);
-  padding: 14px;
+  padding: 14px 0;
   border-radius: var(--iz-radius-card-lg);
+  border: 1px solid
+    color-mix(in srgb, var(--iz-color-border) 45%, var(--iz-color-surface));
   background: var(--iz-color-surface);
-  box-shadow: var(--iz-shadow-card-subtle);
+  box-shadow: var(--iz-shadow-card);
   box-sizing: border-box;
+  overflow: hidden;
   container-type: inline-size;
   container-name: boost-home;
 }
@@ -16,6 +20,7 @@
   align-items: center;
   gap: 10px;
   margin: 0 0 12px;
+  padding: 0 var(--boost-home-pad-x);
 }
 
 .boost-home-section__icon {
@@ -102,13 +107,16 @@
 .boost-home-section__track {
   display: flex;
   gap: 10px;
+  width: max-content;
+  min-width: 100%;
   margin: 0;
-  padding: 0;
+  padding: 0 var(--boost-home-pad-x);
   list-style: none;
+  box-sizing: border-box;
 }
 
 .boost-home-section__item {
-  flex: 0 0 clamp(8.5rem, 23%, 11rem);
+  flex: 0 0 clamp(6.75rem, 18%, 8.5rem);
   min-width: 0;
 }
 
@@ -163,7 +171,7 @@
 }
 
 .boost-mini-card__price {
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   font-weight: 700;
   color: var(--iz-color-text);
 }

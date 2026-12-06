@@ -7,6 +7,7 @@ import {
   pendingSellerPersonalCategoryCampaignsDataSchema,
   rejectSellerPersonalCategoryCampaignDataSchema,
   sellerPersonalCategoryCatalogTilesDataSchema,
+  sellerPersonalCategoryHomeShelvesDataSchema,
   staffSellerPersonalCategoryCampaignActionDataSchema,
   submitSellerPersonalCategoryCampaignBodySchema,
   submitSellerPersonalCategoryCampaignDataSchema,
@@ -82,6 +83,25 @@ export async function fetchSellerPersonalCategoryCatalogTiles({ regionCode } = {
   } catch (e) {
     throw new Error(
       formatApiErrorMessage(e, SELLER_PERSONAL_CATEGORY_PAGE_UI.FETCH_TILES_FALLBACK),
+    );
+  }
+}
+
+/**
+ * @param {{ regionCode?: string }} [params]
+ */
+export async function fetchSellerPersonalCategoryHomeShelves({ regionCode } = {}) {
+  try {
+    const { data } = await apiClient.get("/seller-personal-category/home-shelves", {
+      params: regionCode ? { regionCode } : undefined,
+    });
+    return parseApiContractData(data, sellerPersonalCategoryHomeShelvesDataSchema);
+  } catch (e) {
+    throw new Error(
+      formatApiErrorMessage(
+        e,
+        SELLER_PERSONAL_CATEGORY_PAGE_UI.FETCH_HOME_SHELVES_FALLBACK,
+      ),
     );
   }
 }
