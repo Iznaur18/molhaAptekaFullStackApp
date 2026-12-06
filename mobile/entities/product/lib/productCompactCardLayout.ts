@@ -8,8 +8,8 @@ export const PRODUCT_COMPACT_CARD_LAYOUT = {
   /** `padding: 0.6rem 0.7rem` */
   paddingVertical: 9.6,
   paddingHorizontal: 11.2,
-  /** `--product-card-radius: 20px` на list */
-  cardRadius: 20,
+  /** `--product-card-radius: 24px` на list */
+  cardRadius: 24,
   /** thumb `width: 112px` (≥641); @≤640 web → 96 */
   thumbSize: 112,
   thumbSizeNarrow: 96,

@@ -3,6 +3,7 @@ import { View } from "react-native";
 
 import { ProductCard } from "@/entities/product/ui/ProductCard";
 import { ProductCardBanner } from "@/entities/product/ui/ProductCardBanner";
+import { HomeSellerShelfSection } from "@/entities/seller-personal-category/ui/HomeSellerShelfSection";
 import { CatalogGridRowEnteringShell } from "@/features/catalog-grid/ui/CatalogGridRowEnteringShell";
 import { renderProductCardPurchaseAction } from "@/features/catalog-grid/ui/ProductCardPurchaseAction";
 import { resolveFlexGridItemWidthStyle } from "@/shared/lib/resolveFlexGridItemWidth";
@@ -63,6 +64,8 @@ export const CatalogGridRowItem = memo(
         >
           {row.title}
         </AppText>
+      ) : row.kind === "seller-shelf" ? (
+        <HomeSellerShelfSection shelf={row.shelf as never} />
       ) : row.kind === "tier3-banner" ? (
         <ProductCardBanner
           product={row.product}

@@ -1,11 +1,15 @@
 import { z } from "zod";
 
+import { productFromApiSchema } from "./productFromApi.js";
 import { requiredRuRegionCodeFieldSchema } from "./ruRegions.js";
 
 export const SELLER_PERSONAL_CATEGORY_LABEL_MAX_LENGTH = 80;
 
 /** Макс. одновременно active личных категорий на сайте */
 export const SELLER_PERSONAL_CATEGORY_ACTIVE_SLOT_LIMIT = 200;
+
+/** Товаров в карусели полки продавца на главной */
+export const SELLER_PERSONAL_CATEGORY_HOME_SHELF_PRODUCTS_LIMIT = 12;
 
 export const SELLER_PERSONAL_CATEGORY_DURATION_CODES = ["24h", "7d", "30d"];
 
@@ -78,6 +82,18 @@ export const sellerPersonalCategoryConfigDataSchema = z.object({
 
 export const sellerPersonalCategoryCatalogTilesDataSchema = z.object({
   tiles: z.array(sellerPersonalCategoryTileSchema),
+});
+
+export const sellerPersonalCategoryHomeShelfSchema = z.object({
+  personalCategoryId: z.string(),
+  sellerId: z.string(),
+  labelRu: z.string(),
+  imageUrl: z.string().nullable().optional(),
+  products: z.array(productFromApiSchema),
+});
+
+export const sellerPersonalCategoryHomeShelvesDataSchema = z.object({
+  shelves: z.array(sellerPersonalCategoryHomeShelfSchema),
 });
 
 export const mySellerPersonalCategoryCampaignDataSchema = z.object({

@@ -68,7 +68,7 @@ export function useShellUiState() {
     ),
   );
   const [homeFeedSectionTab, setHomeFeedSectionTab] = useState(
-    /** @type {"home" | "sellers" | "categories"} */ ("home"),
+    /** @type {"home" | "sellers"} */ ("home"),
   );
   const [isDataConfirmationModalOpen, setIsDataConfirmationModalOpen] = useState(false);
   const [promotionProduct, setPromotionProduct] = useState(

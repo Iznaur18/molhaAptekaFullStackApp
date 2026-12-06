@@ -83,15 +83,24 @@ ssh gitorg 'curl -sS https://gitorg.ru/health'
 ### Перед выкатом
 
 1. Код вмержен в `main` через **PR с зелёным CI** (`main` защищён, прямой push часто режется).
-2. Локально: `git checkout main && git pull`.
-3. **Погаси Vite / `npm run dev`** — иначе `npm ci` на Windows падает с `EPERM` на esbuild.
+2. Локально: `git fetch origin main && git checkout -B main origin/main`  
+   (`DEPLOY_REF` — **локальная** ветка/`main`, **не** `origin/main`: иначе bundle на VPS «not something we can merge»).
+3. **Погаси локальный стек до `npm ci`:** Vite `:5173`, Expo/Metro `:8081`, процессы `esbuild`/`rollup`.  
+   Иначе Windows → `EPERM unlink` → **оборванный `npm ci` → битый `node_modules`** (нет `.bin`, падают Vite/Expo/`tsc`).  
+   Скрипт с 2026-12-06 **сам отказывается** катить, если `:5173`/`:8081` заняты.
 4. SSH-ключ к серверу живой: `ssh gitorg 'echo ok'`.
 
 ### Одна команда (с ПК, Git Bash, корень репо)
 
 ```bash
-cd /c/Users/Izna/projects/molhaAptekaFullStackApp
+cd /e/coding/molhaAptekaFullStackApp
 bash scripts/deploy-prod.sh
+```
+
+Windows без `bash` в PATH:
+
+```powershell
+& "C:\Program Files\Git\bin\bash.exe" -lc 'cd /e/coding/molhaAptekaFullStackApp && DEPLOY_REF=main bash scripts/deploy-prod.sh'
 ```
 
 Выкатить конкретную ветку, не переключаясь на неё:
@@ -100,7 +109,13 @@ bash scripts/deploy-prod.sh
 DEPLOY_REF=fix/моя-ветка bash scripts/deploy-prod.sh
 ```
 
-(`DEPLOY_REF` пушится в `origin/main` и выкатывается на VPS — не делай так вслепую.)
+(`DEPLOY_REF` пушится в `origin/main` и выкатывается на VPS — не делай так вслепую. Только локальный ref.)
+
+Аварийно пропустить локальный `npm ci` (только если deps уже целые и `client/dist` соберётся):
+
+```bash
+SKIP_LOCAL_NPM_CI=1 DEPLOY_REF=main bash scripts/deploy-prod.sh
+```
 
 ### Что делает скрипт (6 шагов)
 

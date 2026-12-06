@@ -824,9 +824,9 @@ export const useBottomSheetFormStyles = createThemedStyles((theme, layout) => ({
     height: `${CHECKOUT_SHEET_HEIGHT_PERCENT}%`,
     maxHeight: `${CHECKOUT_SHEET_HEIGHT_PERCENT}%`,
     paddingBottom: 0,
-    /* Паритет web/raffle sheet: 2rem top radius (squircle на web) */
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    /* Паритет web/raffle sheet: `--iz-radius-sheet` / izRadius.sheet */
+    borderTopLeftRadius: theme.radius.sheet,
+    borderTopRightRadius: theme.radius.sheet,
   },
   checkoutScroll: {
     flex: 1,

@@ -46,6 +46,7 @@ import {
 } from "@/shared/lib/rubPriceInput";
 import { useDebouncedValue } from "@/shared/lib/useDebouncedValue";
 import { useRegisterBlockingOverlay } from "@/shared/lib/useBlockingOverlayOccupancy";
+import { MODAL_SHEET_PANEL_TOP_RADIUS } from "@/shared/lib/modalSheetLayout";
 import { createThemedStyles } from "@/shared/theme/createThemedStyles";
 import { AppButton } from "@/shared/ui/AppButton";
 import { ModalSheetGradientBackdrop } from "@/shared/ui/ModalSheetGradientBackdrop";
@@ -55,7 +56,7 @@ import { SquircleView } from "@/shared/ui/SquircleView";
 const SHEET_MAX_HEIGHT_PX = VIEWER_REGION_PICKER_SHEET_ANIMATION.maxHeightPx;
 const SHEET_DESKTOP_BREAKPOINT_PX = 641;
 const SHEET_DESKTOP_MAX_WIDTH_PX = 416;
-const SHEET_TOP_RADIUS = 32;
+const SHEET_TOP_RADIUS = MODAL_SHEET_PANEL_TOP_RADIUS;
 const SHEET_INLINE_PADDING = 16;
 /** Пауза после последнего нажатия, прежде чем пересчитать товары. */
 const CATALOG_FILTERS_COUNT_DEBOUNCE_MS = 300;

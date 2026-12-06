@@ -47,7 +47,7 @@ export const MyProductsCatalogGridRowItem = ({
     );
   }
 
-  if (row.kind === "section-header") {
+  if (row.kind === "section-header" || row.kind === "seller-shelf") {
     return null;
   }
 

@@ -16,14 +16,14 @@ const MOBILE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const readMobileFile = (relativePath) =>
   readFileSync(join(MOBILE_ROOT, relativePath), "utf8");
 
-test("boost card width mirrors web clamp(8.5rem, 23%, 11rem)", () => {
+test("boost card width mirrors web clamp(6.75rem, 18%, 8.5rem)", () => {
   assert.equal(BOOST_HOME_CARD_GAP, 10);
-  assert.equal(BOOST_HOME_CARD_MIN_WIDTH, 136);
-  assert.equal(BOOST_HOME_CARD_MAX_WIDTH, 176);
-  assert.equal(resolveBoostHomeCardWidth(200), 136);
-  assert.equal(resolveBoostHomeCardWidth(700), 161);
-  assert.equal(resolveBoostHomeCardWidth(1200), 176);
-  assert.equal(resolveBoostHomeCardHeight(150), 150);
+  assert.equal(BOOST_HOME_CARD_MIN_WIDTH, 108);
+  assert.equal(BOOST_HOME_CARD_MAX_WIDTH, 136);
+  assert.equal(resolveBoostHomeCardWidth(200), 108);
+  assert.equal(resolveBoostHomeCardWidth(700), 126);
+  assert.equal(resolveBoostHomeCardWidth(1200), 136);
+  assert.equal(resolveBoostHomeCardHeight(120), 120);
 });
 
 test("boost mini-card keeps price overlay + wishlist", () => {

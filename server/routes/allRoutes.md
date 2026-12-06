@@ -377,6 +377,7 @@
 | ------ | ---------------------------------------------------------- | ------ | -------------------------------------- |
 | GET    | `/seller-personal-category/config`                         | 🔓     | Конфиг персональных категорий продавца |
 | GET    | `/seller-personal-category/catalog-tiles`                  | 🔓     | Плитки каталога                        |
+| GET    | `/seller-personal-category/home-shelves`                   | 🔓     | Полки ЛК на главной                    |
 | GET    | `/seller-personal-category/me`                             | 🔑     | Моя кампания                           |
 | POST   | `/seller-personal-category`                                | 🔑     | Создать кампанию                       |
 | DELETE | `/seller-personal-category/:campaignId`                    | 🔑     | Удалить кампанию                       |

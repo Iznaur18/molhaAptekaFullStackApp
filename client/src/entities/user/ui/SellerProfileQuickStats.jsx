@@ -42,12 +42,14 @@ function resolvePhoneRow(seller) {
  *   seller: import('../model/types.js').UserPublicProfile;
  *   userId: string;
  *   hidePhoneUntilReveal?: boolean;
+ *   variant?: "default" | "onBanner";
  * }} props
  */
 export function SellerProfileQuickStats({
   seller,
   userId,
   hidePhoneUntilReveal = true,
+  variant = "default",
 }) {
   const [phoneRevealed, setPhoneRevealed] = useState(false);
   const [revealedPhone, setRevealedPhone] = useState(
@@ -104,7 +106,12 @@ export function SellerProfileQuickStats({
 
   return (
     <section
-      className="seller-profile-quick-stats"
+      className={[
+        "seller-profile-quick-stats",
+        variant === "onBanner" ? "seller-profile-quick-stats_on-banner" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       aria-label={SELLER_PRODUCTS_PAGE_UI.STATS_ARIA}
     >
       <dl className="seller-profile-quick-stats__grid">

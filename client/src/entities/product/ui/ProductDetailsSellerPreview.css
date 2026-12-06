@@ -13,6 +13,8 @@
   color: var(--iz-color-text);
   font: inherit;
   text-align: left;
+  container-type: inline-size;
+  container-name: seller-preview;
 }
 
 .product-details-seller-preview--static {
@@ -107,6 +109,13 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
   margin: 0;
+}
+
+/* ≤360px: три колонки сминаются (~76px) — метрики столбиком. */
+@container seller-preview (max-width: 22.5rem) {
+  .product-details-seller-preview__metrics {
+    grid-template-columns: 1fr;
+  }
 }
 
 .product-details-seller-preview__metric {

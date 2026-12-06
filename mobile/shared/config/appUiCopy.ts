@@ -519,7 +519,7 @@ export const PRODUCT_DETAILS_MODAL_UI = {
   SHARE_PRODUCT_COPIED_TITLE: "Ссылка скопирована",
   SHARE_PRODUCT_COPIED_SUBTITLE: "Отправьте её кому угодно",
   AFFILIATE_SHARE: "Поделиться и заработать",
-  AFFILIATE_SHARE_TITLE: "Поделиться",
+  AFFILIATE_SHARE_TITLE: "Партнёрская ссылка",
   AFFILIATE_SHARE_SUBTITLE: (percent: number) => `Заработать ${percent}% с покупки`,
   AFFILIATE_SHARE_LOGIN: "Войдите, чтобы делиться",
   AFFILIATE_SHARE_LOGIN_TITLE: "Войдите, чтобы делиться",
@@ -772,7 +772,7 @@ export const USER_DATA_CONFIRMED_UI = {
 } as const;
 
 export const PRODUCT_PROMOTION_UI = {
-  MODAL_TITLE: "Управление",
+  MODAL_TITLE: "Продвижение товара",
   MODAL_SUBTITLE: (productName: string) => `Товар: ${productName || "Без названия"}`,
   PRODUCT_LABEL: "Товар",
   TIER_LABEL: "Уровень продвижения",
@@ -804,7 +804,7 @@ export const PRODUCT_PROMOTION_UI = {
   LOADING_TARIFFS: "Загрузка тарифов…",
   TAB_PROMOTION: "Продвижение",
   TAB_MANAGE: "Управление",
-  TABS_ARIA: "Разделы управления товаром",
+  TABS_ARIA: "Разделы модалки продвижения",
 } as const;
 
 export const PRODUCT_SELLER_PREVIEW_UI = {
@@ -1146,6 +1146,9 @@ export const RAFFLE_PRODUCTS_PAGE_UI = {
   LOADING: "Загрузка…",
   EMPTY: "Нет товаров в этом розыгрыше.",
   FETCH_FALLBACK: "Не удалось загрузить товары розыгрыша",
+  ORGANIZERS_ARIA: "Организаторы розыгрышей",
+  ORGANIZER_FALLBACK: "Организатор",
+  OPEN_ORGANIZER_RAFFLE_ARIA: (name: string) => `Розыгрыш организатора: ${name}`,
   PARTICIPANTS_OPEN_ARIA: (count: number) =>
     `Участники розыгрыша: ${count}. Открыть список`,
 } as const;
@@ -2626,6 +2629,7 @@ export const CREATE_PRODUCT_UI = {
   WHOLESALE_MODAL_MIN_QTY_LABEL: "Количество от, шт.",
   WHOLESALE_MODAL_PRICE_LABEL: "Оптовая цена, ₽",
   WHOLESALE_MODAL_SAVE: "Сохранить",
+  WHOLESALE_MODAL_PENDING: "Сохраняем…",
   WHOLESALE_MODAL_CLOSE: "Закрыть",
   WHOLESALE_MODAL_HINT:
     "Покупатель получит эту цену за единицу, если возьмёт не меньше указанного количества",
@@ -2647,6 +2651,7 @@ export const CREATE_PRODUCT_UI = {
   RENTAL_MODAL_UNIT_HOUR: "Час",
   RENTAL_MODAL_UNIT_HOUR_HINT: "₽ / час",
   RENTAL_MODAL_SAVE: "Сохранить",
+  RENTAL_MODAL_PENDING: "Сохраняем…",
   RENTAL_MODAL_CLOSE: "Закрыть",
   RENTAL_MODAL_ERROR_REQUIRED: "Укажите цену аренды и единицу",
   MANAGE_AFFILIATE_TITLE: "Партнёрская услуга",
@@ -2693,6 +2698,7 @@ export const CREATE_PRODUCT_UI = {
   POINTS_SALE_MODAL_SAVE: "Включить продажу за баллы",
   POINTS_SALE_MODAL_UPDATE: "Сохранить",
   POINTS_SALE_MODAL_DISABLE: "Выключить продажу за баллы",
+  POINTS_SALE_MODAL_PENDING: "Сохраняем…",
   POINTS_SALE_MODAL_CLOSE: "Закрыть",
   POINTS_SALE_MODAL_ERROR_PRICE: "Укажите цену в баллах — целое число от 1",
   POINTS_SALE_MODAL_ERROR_LIMIT: "Лимит в одни руки — от 1 до 1000 шт.",
@@ -2983,7 +2989,8 @@ export const SELLER_PERSONAL_CATEGORY_PAGE_UI = {
     "Отдельная плитка в каталоге с вашим названием и картинкой. Все одобренные товары попадают и в глобальную категорию, и в личную. После модерации баллы списываются. Одновременно на сайте до 200 активных личных категорий.",
   FETCH_FALLBACK: "Не удалось загрузить заявку на личную категорию",
   FETCH_TILES_FALLBACK: "Не удалось загрузить личные категории",
-  TILES_SECTION_TITLE: "Магазины продавцов",
+  FETCH_HOME_SHELVES_FALLBACK: "Не удалось загрузить витрины продавцов",
+  TILES_SECTION_TITLE: "Личные категории продавцов",
   SUBMIT_FALLBACK: "Не удалось отправить заявку",
   SUBMIT_SUCCESS: "Заявка на личную категорию отправлена на модерацию",
   CANCEL_FALLBACK: "Не удалось отменить заявку",
@@ -3822,6 +3829,7 @@ export const POPULAR_CATEGORIES_ADMIN_PAGE_UI = {
  * не объясняет продавцу, что виноват фильтр, а не поломка.
  */
 export const CATALOG_EMPTY_MESSAGE: Record<CatalogEmptyReason, string> = {
+  productId: "Товар не найден",
   query: "По вашему запросу ничего не найдено.",
   near: "Нет товаров рядом с вашим адресом.",
   sale: "Нет товаров в распродаже от 35%.",

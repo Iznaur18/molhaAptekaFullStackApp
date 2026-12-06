@@ -92,13 +92,13 @@ const TAB_ITEMS: TabItemConfig[] = [
   {
     routeName: "index",
     icon: Home,
-    label: MOBILE_BOTTOM_NAV_UI.TAB_HOME,
+    label: null,
     accessibilityLabel: MOBILE_BOTTOM_NAV_UI.TAB_HOME_ARIA,
   },
   {
     routeName: "catalog",
     icon: LayoutGrid,
-    label: MOBILE_BOTTOM_NAV_UI.TAB_CATALOG,
+    label: null,
     accessibilityLabel: MOBILE_BOTTOM_NAV_UI.TAB_CATALOG_ARIA,
   },
   {
@@ -110,13 +110,13 @@ const TAB_ITEMS: TabItemConfig[] = [
   {
     routeName: "cart",
     icon: ShoppingCart,
-    label: MOBILE_BOTTOM_NAV_UI.TAB_CART,
+    label: null,
     accessibilityLabel: MOBILE_BOTTOM_NAV_UI.TAB_CART_ARIA,
   },
   {
     routeName: "me",
     icon: User,
-    label: MOBILE_BOTTOM_NAV_UI.TAB_PROFILE,
+    label: null,
     accessibilityLabel: MOBILE_BOTTOM_NAV_UI.TAB_PROFILE_ARIA,
   },
 ];

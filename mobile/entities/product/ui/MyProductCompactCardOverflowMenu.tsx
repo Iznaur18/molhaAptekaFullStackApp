@@ -221,12 +221,16 @@ export const MyProductCompactCardOverflowMenu = ({
 const useStyles = createThemedStyles((theme) => ({
   more: {
     width: 33,
-    alignSelf: "stretch",
+    height: 33,
+    flexGrow: 0,
+    flexShrink: 0,
+    alignSelf: "center",
   },
   moreBtn: {
     width: 33,
+    height: 33,
     minHeight: 33,
-    height: "100%",
+    maxHeight: 33,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: theme.colors.border,

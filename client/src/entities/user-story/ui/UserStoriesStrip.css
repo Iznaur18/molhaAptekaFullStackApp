@@ -72,6 +72,23 @@
   box-shadow: 0 4px 12px color-mix(in srgb, var(--iz-color-action) 14%, transparent);
 }
 
+/* Пустые кружки, когда чужих сторис нет — до края трека. */
+.user-stories-strip__item_placeholder {
+  cursor: default;
+  pointer-events: none;
+}
+
+.user-stories-strip__ring_placeholder {
+  background: var(--iz-color-surface-muted);
+  border: 1px solid
+    color-mix(in srgb, var(--iz-color-border) 45%, var(--iz-color-surface));
+  box-shadow: none;
+}
+
+.user-stories-strip__label_placeholder {
+  opacity: 0;
+}
+
 .user-stories-strip__plus {
   font-size: 2rem;
   font-weight: 300;
@@ -117,15 +134,13 @@
 }
 
 .user-stories-strip__label {
-  display: -webkit-box;
+  display: block;
   width: 100%;
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
   font-size: 0.75rem;
   line-height: 1.2;
   text-align: center;
-  overflow-wrap: break-word;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--iz-color-text);
 }

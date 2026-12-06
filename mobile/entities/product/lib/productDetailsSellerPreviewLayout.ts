@@ -5,7 +5,6 @@ export const PRODUCT_DETAILS_SELLER_PREVIEW_LAYOUT = {
   rootBorderRadius: 16,
   rootBorderWidth: 1,
   rootMarginTop: 8,
-  rootMarginHorizontal: 16,
   headerGap: 12,
   headerTextGap: 3.2,
   avatarSize: 56,
@@ -32,3 +31,9 @@ export const PRODUCT_DETAILS_SELLER_PREVIEW_LAYOUT = {
   metricKeyLineHeight: 13.75,
   metricKeyFontWeight: "500" as const,
 } as const;
+
+/** Узкая карточка (≤360px / 22.5rem) — метрики в одну колонку, как web @container. */
+export const PRODUCT_DETAILS_SELLER_PREVIEW_METRICS_STACK_MAX_WIDTH = 360;
+
+export const resolveSellerPreviewMetricsStacked = (cardWidth: number): boolean =>
+  cardWidth > 0 && cardWidth <= PRODUCT_DETAILS_SELLER_PREVIEW_METRICS_STACK_MAX_WIDTH;

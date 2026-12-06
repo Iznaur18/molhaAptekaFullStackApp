@@ -76,6 +76,7 @@ models/XModel.js               схема + индексы; экспорт че�
 ## Что шарить между web и mobile
 
 Шарить: Zod/лимиты/API-формы (`contract`), pure-логика (`shared-lib`), parse/refresh (`shared-api`), токены.
+Канон UI-motion **soft-panel** (enter 500 / exit 750 / lock кликов): `SOFT_PANEL_MOTION` в shared-lib, док `docs/motion/SOFT-PANEL.md`. Фраза в чате: «примени soft-panel».
 Не шарить: JSX/CSS/StyleSheet, навигацию, хранение токенов, platform-only API.
 Третья копия функции в client+mobile = вынести в пакет. Изменение API проверять в обоих клиентах.
 
@@ -105,4 +106,5 @@ npm run typecheck --workspace=mobile    # если трогал mobile/contract/
   Многие «M» в `git status` — только переносы строк, а не правки.
 - Код с `\` не писать через heredoc/`node -e` — теряются слеши.
 - Ставить зависимости из корня (`npm install` в корне, `--workspace`), не `npm ci` внутри воркспейса.
-- Деплой и прод — только по runbook'ам в memory, из чистой копии, с подтверждением пользователя.
+- Деплой и прод — только по runbook'ам (`docs/deploy/SHPARGALKA-SERVER.md`, `.cursor/rules/deploy-local-safety.mdc`), с подтверждением пользователя.
+- **Деплойный `npm ci` при живых Vite/Expo на Windows → EPERM → битый `node_modules`.** Сначала погасить `:5173`/`:8081`. `DEPLOY_REF` — локальный `main`/`feat/…`, не `origin/main`. Не чинить deps через `robocopy /MIR` мимо явного `node_modules`.

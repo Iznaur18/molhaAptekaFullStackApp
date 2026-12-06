@@ -74,10 +74,16 @@
     align-items: start;
   }
 
+  /* Чипы на всю ширину над колонками — media и summary на одном уровне */
+  .raffle-products-page__organizer-chips {
+    grid-column: 1 / -1;
+  }
+
   .raffle-products-page__summary-side {
     min-width: 0;
     display: flex;
     flex-direction: column;
+    gap: 0.65rem;
   }
 
   .raffle-products-page__media {
@@ -98,6 +104,7 @@
   .raffle-products-page__header_desktop {
     display: flex;
     margin-top: 0;
+    margin-bottom: 0;
     padding: 0.8rem 0.9rem;
   }
 
@@ -242,14 +249,14 @@
 
 .raffle-products-page__manage {
   position: relative;
-  z-index: 4; /* поверх swipe-overlay */
+  z-index: 4;
   margin-top: 0.35rem;
 }
 
 .raffle-products-page__manage-desktop {
   display: none;
   position: relative;
-  z-index: 4; /* поверх swipe-overlay */
+  z-index: 4;
 }
 
 .raffle-products-page__progress {
@@ -259,9 +266,9 @@
   gap: 0.65rem;
   margin: 0 0 1rem;
   padding: 0.85rem 0.9rem;
-  border: 1px solid var(--iz-color-border);
+  border: 1px solid #1a1a1a;
   border-radius: 1.15rem;
-  background: var(--iz-color-surface);
+  background: #000;
 }
 
 .raffle-products-page__progress-bar {
@@ -269,11 +276,11 @@
   height: 0.55rem;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--iz-color-action-border, var(--iz-color-border));
+  background: rgb(255 255 255 / 18%);
 }
 
 .raffle-products-page__progress-bar_completed {
-  background: var(--iz-color-success-surface);
+  background: color-mix(in srgb, var(--iz-color-success) 28%, transparent);
 }
 
 .raffle-products-page__progress-fill {
@@ -298,9 +305,9 @@
   gap: 0.15rem;
   min-width: 0;
   padding: 0.55rem 0.45rem;
-  border: 1px solid var(--iz-color-border);
+  border: 1px solid rgb(255 255 255 / 14%);
   border-radius: 0.85rem;
-  background: var(--iz-color-surface-muted);
+  background: rgb(255 255 255 / 8%);
   text-align: center;
 }
 
@@ -316,24 +323,24 @@
 }
 
 .raffle-products-page__stat_button:hover {
-  border-color: var(--iz-color-action-border, var(--iz-color-action));
+  border-color: color-mix(in srgb, var(--iz-color-action) 70%, transparent);
 }
 
 .raffle-products-page__stat_button:focus-visible {
-  outline: 2px solid var(--iz-color-action-border, var(--iz-color-action));
+  outline: 2px solid var(--iz-color-action);
   outline-offset: 2px;
 }
 
 .raffle-products-page__stat_accent {
   border-color: color-mix(
     in srgb,
-    var(--iz-color-accent, var(--iz-color-action)) 35%,
-    var(--iz-color-border)
+    var(--iz-color-accent, var(--iz-color-action)) 60%,
+    transparent
   );
-  background: linear-gradient(
-    160deg,
-    var(--iz-color-accent-soft, var(--iz-color-action-soft)) 0%,
-    var(--iz-color-surface) 85%
+  background: color-mix(
+    in srgb,
+    var(--iz-color-accent, var(--iz-color-action)) 14%,
+    transparent
   );
 }
 
@@ -342,7 +349,7 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--iz-color-text-muted);
+  color: rgb(255 255 255 / 55%);
 }
 
 .raffle-products-page__stat-value {
@@ -350,19 +357,12 @@
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
-  color: var(--iz-color-ink, var(--iz-color-text));
+  color: #fff;
   overflow-wrap: anywhere;
 }
 
 .raffle-products-page__stat_accent .raffle-products-page__stat-value {
   color: var(--iz-color-accent, var(--iz-color-action));
-}
-
-:root[data-theme="dark"] .raffle-products-page__stat-value,
-:root[data-theme="dark"]
-  .raffle-products-page__stat_accent
-  .raffle-products-page__stat-value {
-  color: #fff;
 }
 
 .raffle-products-page__state {
@@ -383,65 +383,6 @@
 
 .raffle-products-page__content-anim_backward {
   animation-name: raffle-products-page-slide-backward;
-}
-
-.raffle-products-page__swipe-overlay {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  z-index: 2;
-  opacity: 0.001; /* оставляем невидимым, но делаем render/drag стабильнее */
-  pointer-events: auto;
-  touch-action: pan-y;
-  border-radius: inherit;
-}
-
-.raffle-products-page__swipe-track {
-  height: 100%;
-  display: flex;
-  will-change: transform;
-  backface-visibility: hidden;
-  touch-action: pan-y;
-  align-items: stretch;
-}
-
-.raffle-products-page__swipe-slide {
-  flex: 0 0 100%;
-  min-width: 100%;
-  height: 100%;
-  min-height: 100%;
-  position: relative;
-  overflow: hidden;
-  transform: translateZ(0);
-}
-
-.raffle-products-page__swipe-dots {
-  position: absolute;
-  left: 50%;
-  bottom: 0.75rem;
-  transform: translateX(-50%);
-  z-index: 3;
-  display: flex;
-  gap: 0.4rem;
-  padding: 0.35rem 0.6rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--iz-color-overlay-strong) 42%, transparent);
-  backdrop-filter: blur(6px);
-  pointer-events: auto;
-}
-
-.raffle-products-page__swipe-dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  padding: 0;
-  border: none;
-  border-radius: 999px;
-  background: color-mix(in srgb, #fff 55%, transparent);
-  cursor: pointer;
-}
-
-.raffle-products-page__swipe-dot_active {
-  background: #fff;
 }
 
 @keyframes raffle-products-page-slide-forward {

@@ -529,8 +529,8 @@ export const useAdminEditModalStyles = createThemedStyles((theme) => ({
     justifyContent: "flex-end",
   },
   card: {
-    borderTopLeftRadius: theme.radius.md,
-    borderTopRightRadius: theme.radius.md,
+    borderTopLeftRadius: theme.radius.sheet,
+    borderTopRightRadius: theme.radius.sheet,
     padding: 20,
     gap: theme.spacing[2],
     backgroundColor: theme.colors.surface,
@@ -793,252 +793,91 @@ export const useProductEditManageSectionStyles = createThemedStyles((theme) => (
   toggles: {
     gap: 8,
   },
-  deleteBlock: {
-    gap: 8,
-  },
-  deleteBtn: {
-    gap: 3.2,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: theme.colors.danger,
-    backgroundColor: theme.colors.dangerSurface,
-  },
-  deleteBtnDisabled: {
-    opacity: 0.55,
-  },
-  deleteBtnTitle: {
-    fontSize: theme.typography.fontMd,
-    // В вебе здесь `font-weight: 650`. RN такого значения не знает, а CSS при
-    // подборе начертания для веса > 500 берёт ближайшее не меньшее — то есть
-    // фактически рисует 700. Ставим 700, чтобы совпало по картинке.
-    // Из-за невалидного "650" весь объект стилей терял тип и ломал 21 обращение
-    // к styles.* в ProductEditManageSection.
-    fontWeight: theme.typography.fontWeightBold,
-    lineHeight: theme.typography.leadingBase,
-    color: theme.colors.danger,
-  },
-  deleteBtnHint: {
-    fontSize: theme.typography.fontSm,
-    lineHeight: theme.typography.leadingSm,
-    color: theme.colors.danger,
-    opacity: 0.9,
-  },
-  deletePending: {
-    fontSize: theme.typography.fontBase,
-    lineHeight: theme.typography.leadingBase,
-    color: theme.colors.text,
-  },
-  deleteConfirm: {
-    gap: 8,
-  },
-  deleteConfirmQuestion: {
-    fontSize: theme.typography.fontBase,
-    lineHeight: theme.typography.leadingBase,
-    color: theme.colors.text,
-  },
-  deleteConfirmActions: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  deleteConfirmYes: {
-    paddingVertical: 8.8,
-    paddingHorizontal: 13.6,
-    borderRadius: 8,
-    backgroundColor: theme.colors.danger,
-  },
-  deleteConfirmCancel: {
-    paddingVertical: 8.8,
-    paddingHorizontal: 13.6,
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: theme.colors.borderStrong,
-    backgroundColor: theme.colors.surface,
-  },
-  deleteConfirmPressed: {
-    opacity: 0.85,
-  },
-  deleteConfirmYesText: {
-    fontSize: theme.typography.fontBase,
-    fontWeight: theme.typography.fontWeightSemibold,
-    color: theme.colors.onContrast,
-  },
-  deleteConfirmCancelText: {
-    fontSize: theme.typography.fontBase,
-    fontWeight: theme.typography.fontWeightSemibold,
-    color: theme.colors.text,
-  },
 }));
 
 export const useProductPromotionModalStyles = createThemedStyles((theme) => ({
+  shellHost: {
+    flex: 1,
+  },
+  /** Host для embedded settings поверх fullScreen shell (native). */
+  settingsHost: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 100,
+    elevation: 100,
+  },
   overlay: {
     flex: 1,
     justifyContent: "flex-end",
-    ...Platform.select({
-      web: {
-        position: "relative",
-        zIndex: 1,
-      },
-      default: {},
-    }),
   },
-  card: {
-    height: "92%",
-    flexDirection: "column",
-    borderTopLeftRadius: theme.radius.md,
-    borderTopRightRadius: theme.radius.md,
-    paddingHorizontal: 18,
-    paddingTop: 16,
-    paddingBottom: 18,
-    gap: 14,
-    backgroundColor: theme.colors.surface,
-    ...Platform.select({
-      web: {
-        position: "relative",
-        zIndex: 2,
-      },
-      default: {},
-    }),
+  /**
+   * Web `.product-promotion-modal__body` gap 1rem между секциями.
+   * Нужен на обёртке: ScrollView contentContainer gap не пробивает один child.
+   */
+  bodyStack: {
+    gap: theme.spacing[4],
   },
-  title: {
-    flex: 1,
-    fontSize: theme.typography.font3xl,
-    fontWeight: theme.typography.fontWeightBold,
-    letterSpacing: -0.3,
-    color: theme.colors.text,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  closeCircleButton: {
-    width: 32,
-    height: 32,
-    flexShrink: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: theme.radius.pill,
+  /** Web `.product-promotion-modal__product`. */
+  productLine: {
+    margin: 0,
+    paddingVertical: 10.4,
+    paddingHorizontal: 12,
+    borderRadius: 8.8,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surfaceMuted,
-  },
-  closeCircleButtonPressed: {
-    opacity: 0.85,
     backgroundColor: theme.colors.surfaceElevated,
+    color: theme.colors.textSecondary,
+    fontSize: 14.4,
+    lineHeight: 20.16,
   },
-  headerAddon: {
-    marginTop: -2,
+  /** Web `.product-promotion-modal__section`. */
+  section: {
+    margin: 0,
+    padding: 0,
+    minWidth: 0,
   },
-  bodyScroll: {
-    flex: 1,
-    minHeight: 0,
-  },
-  body: {
-    paddingBottom: 12,
-    gap: 18,
-  },
-  overviewCard: {
-    borderWidth: 1,
-    borderRadius: 16,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-    gap: 12,
-  },
-  overviewCardOk: {
-    backgroundColor: theme.colors.successSurface,
-    borderColor: `${semanticColors.success}40`,
-  },
-  overviewCardInsufficient: {
-    backgroundColor: theme.colors.dangerSurface,
-    borderColor: `${semanticColors.danger}40`,
-  },
-  overviewProductLabel: {
-    fontSize: theme.typography.fontXs,
-    fontWeight: theme.typography.fontWeightSemibold,
-    color: theme.colors.textMuted,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-  },
-  overviewProductName: {
-    marginTop: 4,
-    fontSize: theme.typography.fontLg,
-    fontWeight: theme.typography.fontWeightBold,
-    lineHeight: theme.typography.leadingLg,
-    color: theme.colors.text,
-  },
-  overviewDivider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: theme.colors.borderStrong,
-    opacity: 0.7,
-  },
-  overviewBalanceRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  balanceLabel: {
-    fontSize: theme.typography.fontSm,
-    color: theme.colors.textMuted,
-  },
-  balanceValue: {
-    fontSize: theme.typography.fontXl,
-    fontWeight: theme.typography.fontWeightBold,
-    color: theme.colors.text,
-  },
-  hint: {
-    fontSize: theme.typography.fontXs,
-    lineHeight: theme.typography.leadingSm,
-    color: theme.colors.textMuted,
-  },
+  /** Web `.product-promotion-modal__section-title` margin-bottom 0.55rem. */
   sectionTitle: {
-    fontSize: theme.typography.fontBase,
+    marginBottom: 8.8,
+    fontSize: 14.08,
     fontWeight: theme.typography.fontWeightBold,
     color: theme.colors.text,
-    marginBottom: 2,
   },
+  /** Web `.product-promotion-modal__tier-grid` gap 0.55rem. */
   tierGrid: {
-    gap: 10,
+    gap: 8.8,
   },
+  /** Web `.product-promotion-modal__tier-card`. */
   tierCard: {
     position: "relative",
     borderWidth: 1.5,
-    borderRadius: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-    paddingRight: 40,
-    gap: 4,
+    borderRadius: 13.6,
+    paddingVertical: 12,
+    paddingLeft: 37.6,
+    paddingRight: 13.6,
+    gap: 3.2,
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
   },
   tierCheck: {
     position: "absolute",
-    top: 12,
-    right: 12,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    left: 13.6,
+    top: 14,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
   },
   tierBadge: {
     alignSelf: "flex-start",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 7,
+    paddingHorizontal: 7.2,
+    paddingVertical: 1.92,
+    borderRadius: 999,
     fontSize: theme.typography.font2xs,
     fontWeight: theme.typography.fontWeightBold,
     textTransform: "uppercase",
     letterSpacing: 0.3,
     overflow: "hidden",
-  },
-  tierTitle: {
-    fontSize: theme.typography.fontMd,
-    fontWeight: theme.typography.fontWeightBold,
-    color: theme.colors.text,
   },
   tierRate: {
     fontSize: theme.typography.fontXs,
@@ -1046,54 +885,70 @@ export const useProductPromotionModalStyles = createThemedStyles((theme) => ({
     color: theme.colors.textMuted,
   },
   tierDescription: {
-    fontSize: theme.typography.fontSm,
-    lineHeight: theme.typography.leadingSm,
+    fontSize: 13.12,
+    lineHeight: 18.368,
     color: theme.colors.textMuted,
   },
-  planCard: {
-    borderWidth: 1,
-    borderRadius: 16,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-    gap: 12,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surfaceElevated,
-  },
+  /** Web `.product-promotion-modal__duration-row` — 3 колонки. */
   durationRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
+    flexWrap: "nowrap",
+    gap: 7.2,
+  },
+  durationRowStacked: {
+    flexDirection: "column",
+    flexWrap: "nowrap",
   },
   durationChip: {
-    minWidth: "30%",
     flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
     borderWidth: 1.5,
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    gap: 3,
+    borderRadius: 11.2,
+    paddingVertical: 8.8,
+    paddingHorizontal: 5.6,
+    gap: 2.4,
     alignItems: "center",
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
   },
+  durationChipStacked: {
+    flexGrow: 0,
+    flexBasis: "auto",
+    width: "100%",
+  },
   durationTitle: {
-    fontSize: theme.typography.fontSm,
+    fontSize: 13.12,
     fontWeight: theme.typography.fontWeightSemibold,
     color: theme.colors.text,
   },
   durationPrice: {
-    fontSize: theme.typography.fontXs,
+    fontSize: 12.16,
     fontWeight: theme.typography.fontWeightBold,
     color: theme.colors.link,
   },
-  planDivider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: theme.colors.borderStrong,
+  /** Web `.product-promotion-modal__summary`. */
+  summary: {
+    gap: 7.2,
+    paddingVertical: 12,
+    paddingHorizontal: 13.6,
+    borderRadius: 13.6,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surfaceElevated,
   },
   payToggle: {
-    marginTop: 4,
+    marginTop: 0,
   },
   pointsHint: {
+    margin: 0,
+    paddingVertical: 8.8,
+    paddingHorizontal: 10.4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: `${semanticColors.danger}40`,
+    backgroundColor: theme.colors.dangerSurface,
     fontSize: theme.typography.fontSm,
     lineHeight: theme.typography.leadingSm,
     color: theme.colors.dangerText,
@@ -1106,41 +961,42 @@ export const useProductPromotionModalStyles = createThemedStyles((theme) => ({
   },
   summaryRow: {
     flexDirection: "row",
+    alignItems: "baseline",
     justifyContent: "space-between",
     gap: 12,
   },
   summaryLabel: {
-    fontSize: theme.typography.fontSm,
+    fontSize: 13.44,
     color: theme.colors.textMuted,
   },
   summaryValueStrong: {
-    fontSize: theme.typography.fontSm,
+    fontSize: 13.44,
     color: theme.colors.text,
     fontWeight: theme.typography.fontWeightBold,
     textAlign: "right",
   },
   summaryTotalRow: {
-    marginTop: 2,
-    paddingTop: 10,
+    paddingTop: 7.2,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: theme.colors.borderStrong,
+    borderTopColor: theme.colors.border,
+    borderStyle: "dashed",
   },
   summaryValueBold: {
-    fontSize: theme.typography.fontBase,
+    fontSize: 14.4,
     color: theme.colors.text,
     fontWeight: theme.typography.fontWeightBold,
   },
   summaryTotalValue: {
-    fontSize: theme.typography.fontXl,
+    fontSize: 16,
     color: theme.colors.link,
     fontWeight: theme.typography.fontWeightBold,
     textAlign: "right",
   },
   errorBox: {
     borderWidth: 1,
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+    borderRadius: 8,
+    paddingVertical: 8.8,
+    paddingHorizontal: 10.4,
     backgroundColor: theme.colors.dangerSurface,
     borderColor: `${semanticColors.danger}40`,
   },
@@ -1149,34 +1005,19 @@ export const useProductPromotionModalStyles = createThemedStyles((theme) => ({
     fontSize: theme.typography.fontSm,
     lineHeight: theme.typography.leadingSm,
   },
-  footer: {
-    flexShrink: 0,
-    paddingTop: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: theme.colors.border,
-  },
-  actions: {
+  /** Паритет web `.product-promotion-modal__actions`. */
+  footerActions: {
     flexDirection: "row",
+    alignItems: "stretch",
     gap: 8,
-  },
-  secondaryButton: {
-    flex: 1,
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: theme.colors.surface,
-  },
-  secondaryButtonText: {
-    color: theme.colors.textSecondary,
-    fontWeight: theme.typography.fontWeightBold,
-    fontSize: theme.typography.fontMd,
+    width: "100%",
   },
   cancelButton: {
-    flex: 1,
-    minHeight: 48,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    minHeight: 44,
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
@@ -1188,8 +1029,11 @@ export const useProductPromotionModalStyles = createThemedStyles((theme) => ({
     fontSize: theme.typography.fontMd,
   },
   primaryButton: {
-    flex: 1,
-    minHeight: 48,
+    flexGrow: 1.4,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    minHeight: 44,
     borderWidth: 1,
     borderRadius: 14,
     alignItems: "center",
@@ -1204,7 +1048,8 @@ export const useProductPromotionModalStyles = createThemedStyles((theme) => ({
   },
   primaryButtonFull: {
     width: "100%",
-    flex: undefined,
+    flexGrow: 1,
+    flexBasis: "auto",
   },
   primaryButtonText: {
     color: theme.colors.onContrast,
@@ -1476,8 +1321,8 @@ export const useProductModalShellStyles = createThemedStyles((theme) => ({
     minHeight: 0,
     flexDirection: "column",
     overflow: "hidden",
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    borderTopLeftRadius: theme.radius.sheet,
+    borderTopRightRadius: theme.radius.sheet,
     borderBottomLeftRadius: 0,
     borderBottomRightRadius: 0,
     backgroundColor: theme.colors.surface,
@@ -1504,11 +1349,18 @@ export const useProductModalShellStyles = createThemedStyles((theme) => ({
   },
   header: {
     flexShrink: 0,
+    flexDirection: "column",
+    alignItems: "stretch",
+    gap: theme.spacing[2],
+    minWidth: 0,
     paddingHorizontal: theme.spacing[4],
     paddingTop: theme.spacing[4],
     paddingBottom: theme.spacing[3],
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: theme.colors.border,
+  },
+  headerWithAddon: {
+    paddingBottom: 10.4,
   },
   headerTop: {
     flexDirection: "row",
@@ -1516,12 +1368,38 @@ export const useProductModalShellStyles = createThemedStyles((theme) => ({
     justifyContent: "space-between",
     gap: theme.spacing[3],
   },
+  headerTopTitleHidden: {
+    justifyContent: "flex-end",
+  },
+  /** Web `.product-modal-shell__header--no-close .product-modal-shell__header-top`. */
+  headerTopNoClose: {
+    justifyContent: "flex-start",
+  },
+  headerAddon: {
+    minWidth: 0,
+    maxWidth: "100%",
+  },
   title: {
     flex: 1,
     fontSize: theme.typography.font2xl,
     fontWeight: theme.typography.fontWeightBold,
     lineHeight: theme.typography.leadingXl,
     color: theme.colors.text,
+  },
+  visuallyHiddenTitle: {
+    position: "absolute",
+    width: 1,
+    height: 1,
+    margin: -1,
+    padding: 0,
+    overflow: "hidden",
+    // RN-web clip для a11y-only title (паритет web visually-hidden).
+    ...Platform.select({
+      web: {
+        clipPath: "inset(50%)",
+      } as const,
+      default: {},
+    }),
   },
   closeButton: {
     width: 32,
@@ -1554,6 +1432,20 @@ export const useProductModalShellStyles = createThemedStyles((theme) => ({
     paddingBottom: theme.spacing[4],
     gap: theme.spacing[4],
   },
+  /** Web promo phone: `padding-inline: 0.5rem` (8). */
+  bodyContentFullScreenPhone: {
+    paddingHorizontal: 8,
+    paddingTop: theme.spacing[4],
+    paddingBottom: theme.spacing[4],
+    gap: theme.spacing[4],
+  },
+  /** Web promo ≥40rem: body `padding: 1rem`. */
+  bodyContentFullScreenWide: {
+    paddingHorizontal: theme.spacing[4],
+    paddingTop: theme.spacing[4],
+    paddingBottom: theme.spacing[4],
+    gap: theme.spacing[4],
+  },
   footer: {
     flexShrink: 0,
     paddingHorizontal: theme.spacing[4],
@@ -1562,6 +1454,11 @@ export const useProductModalShellStyles = createThemedStyles((theme) => ({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: theme.colors.border,
     backgroundColor: theme.colors.surface,
+  },
+  /** Web `.product-promotion-modal__footer`: pt/pb 0.75rem. */
+  footerFullScreen: {
+    paddingTop: 12,
+    paddingBottom: 12,
   },
 }));
 

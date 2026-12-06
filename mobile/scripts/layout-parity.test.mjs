@@ -99,6 +99,25 @@ test("page styles вне ленты берут gutter из layout.contentPadding
   const themed = readMobileFile("shared/theme/createThemedStyles.ts");
   assert.match(themed, /contentPaddingHorizontal/);
   assert.match(themed, /useScreenLayout/);
+
+  const catalogProductStyles = readMobileFile("shared/theme/catalogProductStyles.ts");
+  assert.doesNotMatch(catalogProductStyles, /DETAIL_SPEC_PADDING_H/);
+  assert.match(
+    catalogProductStyles,
+    /detailsSection:\s*\{[^}]*layout\.contentPaddingHorizontal/,
+  );
+  assert.match(
+    catalogProductStyles,
+    /marginHorizontal:\s*layout\.contentPaddingHorizontal/,
+  );
+
+  const productPageCss = readRepoFile(
+    "client/src/pages/product-details/ui/ProductDetailsPage.css",
+  );
+  assert.match(
+    productPageCss,
+    /--product-details-page-inline-padding:\s*var\(\s*--app-shell-content-inline-padding/,
+  );
 });
 
 test("карточка каталога: мобильный padding до 1023, десктоп 0.55/0.75/0.65", () => {
@@ -199,9 +218,9 @@ test("шторка чекаута: высота и ширина как в веб
     "шторка растягивается во всю ширину планшета",
   );
 
-  // Радиус верхних углов — 2rem в обоих.
-  assert.match(webSheet, /--checkout-sheet-radius: 2rem/);
-  assert.ok(styles.includes("borderTopLeftRadius: 32"));
+  // Радиус верхних углов — `--iz-radius-sheet` / `theme.radius.sheet` (32).
+  assert.match(webSheet, /--checkout-sheet-radius:\s*var\(--iz-radius-sheet\)/);
+  assert.match(styles, /borderTopLeftRadius:\s*theme\.radius\.sheet/);
 
   const animation = readMobileFile(
     "features/checkout/model/useCheckoutSheetModalAnimation.ts",

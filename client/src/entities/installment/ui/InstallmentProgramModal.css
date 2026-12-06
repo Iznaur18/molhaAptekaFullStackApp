@@ -126,7 +126,7 @@
   margin: 0;
   padding: 0;
   border: 1px solid var(--iz-color-border);
-  border-radius: 0.65rem;
+  border-radius: 1.25rem;
   background: var(--iz-color-surface-elevated);
   overflow: hidden;
 }

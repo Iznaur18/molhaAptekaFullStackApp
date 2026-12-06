@@ -29,6 +29,9 @@ export const invalidateHomeFeedQueries = async (queryClient: QueryClient) => {
     queryClient.invalidateQueries({
       queryKey: [...sellerPersonalCategoryQueryKeys.all, "catalog-tiles"],
     }),
+    queryClient.invalidateQueries({
+      queryKey: [...sellerPersonalCategoryQueryKeys.all, "home-shelves"],
+    }),
     queryClient.invalidateQueries({ queryKey: curatedCategoryListQueryKeys.all }),
   ]);
 };

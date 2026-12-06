@@ -134,7 +134,7 @@ export const PRODUCT_DETAILS_MODAL_UI = {
   SHARE_PRODUCT_COPIED_TITLE: "Ссылка скопирована",
   SHARE_PRODUCT_COPIED_SUBTITLE: "Отправьте её кому угодно",
   AFFILIATE_SHARE: "Поделиться и заработать",
-  AFFILIATE_SHARE_TITLE: "Поделиться ссылкой",
+  AFFILIATE_SHARE_TITLE: "Партнёрская ссылка",
   AFFILIATE_SHARE_SUBTITLE: (percent) => `Заработать ${percent}% с покупки`,
   AFFILIATE_SHARE_LOGIN: "Войдите, чтобы делиться",
   AFFILIATE_SHARE_LOGIN_TITLE: "Войдите, чтобы делиться",

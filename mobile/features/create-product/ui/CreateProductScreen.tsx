@@ -712,7 +712,9 @@ export const ProductWizardScreen = ({
             };
 
       const fulfillmentFields = followsSellerProfile
-        ? { productFulfillmentSource: PRODUCT_FULFILLMENT_SOURCE_PROFILE as const }
+        ? {
+            productFulfillmentSource: PRODUCT_FULFILLMENT_SOURCE_PROFILE as "profile",
+          }
         : {
             ...(isRuRegionCode(form.productRegionCode.trim())
               ? { productRegionCode: form.productRegionCode.trim() }
@@ -727,9 +729,15 @@ export const ProductWizardScreen = ({
             productDeliveryEnabled: form.productDeliveryEnabled === true,
             productCourierDeliveryEnabled: form.productCourierDeliveryEnabled === true,
             ...(form.productDeliveryCarrier.trim()
-              ? { productDeliveryCarrier: form.productDeliveryCarrier.trim() }
+              ? {
+                  productDeliveryCarrier: form.productDeliveryCarrier.trim() as
+                    | ""
+                    | "lobo"
+                    | "seller"
+                    | "gitorg_courier",
+                }
               : {}),
-            productFulfillmentSource: PRODUCT_FULFILLMENT_SOURCE_CUSTOM as const,
+            productFulfillmentSource: PRODUCT_FULFILLMENT_SOURCE_CUSTOM as "custom",
           };
 
       if (isEdit) {
@@ -1145,9 +1153,8 @@ export const ProductWizardScreen = ({
         automaticallyAdjustsScrollIndicatorInsets
       >
         {renderWizardBody()}
-        <View style={styles.footerSpacer} />
-        {renderFooter(false)}
       </ScrollView>
+      {renderFooter(false)}
     </SafeAreaView>
   );
 };
@@ -1539,14 +1546,9 @@ function MediaStep({ form, setForm, disabled, theme, styles }: StepProps) {
 
 // ─── CategoryStep ─────────────────────────────────────────────────────────────
 
-function CategoryStep({ form, setForm, disabled, theme, styles }: StepProps) {
+function CategoryStep({ form, setForm, disabled, styles }: StepProps) {
   return (
     <View style={styles.section}>
-      {/* Lead */}
-      <Text style={[styles.lead, { color: theme.colors.textSecondary }]}>
-        Выберите самую точную подкатегорию.
-      </Text>
-
       <CreateProductCategoryPicker
         selectedCategoryId={form.productCategoryId}
         selectedCategoryLabel={form.productCategoryLabel}
@@ -2255,11 +2257,8 @@ const useStyles = createThemedStyles((theme) => ({
   bodyContent: {
     paddingHorizontal: 20, // 1.25rem
     paddingTop: 20,
+    paddingBottom: 16,
     gap: 16, // 1rem
-  },
-  footerSpacer: {
-    flexGrow: 1,
-    minHeight: 16,
   },
 
   // Step headline — mirrors .product-wizard-step-headline
@@ -2543,13 +2542,14 @@ const useStyles = createThemedStyles((theme) => ({
     lineHeight: 20,
   },
 
-  // ── Footer — mirrors .create-product-wizard__footer ──
+  // ── Footer — вне ScrollView, sticky bottom (паритет web ProductModalShell footer) ──
 
   footer: {
+    flexShrink: 0,
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 10, // 0.65rem
-    marginHorizontal: -20, // bleed to screen edges inside body padding
+    width: "100%",
     paddingHorizontal: 20, // 1.25rem
     paddingTop: 12, // ~var(--iz-space-3)
     borderTopWidth: 1,

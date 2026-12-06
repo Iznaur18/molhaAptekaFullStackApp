@@ -7,8 +7,8 @@
 
 .seller-profile-quick-stats__grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.78fr) minmax(0, 0.78fr) minmax(0, 1.44fr);
-  gap: 0.5rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
   margin: 0;
 }
 
@@ -21,28 +21,28 @@
   gap: 0;
   min-width: 0;
   min-height: 0;
-  padding: 12px 14px;
-  border: 1px solid var(--iz-color-border);
-  border-radius: 1.25rem;
-  background: var(--iz-color-surface);
+  padding: 0.125rem 0.25rem;
+  border: none;
+  border-radius: 0;
+  background: transparent;
   text-align: center;
 }
 
 .seller-profile-quick-stats__item_phone {
-  padding: 12px 14px;
+  padding: 0.125rem 0.25rem;
 }
 
 .seller-profile-quick-stats__body {
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
+  gap: 0.0625rem;
   min-width: 0;
   width: 100%;
 }
 
 .seller-profile-quick-stats__value {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.2;
   color: var(--iz-color-ink);
@@ -50,7 +50,7 @@
 }
 
 .seller-profile-quick-stats__item_phone .seller-profile-quick-stats__value {
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   line-height: 1.2;
   letter-spacing: -0.01em;
 }
@@ -61,7 +61,7 @@
 
 .seller-profile-quick-stats__label {
   margin: 0;
-  font-size: 0.6875rem;
+  font-size: 0.625rem;
   font-weight: 500;
   line-height: 1.2;
   color: var(--iz-color-text-muted);
@@ -91,7 +91,7 @@
   background: transparent;
   color: var(--iz-color-action);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.25;
   cursor: pointer;
@@ -105,17 +105,20 @@
 }
 
 .seller-profile-quick-stats__reveal-error {
-  font-size: 0.6875rem;
+  font-size: 0.625rem;
   font-weight: 500;
   color: var(--iz-color-danger);
 }
 
-@media (max-width: 420px) {
-  .seller-profile-quick-stats__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.seller-profile-quick-stats_on-banner .seller-profile-quick-stats__value,
+.seller-profile-quick-stats_on-banner .seller-profile-quick-stats__link {
+  color: #ffffff;
+}
 
-  .seller-profile-quick-stats__item_phone {
-    grid-column: 1 / -1;
-  }
+.seller-profile-quick-stats_on-banner .seller-profile-quick-stats__label {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.seller-profile-quick-stats_on-banner .seller-profile-quick-stats__reveal {
+  color: #ffffff;
 }

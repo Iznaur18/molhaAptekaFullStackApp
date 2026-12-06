@@ -5,6 +5,17 @@ import { CURATED_LIST_CAROUSEL_UI } from "../../../shared/config/appUiCopy.js";
 import { renderWithProviders } from "../../../test/renderWithProviders.jsx";
 import { CuratedListViewAllSheet } from "./CuratedListViewAllSheet.jsx";
 
+vi.mock("./CuratedSheetProductCard.jsx", () => ({
+  CuratedSheetProductCard: ({ product, onOpen }) => (
+    <>
+      <span>{product.productName}</span>
+      <button type="button" onClick={() => onOpen(product)}>
+        {`Открыть товар ${product.productName}`}
+      </button>
+    </>
+  ),
+}));
+
 const PRODUCTS = [
   {
     _id: "p1",
@@ -20,6 +31,19 @@ const PRODUCTS = [
   },
 ];
 
+const waitEnterUnlocked = async () => {
+  await waitFor(
+    () => {
+      expect(
+        screen.getByRole("button", {
+          name: CURATED_LIST_CAROUSEL_UI.SHEET_CLOSE_ARIA,
+        }),
+      ).not.toBeDisabled();
+    },
+    { timeout: 2000 },
+  );
+};
+
 describe("CuratedListViewAllSheet", () => {
   it("открывается с заголовком и закрывается по dismiss", async () => {
     const onClose = vi.fn();
@@ -31,6 +55,7 @@ describe("CuratedListViewAllSheet", () => {
     expect(screen.getByRole("heading", { name: "ТОП ТОП ТОП" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /понятно/i })).toBeNull();
 
+    await waitEnterUnlocked();
     fireEvent.click(
       screen.getByRole("button", { name: CURATED_LIST_CAROUSEL_UI.SHEET_CLOSE_ARIA }),
     );
@@ -44,7 +69,7 @@ describe("CuratedListViewAllSheet", () => {
     });
   });
 
-  it("показывает товары сеткой и не закрывает sheet при открытии товара", () => {
+  it("фиксированная высота: скелетон → товары после enter; клик закрывает sheet", async () => {
     const onClose = vi.fn();
     const onOpenProduct = vi.fn();
     renderWithProviders(
@@ -57,18 +82,28 @@ describe("CuratedListViewAllSheet", () => {
       />,
     );
 
-    fireEvent.click(
-      screen.getAllByRole("button", { name: /открыть товар товар один/i })[0],
-    );
-    expect(onOpenProduct).toHaveBeenCalledWith(PRODUCTS[0]);
-    expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.getByLabelText("Загрузка товаров")).toBeTruthy();
     expect(
-      screen.getAllByRole("button", { name: /открыть товар товар два/i }).length,
-    ).toBeGreaterThan(0);
+      document.querySelector(".curated-list-view-all-sheet__panel--products"),
+    ).toBeTruthy();
+
+    await waitFor(
+      () => {
+        expect(
+          screen.getByRole("button", { name: /открыть товар товар один/i }),
+        ).toBeTruthy();
+      },
+      { timeout: 2000 },
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /открыть товар товар один/i }));
+    expect(onOpenProduct).toHaveBeenCalledWith(PRODUCTS[0]);
+    expect(onClose).toHaveBeenCalled();
+    expect(screen.getByText("Товар один")).toBeTruthy();
+    expect(screen.getByText("Товар два")).toBeTruthy();
   });
 
-  it("показывает категории сеткой и не закрывает sheet при открытии", () => {
+  it("показывает категории сеткой и закрывает sheet при открытии", async () => {
     const onClose = vi.fn();
     const onOpenCategory = vi.fn();
     const categories = [
@@ -85,9 +120,9 @@ describe("CuratedListViewAllSheet", () => {
       />,
     );
 
+    await waitEnterUnlocked();
     fireEvent.click(screen.getByRole("button", { name: "Категория А" }));
     expect(onOpenCategory).toHaveBeenCalledWith(categories[0]);
-    expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Категория Б" })).toBeTruthy();
+    expect(onClose).toHaveBeenCalled();
   });
 });

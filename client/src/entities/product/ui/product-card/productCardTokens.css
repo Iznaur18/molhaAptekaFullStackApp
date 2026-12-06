@@ -3,7 +3,7 @@
  */
 .product-card {
   --product-card-delete-accent: var(--iz-color-danger);
-  --product-card-radius: var(--iz-radius-card-lg);
+  --product-card-radius: 24px;
   --product-card-inner-radius: calc(var(--product-card-radius) * 10 / 16);
   --product-card-image-bleed-x: var(--iz-space-2);
   --product-card-image-bleed-top: 0.38rem;

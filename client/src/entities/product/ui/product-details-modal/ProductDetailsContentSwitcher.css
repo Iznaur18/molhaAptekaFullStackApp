@@ -29,10 +29,15 @@
   color: var(--iz-color-ink);
 }
 
-.product-details-content-switcher__header .modal-section-tabs__tab_active,
+.product-details-content-switcher__header .modal-section-tabs__tab_active {
+  border-color: var(--iz-color-action);
+  background: var(--iz-color-action);
+  color: var(--iz-color-on-contrast);
+}
+
 .product-details-content-switcher__header .modal-section-tabs__tab_active:hover {
-  border-color: var(--iz-color-ink);
-  background: var(--iz-color-ink);
+  border-color: var(--iz-color-action-hover);
+  background: var(--iz-color-action-hover);
   color: var(--iz-color-on-contrast);
 }
 
@@ -48,17 +53,6 @@
   color: var(--iz-color-text);
 }
 
-:root[data-theme="dark"]
-  .product-details-content-switcher__header
-  .modal-section-tabs__tab_active,
-:root[data-theme="dark"]
-  .product-details-content-switcher__header
-  .modal-section-tabs__tab_active:hover {
-  border-color: #ffffff;
-  background: var(--iz-color-surface-elevated);
-  color: #ffffff;
-}
-
 .product-details-content-switcher__solo-title {
   margin: 0;
   font-size: 0.72rem;
@@ -71,13 +65,14 @@
 .product-details-content-switcher__panel {
   box-sizing: border-box;
   min-width: 0;
-  padding: 13.6px var(--iz-space-4);
+  /* Отступы — gap switcher/seller; gutter только у `__details` / page pad. */
+  padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
 }
 
-/* Самовывоз/доставка — ширина контентной колонки (как seller-stack), без лишнего inset. */
+/* Самовывоз/доставка — без вертикального/горизонтального лишнего inset. */
 .product-details-content-switcher__panel:has(.product-pickup-details-panel) {
   padding-inline: 0;
 }

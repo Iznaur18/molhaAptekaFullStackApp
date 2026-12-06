@@ -52,12 +52,15 @@ test("product details feature cards match web chrome and lucide icons", () => {
   assert.match(styles, /useProductDetailsFeatureCardStyles/);
   assert.match(webCss, /border-radius: 0\.875rem/);
   assert.match(webCss, /width: 2\.75rem/);
+  assert.match(webCss, /background:\s*var\(--iz-color-ink\)/);
   assert.match(webCompare, /GitCompareArrows/);
   assert.match(webPriceCss, /\.product-details-modal__feature-cards/);
   assert.match(webCss, /padding:\s*0\.75rem 0\.875rem/);
   assert.match(layout, /cardPaddingVertical: 12/);
   assert.match(layout, /cardPaddingHorizontal: 14/);
   assert.match(layout, /titleFontSize: 15\.2/);
+  assert.match(styles, /backgroundColor:\s*layout\.isDim/);
+  assert.match(styles, /theme\.colors\.ink/);
   assert.match(detailsTab, /styles\.featureCards/);
   assert.match(detailsTab, /ProductDetailsCompareTeaser/);
   assert.match(detailsTab, /ProductDetailsQaTeaser/);

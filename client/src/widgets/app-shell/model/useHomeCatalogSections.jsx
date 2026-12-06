@@ -18,6 +18,10 @@ export const useHomeCatalogSections = () => {
     categoryDisplaysStatus,
     handleCatalogFeedTileClick,
     handleCatalogCategoryGridClick,
+    handleSellerPersonalCategoryTileClick,
+    personalCategoryTiles,
+    personalCategoryTilesLoading,
+    personalCategoryTilesError,
     setEditingCategorySlug,
     setEditingFeedTileKey,
     selectedCategoryLabel,
@@ -63,6 +67,10 @@ export const useHomeCatalogSections = () => {
         categoryDisplaysStatus={categoryDisplaysStatus}
         onFeedTileClick={handleCatalogFeedTileClick}
         onCategoryClick={handleCatalogCategoryGridClick}
+        onPersonalCategoryTileClick={handleSellerPersonalCategoryTileClick}
+        personalCategoryTiles={personalCategoryTiles}
+        personalCategoryTilesLoading={personalCategoryTilesLoading}
+        personalCategoryTilesError={personalCategoryTilesError}
         onEditCategoryClick={setEditingCategorySlug}
         onEditFeedTileClick={setEditingFeedTileKey}
         selectedCategoryLabel={selectedCategoryLabel}
@@ -91,6 +99,10 @@ export const useHomeCatalogSections = () => {
       categoryDisplaysStatus,
       handleCatalogFeedTileClick,
       handleCatalogCategoryGridClick,
+      handleSellerPersonalCategoryTileClick,
+      personalCategoryTiles,
+      personalCategoryTilesLoading,
+      personalCategoryTilesError,
       selectedCategoryLabel,
       setEditingCategorySlug,
       setEditingFeedTileKey,

@@ -59,6 +59,11 @@
   min-width: 0;
 }
 
+.catalog-browser-landing__personal {
+  margin-top: 1.15rem;
+  padding-top: 0.35rem;
+}
+
 .catalog-browser-landing__categories {
   margin-top: 1.15rem;
   padding-top: 0.35rem;

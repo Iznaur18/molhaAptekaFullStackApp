@@ -69,9 +69,10 @@ test("home catalog feed renders banner in scrollable list header", () => {
 
   assert.match(catalogScreen, /HomeFeedListHeader/);
   assert.match(catalogScreen, /ListHeaderComponent=\{listHeader\}/);
+  assert.doesNotMatch(listHeader, /HomeCatalogSiteHeaderBannerRow/);
   assert.match(
-    listHeader,
-    /showHomeFeed \? <HomeCatalogSiteHeaderBannerRow visible=\{showHomeFeed\} \/>/,
+    readMobileFile("features/home-feed/ui/HomeFeedHeader.tsx"),
+    /UserStoriesStrip[\s\S]*HomeCatalogSiteHeaderBannerRow[\s\S]*HomeFeaturedRafflesSection/,
   );
   assert.doesNotMatch(searchRow, /SiteHeaderBannerSlot/);
   assert.match(bannerRow, /SiteHeaderBannerSlot/);
@@ -101,21 +102,24 @@ test("home catalog feed renders banner in scrollable list header", () => {
   assert.match(webCss, /filter:\s*blur\(28px\)/);
 });
 
-test("web header renders carousel after glass header panel", () => {
+test("web catalog renders banner after stories, not in sticky header", () => {
   const header = readRepoFile("client/src/app/ui/AppShellHeader.jsx");
+  const catalog = readRepoFile(
+    "client/src/widgets/app-shell/ui/AppShellCatalogSection.jsx",
+  );
   const shellCss = readRepoFile("client/src/app/ui/AppShell.css");
   const carousel = readRepoFile(
     "client/src/entities/site-header-banner/ui/SiteHeaderBannerCarousel.jsx",
   );
 
   assert.match(header, /app-shell__header-panel/);
-  assert.match(header, /SiteHeaderBannerCarousel/);
-  assert.match(header, /showSiteHeaderBanner/);
-  assert.match(header, /siteHeaderBannerSlides/);
+  assert.doesNotMatch(header, /SiteHeaderBannerCarousel/);
+  assert.doesNotMatch(header, /siteHeaderBannerSlides/);
   assert.match(
-    header,
-    /app-shell__header-panel[\s\S]*siteHeaderBannerSlides\.length > 0/,
+    catalog,
+    /LazyUserStoriesStrip[\s\S]*LazySiteHeaderBannerCarousel[\s\S]*LazyRaffleFeaturedHomeSection/,
   );
+  assert.match(catalog, /useSiteHeaderBannerSlidesQuery/);
   assert.match(shellCss, /\.app-shell--header-v1 \.app-shell__header-panel/);
   const headerV1Rule =
     shellCss.match(/\.app-shell--header-v1 \.app-shell__header--v1 \{[^}]+\}/)?.[0] ??

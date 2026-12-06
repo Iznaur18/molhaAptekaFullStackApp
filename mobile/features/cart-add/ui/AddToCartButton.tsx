@@ -263,14 +263,15 @@ export const AddToCartButton = ({
     );
   }
 
+  // Web `ProductPurchaseCartButton` всегда `variant="detail"`: после добавления
+  // зелёная «Перейти в корзину» и на деталях, и на карточке/баннере главной.
+  const handleGoToCart = () => {
+    router.push("/(tabs)/cart");
+  };
+
   if (isDetailDock) {
     return (
-      <PressableScale
-        style={styles.detailDockPressable}
-        onPress={() => {
-          router.push("/(tabs)/cart");
-        }}
-      >
+      <PressableScale style={styles.detailDockPressable} onPress={handleGoToCart}>
         <SquircleView
           radius={PRODUCT_DETAIL_DOCK_CTA_BORDER_RADIUS}
           style={styles.detailDockGoToCartButton}
@@ -283,25 +284,52 @@ export const AddToCartButton = ({
     );
   }
 
+  if (isCard) {
+    return (
+      <PressableScale
+        style={styles.addButtonPressable}
+        onPress={handleGoToCart}
+        accessibilityRole="button"
+        accessibilityLabel={ADD_TO_CART_UI.GO_TO_CART}
+      >
+        <SquircleView
+          radius={ADD_TO_CART_BUTTON_LAYOUT.borderRadius}
+          style={[styles.addButton, styles.cardButton, styles.cardGoToCartButton]}
+        >
+          <Text style={styles.cardGoToCartButtonText}>{ADD_TO_CART_UI.GO_TO_CART}</Text>
+        </SquircleView>
+      </PressableScale>
+    );
+  }
+
+  if (isBanner) {
+    return (
+      <PressableScale
+        style={styles.bannerPressable}
+        onPress={handleGoToCart}
+        accessibilityRole="button"
+        accessibilityLabel={ADD_TO_CART_UI.GO_TO_CART}
+      >
+        <View style={styles.bannerGoToCartButton}>
+          <Text style={styles.bannerGoToCartButtonText}>
+            {ADD_TO_CART_UI.GO_TO_CART}
+          </Text>
+        </View>
+      </PressableScale>
+    );
+  }
+
   const increaseDisabled = isUpdating || (hasStockLimit && quantity >= purchaseLimit);
 
   return (
-    <View
-      style={[
-        styles.stepper,
-        isCard && styles.cardStepper,
-        isBanner && styles.bannerStepper,
-      ]}
-    >
+    <View style={styles.stepper}>
       <PressableScale
         style={styles.stepButton}
         onPress={handleDecrease}
         disabled={isUpdating}
         accessibilityLabel={ADD_TO_CART_UI.DECREASE_ARIA}
       >
-        <Text style={[styles.stepButtonText, isBanner && styles.bannerStepButtonText]}>
-          −
-        </Text>
+        <Text style={styles.stepButtonText}>−</Text>
       </PressableScale>
       <Text style={styles.quantity} accessibilityLabel={ADD_TO_CART_UI.QUANTITY_ARIA}>
         {quantity}
@@ -312,9 +340,7 @@ export const AddToCartButton = ({
         disabled={increaseDisabled}
         accessibilityLabel={ADD_TO_CART_UI.INCREASE_ARIA}
       >
-        <Text style={[styles.stepButtonText, isBanner && styles.bannerStepButtonText]}>
-          +
-        </Text>
+        <Text style={styles.stepButtonText}>+</Text>
       </PressableScale>
     </View>
   );

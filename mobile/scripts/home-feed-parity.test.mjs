@@ -42,10 +42,11 @@ test("home feed sellers tab filters storefront tiles like web", () => {
   const header = readMobileFile("features/home-feed/ui/HomeFeedListHeader.tsx");
 
   assert.match(tabs, /CATALOG_HOME_SECTION_SELLERS/);
-  assert.match(tabs, /CATALOG_HOME_SECTION_CATEGORIES/);
+  assert.doesNotMatch(tabs, /CATALOG_HOME_SECTION_CATEGORIES/);
   assert.match(sellers, /filterSellerStoreTilesBySearch/);
   assert.match(sellers, /router\.push\(`\/seller\/\$\{id\}`\)/);
   assert.match(header, /HomeFeedSellersSection/);
+  assert.doesNotMatch(header, /HomeFeedCategoriesPanel/);
   assert.match(header, /activeTab === "home"/);
   assert.match(index, /activeHomeFeedSectionTab === "home"/);
   assert.match(index, /blockProductSearchRef/);
@@ -102,8 +103,8 @@ test("home boost row mirrors web gate and stack order", () => {
   assert.match(query, /staleTime: BOOST_PRODUCTS_STALE_TIME_MS/);
   assert.match(keys, /boost-products/);
   assert.match(fetch, /\/product\/promotions\/boost-products/);
-  assert.match(homePageUi, /CATALOG_HOME_SECTION_BOOST_PRODUCTS: "Буст продвижение"/);
-  assert.match(webCatalog, /CATALOG_HOME_SECTION_BOOST_PRODUCTS: "Буст продвижение"/);
+  assert.match(homePageUi, /CATALOG_HOME_SECTION_BOOST_PRODUCTS: "Срочная продажа"/);
+  assert.match(webCatalog, /CATALOG_HOME_SECTION_BOOST_PRODUCTS: "Срочная продажа"/);
 });
 
 test("home feed sections share one vertical gap constant", () => {

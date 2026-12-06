@@ -20,9 +20,6 @@ import "./ProductPromotionManageSection.css";
  * @property {string} [errorMessage]
  * @property {boolean} [canEdit]
  * @property {boolean} [canToggleVisibility]
- * @property {(productId: string) => void | Promise<void>} [onDelete]
- * @property {boolean} [isDeletePending]
- * @property {boolean} [canDelete]
  * @property {boolean} [sellerRaffleActive]
  * @property {(product: import("../model/types.js").ProductFromApi, enabled: boolean) => void} [onToggleRaffleParticipation]
  * @property {boolean} [isRaffleParticipationPending]
@@ -47,7 +44,6 @@ export function ProductPromotionManageSection({
   onSetRental,
   onSetAffiliate,
   onSetInstallment,
-  onDelete,
   isAvailabilityTogglePending = false,
   isAuctionTogglePending = false,
   isQaTogglePending = false,
@@ -57,10 +53,8 @@ export function ProductPromotionManageSection({
   isRentalTogglePending = false,
   isAffiliateTogglePending = false,
   isInstallmentTogglePending = false,
-  isDeletePending = false,
   errorMessage = "",
   canEdit = true,
-  canDelete = false,
   canToggleVisibility = true,
   sellerRaffleActive = false,
   onToggleRaffleParticipation,
@@ -120,7 +114,6 @@ export function ProductPromotionManageSection({
         onSetRental={onSetRental}
         onSetAffiliate={onSetAffiliate}
         onSetInstallment={onSetInstallment}
-        onDelete={onDelete}
         isAvailabilityTogglePending={isAvailabilityTogglePending}
         isAuctionTogglePending={isAuctionTogglePending}
         isQaTogglePending={isQaTogglePending}
@@ -130,10 +123,8 @@ export function ProductPromotionManageSection({
         isRentalTogglePending={isRentalTogglePending}
         isAffiliateTogglePending={isAffiliateTogglePending}
         isInstallmentTogglePending={isInstallmentTogglePending}
-        isDeletePending={isDeletePending}
         errorMessage={errorMessage}
         canEdit={canEdit}
-        canDelete={canDelete}
         canToggleVisibility={canToggleVisibility}
         sellerRaffleActive={sellerRaffleActive}
         onToggleRaffleParticipation={onToggleRaffleParticipation}

@@ -86,6 +86,8 @@ test("my products page uses catalog toolbar, grid and seller card footer", () =>
   assert.match(myProductCard, /ProductCompactCardStatusPill/);
   assert.match(myProductCard, /resolveProductPromotionCompactBadge/);
   assert.match(myProductCard, /ProductCompactCardMediaThumb/);
+  assert.match(myProductCard, /HorizontalOverflowRow/);
+  assert.doesNotMatch(myProductCard, /<ScrollView[\s\S]*horizontal/);
 
   assert.match(productCard, /ProductCardSellerToolbar/);
   assert.match(productCard, /getProductModerationBadgeLabel/);

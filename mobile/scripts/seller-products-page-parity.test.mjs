@@ -52,21 +52,26 @@ test("seller products page includes web header blocks", () => {
     webCss,
     /\.seller-products-page__seller-meta\s*\{[^}]*\bbackground:/,
   );
-  assert.match(stats, /gridCompact/);
-  assert.match(stats, /itemCompactHalf/);
-  assert.match(stats, /itemCompactFull/);
+  assert.match(stats, /styles\.gridRow/);
+  assert.match(stats, /itemFollowers/);
   assert.match(stats, /fetchUserPhone/);
+  assert.doesNotMatch(stats, /gridCompact|itemCompactHalf|itemCompactFull/);
   assert.match(layout, /screenGap: 8/);
+  assert.match(page, /marginBottom: L\.screenGap - productGrid\.gap/);
   assert.doesNotMatch(
     readFile(MOBILE_ROOT, "shared/theme/sellerFlowStyles.ts"),
-    /header:\s*\{[\s\S]*?marginBottom: L\.screenGap/,
+    /header:\s*\{[\s\S]*?paddingBottom: L\.screenGap/,
   );
-  assert.match(layout, /statsStackBreakpoint: 420/);
+  assert.doesNotMatch(layout, /statsStackBreakpoint|statsItemBorderRadius/);
   assert.match(webPage, /seller-products-page__nav-title/);
   assert.match(webPage, /SellerProfileQuickStats/);
   assert.match(
     readFile(CLIENT_ROOT, "src/entities/user/ui/SellerProfileQuickStats.css"),
-    /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/,
+    /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/,
+  );
+  assert.match(
+    readFile(CLIENT_ROOT, "src/entities/user/ui/SellerProfileQuickStats.css"),
+    /background:\s*transparent/,
   );
   assert.match(webCss, /seller-products-page__shelf-chip/);
   assert.match(

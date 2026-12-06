@@ -23,6 +23,7 @@ import {
   API_CLIENT_UI,
   HOME_PAGE_UI,
   PRODUCT_CATEGORY_TREE_UI,
+  SELLER_PERSONAL_CATEGORY_PAGE_UI,
 } from "../../../shared/config/appUiCopy.js";
 import { catalogMainViewToPathname } from "../../../shared/lib/catalogMainViewPaths.js";
 import { mainViewToPathname } from "../../../shared/lib/homeMainViewPaths.js";
@@ -85,7 +86,8 @@ export function useCatalogBrowserLanding({
   });
   const categoryRootsQuery = useProductCategoryRootsQuery({ enabled: rootsEnabled });
   const personalCategoryTilesEnabled =
-    displaysEnabled && Boolean(catalogQueryFromUrl.sellerPersonalCategoryId);
+    displaysEnabled &&
+    (isCatalogBrowserLanding || Boolean(catalogQueryFromUrl.sellerPersonalCategoryId));
   const personalCategoryTilesQuery = useSellerPersonalCategoryCatalogTilesQuery({
     enabled: personalCategoryTilesEnabled,
     regionCode: viewerRegionCode,
@@ -452,12 +454,23 @@ export function useCatalogBrowserLanding({
     catalogQueryFromUrl,
   ]);
 
+  const personalCategoryTilesError =
+    personalCategoryTilesQuery.error instanceof Error
+      ? personalCategoryTilesQuery.error.message
+      : personalCategoryTilesQuery.isError
+        ? SELLER_PERSONAL_CATEGORY_PAGE_UI.FETCH_TILES_FALLBACK
+        : null;
+
   return {
     categoryRootsRef,
     categoryRoots,
     categoryDisplays,
     feedTileDisplays,
     categoryDisplaysStatus,
+    personalCategoryTiles,
+    personalCategoryTilesLoading:
+      personalCategoryTilesEnabled && personalCategoryTilesQuery.isPending,
+    personalCategoryTilesError,
     handleNavigateToFullCatalogFromBreadcrumb,
     handleCatalogBreadcrumbItemClick,
     catalogBreadcrumbItems,

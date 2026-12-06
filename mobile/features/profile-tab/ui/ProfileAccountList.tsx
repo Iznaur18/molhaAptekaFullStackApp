@@ -7,6 +7,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useProfileAccountNestedListScroll } from "@/features/profile-tab/model/ProfileAccountScrollContext";
 
@@ -60,10 +61,12 @@ export const ProfileAccountList = <T,>({
   accessibilityLabel,
   flatListProps,
 }: ProfileAccountListProps<T>): ReactNode => {
+  const insets = useSafeAreaInsets();
   const { outerScrollOwns, scrollEnabled, resolveListStyle } =
     useProfileAccountNestedListScroll();
 
   const listStyle = resolveListStyle(style);
+  const drawerTopPad = outerScrollOwns ? null : { paddingTop: insets.top };
 
   if (outerScrollOwns) {
     const isEmpty = data.length === 0;
@@ -94,7 +97,7 @@ export const ProfileAccountList = <T,>({
       keyExtractor={keyExtractor}
       renderItem={renderItem}
       style={listStyle}
-      contentContainerStyle={contentContainerStyle}
+      contentContainerStyle={[drawerTopPad, contentContainerStyle]}
       ListHeaderComponent={ListHeaderComponent}
       ListFooterComponent={ListFooterComponent}
       ListEmptyComponent={ListEmptyComponent}

@@ -604,14 +604,17 @@
 .order-card__item-action-button {
   justify-self: start;
   margin: 0;
-  padding: 0.32rem 0.72rem;
+  box-sizing: border-box;
+  min-height: 2.25rem;
+  padding: 0.5rem 0.72rem;
   border: 1px solid var(--iz-color-action);
   border-radius: 14px;
   background: var(--iz-color-action);
   color: var(--iz-color-on-contrast);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.94rem;
   font-weight: 600;
+  line-height: 1.25;
   cursor: pointer;
 }
 
@@ -801,7 +804,8 @@
 }
 
 .order-card--compact .order-card__item-action-button {
-  padding: 0.28rem 0.65rem;
+  min-height: 2rem;
+  padding: 0.4rem 0.65rem;
   border-radius: 14px;
 }
 

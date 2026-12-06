@@ -1,0 +1,43 @@
+.raffle-organizer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: flex-start;
+  align-items: center;
+  margin: 0 0 0.55rem;
+}
+
+.raffle-organizer-chips__chip {
+  margin: 0;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--iz-color-border);
+  border-radius: 999px;
+  background: var(--iz-color-surface);
+  color: var(--iz-color-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.raffle-organizer-chips__chip:hover {
+  border-color: var(--iz-color-action-border, var(--iz-color-action));
+}
+
+.raffle-organizer-chips__chip:focus-visible {
+  outline: 2px solid var(--iz-color-action);
+  outline-offset: 2px;
+}
+
+.raffle-organizer-chips__chip_active {
+  background: var(--iz-color-action);
+  border-color: var(--iz-color-action);
+  color: var(--iz-color-on-contrast, #fff);
+  cursor: default;
+}

@@ -1,12 +1,12 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Modal,
   Platform,
   Pressable,
-  ScrollView,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 
@@ -49,7 +49,7 @@ import { ProductPromotionModalTabs } from "@/features/product-promotion/ui/Produ
 import { PRODUCT_CARD_UI, PRODUCT_PROMOTION_UI } from "@/shared/config";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
 import { useProductPromotionModalStyles } from "@/shared/theme/modalChromeStyles";
-import { ModalSheetGradientBackdrop } from "@/shared/ui/ModalSheetGradientBackdrop";
+import { ProductModalShell } from "@/shared/ui/ProductModalShell";
 import { ScreenErrorState, ScreenLoadingState } from "@/shared/ui/ScreenStates";
 
 const TIER_BADGE_LABELS: Record<number, string> = {
@@ -141,15 +141,12 @@ type ProductPromotionModalProps = {
   isAffiliateTogglePending?: boolean;
   isLoyaltyTogglePending?: boolean;
   isInstallmentTogglePending?: boolean;
-  isDeletePending?: boolean;
   manageErrorMessage?: string;
   canManageEdit?: boolean;
-  canManageDelete?: boolean;
   canManageToggleVisibility?: boolean;
   sellerRaffleActive?: boolean;
   onToggleRaffleParticipation?: (product: CatalogProduct, enabled: boolean) => void;
   isRaffleParticipationPending?: boolean;
-  onDeleteProduct?: (productId: string) => void | Promise<void>;
   onInstallmentProgramSaved?: (productPatch?: Record<string, unknown>) => void;
 };
 
@@ -182,7 +179,6 @@ export const ProductPromotionModal = ({
   onSetProductLoyaltyPoints,
   onSetProductInstallment,
   onWholesaleSaved,
-  onDeleteProduct,
   isAvailabilityTogglePending = false,
   isAuctionTogglePending = false,
   isOriginalityTogglePending = false,
@@ -195,10 +191,8 @@ export const ProductPromotionModal = ({
   isAffiliateTogglePending = false,
   isLoyaltyTogglePending = false,
   isInstallmentTogglePending = false,
-  isDeletePending = false,
   manageErrorMessage = "",
   canManageEdit = true,
-  canManageDelete = false,
   canManageToggleVisibility = true,
   sellerRaffleActive = false,
   onToggleRaffleParticipation,
@@ -207,6 +201,9 @@ export const ProductPromotionModal = ({
 }: ProductPromotionModalProps) => {
   const styles = useProductPromotionModalStyles();
   const theme = useAppTheme();
+  const { width: windowWidth } = useWindowDimensions();
+  /** Паритет web `@media (max-width: 480px)` — чипы срока в колонку. */
+  const durationRowStacked = windowWidth <= 480;
   const resolvedProductName =
     String(product?.productName ?? productName).trim() || "Без названия";
   const resolvedProductPrice =
@@ -216,8 +213,7 @@ export const ProductPromotionModal = ({
     (typeof onSetProductAvailability === "function" ||
       typeof onSetProductAuction === "function" ||
       typeof onSetProductOriginality === "function" ||
-      typeof onSetProductOutOfStock === "function" ||
-      typeof onDeleteProduct === "function");
+      typeof onSetProductOutOfStock === "function");
   const { activeTabId, setActiveTabId, isPromotionTab } = useProductPromotionModalTab({
     visible,
     showManageTab: showManageSection,
@@ -241,7 +237,6 @@ export const ProductPromotionModal = ({
   const [isPromoCodesOpen, setIsPromoCodesOpen] = useState(false);
   const [isAffiliateOpen, setIsAffiliateOpen] = useState(false);
   const [isLoyaltyOpen, setIsLoyaltyOpen] = useState(false);
-  const bodyScrollRef = useRef<ScrollView>(null);
 
   useEffect(() => {
     if (!visible) {
@@ -261,13 +256,6 @@ export const ProductPromotionModal = ({
     setSelectedDurationCode(defaultDuration);
     setPayWithPoints(false);
   }, [defaultDuration, defaultTier, visible]);
-
-  useEffect(() => {
-    if (!visible) {
-      return;
-    }
-    bodyScrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, [activeTabId, visible]);
 
   const selectedDuration = useMemo(
     () => durations.find((item) => item.code === selectedDurationCode) ?? null,
@@ -332,18 +320,11 @@ export const ProductPromotionModal = ({
 
     return (
       <>
-        <View style={[styles.overviewCard, styles.overviewCardOk]}>
-          <View>
-            <Text style={styles.overviewProductLabel}>
-              {PRODUCT_PROMOTION_UI.PRODUCT_LABEL}
-            </Text>
-            <Text style={styles.overviewProductName} numberOfLines={2}>
-              {resolvedProductName}
-            </Text>
-          </View>
-        </View>
+        <Text style={styles.productLine} numberOfLines={3}>
+          {PRODUCT_PROMOTION_UI.MODAL_SUBTITLE(resolvedProductName)}
+        </Text>
 
-        <View>
+        <View style={styles.section}>
           <Text style={styles.sectionTitle}>{PRODUCT_PROMOTION_UI.TIER_LABEL}</Text>
           <View style={styles.tierGrid}>
             {tiers.map((tier) => {
@@ -368,7 +349,7 @@ export const ProductPromotionModal = ({
                     >
                       <MaterialIcons
                         name="check"
-                        size={14}
+                        size={11}
                         color={theme.colors.onContrast}
                       />
                     </View>
@@ -394,9 +375,14 @@ export const ProductPromotionModal = ({
           </View>
         </View>
 
-        <View style={styles.planCard}>
+        <View style={styles.section}>
           <Text style={styles.sectionTitle}>{PRODUCT_PROMOTION_UI.DURATION_LABEL}</Text>
-          <View style={styles.durationRow}>
+          <View
+            style={[
+              styles.durationRow,
+              durationRowStacked ? styles.durationRowStacked : null,
+            ]}
+          >
             {durations.map((duration) => {
               const listAmountRub = calculateProductPromotionAmountRub({
                 productPrice: resolvedProductPrice,
@@ -416,7 +402,11 @@ export const ProductPromotionModal = ({
               return (
                 <Pressable
                   key={duration.code}
-                  style={[styles.durationChip, durationStyle.chip]}
+                  style={[
+                    styles.durationChip,
+                    durationRowStacked ? styles.durationChipStacked : null,
+                    durationStyle.chip,
+                  ]}
                   disabled={isSubmitting}
                   onPress={() => setSelectedDurationCode(duration.code)}
                 >
@@ -428,87 +418,86 @@ export const ProductPromotionModal = ({
               );
             })}
           </View>
+        </View>
 
-          {selectedDuration && selectedTierMeta ? (
-            <>
-              <View style={styles.planDivider} />
+        {selectedDuration && selectedTierMeta ? (
+          <View style={styles.summary}>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>
+                {PRODUCT_PROMOTION_UI.SUMMARY_TIER}
+              </Text>
+              <Text style={styles.summaryValueStrong}>{selectedTierMeta.title}</Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>
+                {PRODUCT_PROMOTION_UI.SUMMARY_DURATION}
+              </Text>
+              <Text style={styles.summaryValueStrong}>
+                {PRODUCT_PROMOTION_UI.TARIFF_DURATION(selectedDuration.durationHours)}
+              </Text>
+            </View>
+            <View style={[styles.summaryRow, styles.summaryTotalRow]}>
+              <Text style={styles.summaryValueBold}>
+                {PRODUCT_PROMOTION_UI.TOTAL_LABEL}
+              </Text>
+              <Text
+                style={[
+                  styles.summaryTotalValue,
+                  selectedTier === PRODUCT_PROMOTION_TIER_BANNER && {
+                    color: theme.colors.danger,
+                  },
+                ]}
+              >
+                {payWithPoints
+                  ? PRODUCT_PROMOTION_UI.TOTAL_POINTS(selectedAmountPoints)
+                  : PRODUCT_PROMOTION_UI.TOTAL_RUB(chargeAmountRub)}
+              </Text>
+            </View>
+            {showStreakDiscount ? (
               <View style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>
-                  {PRODUCT_PROMOTION_UI.SUMMARY_TIER}
-                </Text>
-                <Text style={styles.summaryValueStrong}>{selectedTierMeta.title}</Text>
-              </View>
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>
-                  {PRODUCT_PROMOTION_UI.SUMMARY_DURATION}
+                  {PRODUCT_PROMOTION_UI.STREAK_DISCOUNT_BADGE(streakDiscountPercent)}
                 </Text>
                 <Text style={styles.summaryValueStrong}>
-                  {PRODUCT_PROMOTION_UI.TARIFF_DURATION(selectedDuration.durationHours)}
+                  {PRODUCT_PROMOTION_UI.STREAK_LIST_PRICE(
+                    selectedAmountRub,
+                    payWithPoints ? "баллов" : "руб.",
+                  )}
                 </Text>
               </View>
-              <View style={[styles.summaryRow, styles.summaryTotalRow]}>
-                <Text style={styles.summaryValueBold}>
-                  {PRODUCT_PROMOTION_UI.TOTAL_LABEL}
-                </Text>
-                <Text
-                  style={[
-                    styles.summaryTotalValue,
-                    selectedTier === PRODUCT_PROMOTION_TIER_BANNER && {
-                      color: theme.colors.danger,
-                    },
-                  ]}
-                >
-                  {payWithPoints
-                    ? PRODUCT_PROMOTION_UI.TOTAL_POINTS(selectedAmountPoints)
-                    : PRODUCT_PROMOTION_UI.TOTAL_RUB(chargeAmountRub)}
-                </Text>
-              </View>
-              {showStreakDiscount ? (
-                <View style={styles.summaryRow}>
-                  <Text style={styles.summaryLabel}>
-                    {PRODUCT_PROMOTION_UI.STREAK_DISCOUNT_BADGE(streakDiscountPercent)}
-                  </Text>
-                  <Text style={styles.summaryValueStrong}>
-                    {PRODUCT_PROMOTION_UI.STREAK_LIST_PRICE(
-                      selectedAmountRub,
-                      payWithPoints ? "баллов" : "руб.",
-                    )}
-                  </Text>
-                </View>
-              ) : null}
-            </>
-          ) : null}
-
-          <View style={styles.payToggle}>
-            <ProductManageToggleRow
-              title={PRODUCT_PROMOTION_UI.PAY_WITH_POINTS_LABEL}
-              description={`${PRODUCT_PROMOTION_UI.PAY_WITH_POINTS_HINT}. ${PRODUCT_PROMOTION_UI.POINTS_BALANCE(loyaltyPointsAvailable)}`}
-              checked={payWithPoints}
-              disabled={isSubmitting}
-              onCheckedChange={(next) => {
-                setPayWithPoints(next);
-              }}
-            />
+            ) : null}
           </View>
+        ) : null}
 
-          {showInsufficientHint ? (
-            <Text style={styles.pointsHint} accessibilityRole="text">
-              {PRODUCT_PROMOTION_UI.INSUFFICIENT_POINTS(
-                selectedAmountPoints,
-                loyaltyPointsAvailable,
-              )}{" "}
-              {typeof onTopUpPoints === "function" ? (
-                <Text
-                  style={styles.topUpLink}
-                  onPress={isSubmitting ? undefined : onTopUpPoints}
-                  accessibilityRole="link"
-                >
-                  {PRODUCT_PROMOTION_UI.TOP_UP_POINTS}
-                </Text>
-              ) : null}
-            </Text>
-          ) : null}
+        <View style={styles.payToggle}>
+          <ProductManageToggleRow
+            title={PRODUCT_PROMOTION_UI.PAY_WITH_POINTS_LABEL}
+            description={`${PRODUCT_PROMOTION_UI.PAY_WITH_POINTS_HINT}. ${PRODUCT_PROMOTION_UI.POINTS_BALANCE(loyaltyPointsAvailable)}`}
+            checked={payWithPoints}
+            disabled={isSubmitting}
+            onCheckedChange={(next) => {
+              setPayWithPoints(next);
+            }}
+          />
         </View>
+
+        {showInsufficientHint ? (
+          <Text style={styles.pointsHint} accessibilityRole="text">
+            {PRODUCT_PROMOTION_UI.INSUFFICIENT_POINTS(
+              selectedAmountPoints,
+              loyaltyPointsAvailable,
+            )}{" "}
+            {typeof onTopUpPoints === "function" ? (
+              <Text
+                style={styles.topUpLink}
+                onPress={isSubmitting ? undefined : onTopUpPoints}
+                accessibilityRole="link"
+              >
+                {PRODUCT_PROMOTION_UI.TOP_UP_POINTS}
+              </Text>
+            ) : null}
+          </Text>
+        ) : null}
 
         {errorMessage ? (
           <View style={styles.errorBox} accessibilityRole="alert">
@@ -550,7 +539,6 @@ export const ProductPromotionModal = ({
         onSetAffiliate={onSetProductAffiliate}
         onSetLoyaltyPoints={onSetProductLoyaltyPoints}
         onSetInstallment={onSetProductInstallment}
-        onDelete={onDeleteProduct}
         isAvailabilityTogglePending={isAvailabilityTogglePending}
         isAuctionTogglePending={isAuctionTogglePending}
         isOriginalityTogglePending={isOriginalityTogglePending}
@@ -563,10 +551,8 @@ export const ProductPromotionModal = ({
         isAffiliateTogglePending={isAffiliateTogglePending}
         isLoyaltyTogglePending={isLoyaltyTogglePending}
         isInstallmentTogglePending={isInstallmentTogglePending}
-        isDeletePending={isDeletePending}
         errorMessage={manageErrorMessage}
         canEdit={canManageEdit}
-        canDelete={canManageDelete}
         canToggleVisibility={canManageToggleVisibility}
         sellerRaffleActive={sellerRaffleActive}
         onToggleRaffleParticipation={onToggleRaffleParticipation}
@@ -586,192 +572,197 @@ export const ProductPromotionModal = ({
     );
   };
 
+  const headerAddon = showManageSection ? (
+    <ProductPromotionModalTabs
+      activeTabId={activeTabId}
+      onTabChange={(tabId) => setActiveTabId(tabId as typeof activeTabId)}
+      showManageTab={showManageSection}
+    />
+  ) : null;
+
+  const footer =
+    isPromotionTab && !isPointsSale ? (
+      <View style={styles.footerActions}>
+        <Pressable
+          style={({ pressed }) => [
+            styles.cancelButton,
+            pressed && styles.buttonPressed,
+            isSubmitting && styles.buttonDisabled,
+          ]}
+          onPress={onClose}
+          disabled={isSubmitting}
+          accessibilityRole="button"
+        >
+          <Text style={styles.cancelButtonText}>{PRODUCT_PROMOTION_UI.CANCEL}</Text>
+        </Pressable>
+        <Pressable
+          style={({ pressed }) => [
+            styles.primaryButton,
+            pressed && styles.buttonPressed,
+            (isTariffsLoading || Boolean(tariffsError) || !canSubmit) &&
+              styles.buttonDisabled,
+          ]}
+          onPress={handleSubmit}
+          disabled={isTariffsLoading || Boolean(tariffsError) || !canSubmit}
+          accessibilityRole="button"
+        >
+          {isSubmitting ? (
+            <ActivityIndicator color={theme.colors.onContrast} />
+          ) : (
+            <Text style={styles.primaryButtonText}>
+              {payWithPoints
+                ? PRODUCT_PROMOTION_UI.SUBMIT_POINTS
+                : PRODUCT_PROMOTION_UI.SUBMIT_RUB}
+            </Text>
+          )}
+        </Pressable>
+      </View>
+    ) : null;
+
+  /**
+   * Web: отдельный RN Modal (как web-портал). Native: embedded поверх shell —
+   * вложенный Modal на iOS не открывается.
+   */
+  const embedSettings = Platform.OS !== "web";
+
+  const settingsModals = (
+    <>
+      {isInstallmentProgramOpen && product?._id != null ? (
+        <InstallmentProgramModal
+          embedded={embedSettings}
+          visible
+          productId={String(product._id)}
+          productName={resolvedProductName}
+          productPrice={resolvedProductPrice}
+          onClose={() => setIsInstallmentProgramOpen(false)}
+          onSaved={onInstallmentProgramSaved}
+        />
+      ) : null}
+      {isWholesaleOpen ? (
+        <WholesalePriceModal
+          embedded={embedSettings}
+          visible
+          product={product}
+          onClose={() => setIsWholesaleOpen(false)}
+          onSaved={onWholesaleSaved}
+        />
+      ) : null}
+      {isPointsSaleOpen ? (
+        <ProductPointsSaleModal
+          embedded={embedSettings}
+          visible
+          product={product}
+          onClose={() => setIsPointsSaleOpen(false)}
+          onSaved={onWholesaleSaved}
+        />
+      ) : null}
+      {isBuyNFreeOpen ? (
+        <ProductBuyNFreeModal
+          embedded={embedSettings}
+          visible
+          product={product}
+          onClose={() => setIsBuyNFreeOpen(false)}
+          onSaved={onWholesaleSaved}
+        />
+      ) : null}
+      {isOutOfStockLabelOpen ? (
+        <ProductOutOfStockLabelModal
+          embedded={embedSettings}
+          visible
+          product={product}
+          onClose={() => setIsOutOfStockLabelOpen(false)}
+          onSaved={onWholesaleSaved}
+        />
+      ) : null}
+      {isRentalOpen ? (
+        <ProductRentalManageModal
+          embedded={embedSettings}
+          visible
+          product={product}
+          onClose={() => setIsRentalOpen(false)}
+          onSaved={onWholesaleSaved}
+        />
+      ) : null}
+      {isFlashSaleOpen ? (
+        <ProductFlashSaleModal
+          embedded={embedSettings}
+          visible
+          product={product}
+          onClose={() => setIsFlashSaleOpen(false)}
+          onSaved={onWholesaleSaved}
+        />
+      ) : null}
+      {isPromoCodesOpen ? (
+        <ProductPromoCodesModal
+          embedded={embedSettings}
+          visible
+          product={product}
+          onClose={() => setIsPromoCodesOpen(false)}
+          onSaved={(payload) => {
+            if (product) {
+              onWholesaleSaved?.({
+                ...product,
+                productHasActivePromoCodes: payload.productHasActivePromoCodes,
+              });
+            }
+          }}
+        />
+      ) : null}
+      {isAffiliateOpen ? (
+        <AffiliatePercentModal
+          embedded={embedSettings}
+          visible
+          product={product}
+          onClose={() => setIsAffiliateOpen(false)}
+          onSaved={onWholesaleSaved}
+        />
+      ) : null}
+      {isLoyaltyOpen ? (
+        <ProductLoyaltyPointsModal
+          embedded={embedSettings}
+          visible
+          product={product}
+          onClose={() => setIsLoyaltyOpen(false)}
+          onSaved={onWholesaleSaved}
+        />
+      ) : null}
+    </>
+  );
+
   return (
     <>
       <Modal
         visible={visible}
-        animationType={Platform.OS === "web" ? "none" : "slide"}
+        // Web portal без slide; native — fade, не bottom-sheet slide.
+        animationType={Platform.OS === "web" ? "none" : "fade"}
         transparent
+        presentationStyle="overFullScreen"
+        statusBarTranslucent
         onRequestClose={onClose}
       >
-        <View style={styles.overlay} pointerEvents="box-none">
-          <ModalSheetGradientBackdrop />
-          <View style={styles.card} pointerEvents="auto">
-            <View style={styles.headerRow}>
-              <Text style={styles.title}>{PRODUCT_PROMOTION_UI.MODAL_TITLE}</Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={PRODUCT_PROMOTION_UI.CLOSE}
-                disabled={isSubmitting}
-                style={({ pressed }) => [
-                  styles.closeCircleButton,
-                  pressed && styles.closeCircleButtonPressed,
-                  isSubmitting && styles.buttonDisabled,
-                ]}
-                onPress={onClose}
-              >
-                <MaterialIcons name="close" size={18} color={theme.colors.textMuted} />
-              </Pressable>
+        <View style={styles.shellHost}>
+          <ProductModalShell
+            title={PRODUCT_PROMOTION_UI.MODAL_TITLE}
+            onClose={onClose}
+            hideTitle
+            hideCloseButton
+            headerAddon={headerAddon}
+            footer={footer}
+            size="lg"
+            fullScreen
+          >
+            <View key={activeTabId} style={styles.bodyStack}>
+              {renderBody()}
             </View>
-
-            {showManageSection ? (
-              <View style={styles.headerAddon}>
-                <ProductPromotionModalTabs
-                  activeTabId={activeTabId}
-                  onTabChange={(tabId) => setActiveTabId(tabId as typeof activeTabId)}
-                  showManageTab={showManageSection}
-                />
-              </View>
-            ) : null}
-
-            {isPromotionTab ? (
-              <ScrollView
-                ref={bodyScrollRef}
-                style={styles.bodyScroll}
-                contentContainerStyle={styles.body}
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator
-              >
-                {renderBody()}
-              </ScrollView>
-            ) : (
-              <ScrollView
-                style={styles.bodyScroll}
-                contentContainerStyle={styles.body}
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator
-              >
-                {renderBody()}
-              </ScrollView>
-            )}
-
-            {isPromotionTab && !isPointsSale ? (
-              <View style={styles.footer}>
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.primaryButton,
-                    styles.primaryButtonFull,
-                    pressed && styles.buttonPressed,
-                    (isTariffsLoading || Boolean(tariffsError) || !canSubmit) &&
-                      styles.buttonDisabled,
-                  ]}
-                  onPress={handleSubmit}
-                  disabled={isTariffsLoading || Boolean(tariffsError) || !canSubmit}
-                >
-                  {isSubmitting ? (
-                    <ActivityIndicator color={theme.colors.onContrast} />
-                  ) : (
-                    <Text style={styles.primaryButtonText}>
-                      {payWithPoints
-                        ? PRODUCT_PROMOTION_UI.SUBMIT_POINTS
-                        : PRODUCT_PROMOTION_UI.SUBMIT_RUB}
-                    </Text>
-                  )}
-                </Pressable>
-              </View>
-            ) : null}
-          </View>
-          {isInstallmentProgramOpen && product?._id != null ? (
-            <InstallmentProgramModal
-              embedded
-              visible
-              productId={String(product._id)}
-              productName={resolvedProductName}
-              productPrice={resolvedProductPrice}
-              onClose={() => setIsInstallmentProgramOpen(false)}
-              onSaved={onInstallmentProgramSaved}
-            />
-          ) : null}
-          {isWholesaleOpen ? (
-            <WholesalePriceModal
-              embedded
-              visible
-              product={product}
-              onClose={() => setIsWholesaleOpen(false)}
-              onSaved={onWholesaleSaved}
-            />
-          ) : null}
-          {isPointsSaleOpen ? (
-            <ProductPointsSaleModal
-              embedded
-              visible
-              product={product}
-              onClose={() => setIsPointsSaleOpen(false)}
-              onSaved={onWholesaleSaved}
-            />
-          ) : null}
-          {isBuyNFreeOpen ? (
-            <ProductBuyNFreeModal
-              embedded
-              visible
-              product={product}
-              onClose={() => setIsBuyNFreeOpen(false)}
-              onSaved={onWholesaleSaved}
-            />
-          ) : null}
-          {isOutOfStockLabelOpen ? (
-            <ProductOutOfStockLabelModal
-              embedded
-              visible
-              product={product}
-              onClose={() => setIsOutOfStockLabelOpen(false)}
-              onSaved={onWholesaleSaved}
-            />
-          ) : null}
-          {isRentalOpen ? (
-            <ProductRentalManageModal
-              embedded
-              visible
-              product={product}
-              onClose={() => setIsRentalOpen(false)}
-              onSaved={onWholesaleSaved}
-            />
-          ) : null}
-          {isFlashSaleOpen ? (
-            <ProductFlashSaleModal
-              embedded
-              visible
-              product={product}
-              onClose={() => setIsFlashSaleOpen(false)}
-              onSaved={onWholesaleSaved}
-            />
-          ) : null}
-          {isPromoCodesOpen ? (
-            <ProductPromoCodesModal
-              embedded
-              visible
-              product={product}
-              onClose={() => setIsPromoCodesOpen(false)}
-              onSaved={(payload) => {
-                if (product) {
-                  onWholesaleSaved?.({
-                    ...product,
-                    productHasActivePromoCodes: payload.productHasActivePromoCodes,
-                  });
-                }
-              }}
-            />
-          ) : null}
-          {isAffiliateOpen ? (
-            <AffiliatePercentModal
-              embedded
-              visible
-              product={product}
-              onClose={() => setIsAffiliateOpen(false)}
-              onSaved={onWholesaleSaved}
-            />
-          ) : null}
-          {isLoyaltyOpen ? (
-            <ProductLoyaltyPointsModal
-              embedded
-              visible
-              product={product}
-              onClose={() => setIsLoyaltyOpen(false)}
-              onSaved={onWholesaleSaved}
-            />
+          </ProductModalShell>
+          {embedSettings ? (
+            <View pointerEvents="box-none" style={styles.settingsHost}>
+              {settingsModals}
+            </View>
           ) : null}
         </View>
       </Modal>
+      {embedSettings ? null : settingsModals}
     </>
   );
 };

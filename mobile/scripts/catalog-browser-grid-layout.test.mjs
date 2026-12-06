@@ -82,7 +82,7 @@ test("catalog browser tile card uses fluid width on web", () => {
 test("web flex grid width subtracts subpixel fudge so 3rd tile stays in row", () => {
   const source = readRepoFile("mobile/shared/lib/resolveFlexGridItemWidth.ts");
 
-  assert.match(source, /0\.5px/);
+  assert.match(source, /1px/);
   assert.match(source, /boxSizing:\s*"border-box"/);
 });
 

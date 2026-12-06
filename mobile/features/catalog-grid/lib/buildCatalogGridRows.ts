@@ -3,6 +3,7 @@ import {
   splitCatalogNearProducts,
 } from "@molha/api-contract";
 import {
+  insertHomeSellerShelvesIntoCatalogRows,
   interleaveCatalogTier3Banners,
   shouldShowProductTier3BannerFullWidth,
   type CatalogTier3Product,
@@ -10,10 +11,19 @@ import {
 
 export type CatalogGridProduct = CatalogTier3Product & { _id: string };
 
+export type CatalogHomeSellerShelf = {
+  sellerId: string;
+  labelRu: string;
+  imageUrl?: string | null;
+  products: CatalogGridProduct[];
+  personalCategoryId?: string;
+};
+
 export type CatalogGridRow =
   | { kind: "tier3-banner"; key: string; product: CatalogGridProduct }
   | { kind: "product-cells"; key: string; products: CatalogGridProduct[] }
-  | { kind: "section-header"; key: string; title: string };
+  | { kind: "section-header"; key: string; title: string }
+  | { kind: "seller-shelf"; key: string; shelf: CatalogHomeSellerShelf };
 
 type BuildCatalogGridRowsOptions = {
   showFullWidthTier3Banners?: boolean;
@@ -21,6 +31,7 @@ type BuildCatalogGridRowsOptions = {
   catalogNear?: boolean;
   nearRegionSectionTitle?: string;
   viewerRegionCode?: string | null;
+  homeSellerShelves?: CatalogHomeSellerShelf[];
 };
 
 const buildCatalogGridRowsInternal = (
@@ -89,18 +100,35 @@ export const buildCatalogGridRows = (
   columnCount: number,
   options: BuildCatalogGridRowsOptions = {},
 ): CatalogGridRow[] => {
+  const shelves = Array.isArray(options.homeSellerShelves)
+    ? options.homeSellerShelves
+    : [];
+  const shouldInsertShelves =
+    !options.isMineMode && !options.catalogNear && shelves.length > 0;
+
+  const withShelves = (rows: CatalogGridRow[]) =>
+    insertHomeSellerShelvesIntoCatalogRows(rows, shelves, {
+      enabled: shouldInsertShelves,
+      buildShelfRow: (shelf, slotIndex) =>
+        ({
+          kind: "seller-shelf" as const,
+          key: `seller-shelf-${shelf.sellerId}-${slotIndex}`,
+          shelf,
+        }) satisfies Extract<CatalogGridRow, { kind: "seller-shelf" }>,
+    });
+
   if (options.catalogNear && !options.isMineMode) {
     const { withDistance, withoutDistance } = splitCatalogNearProducts(products);
-    const baseOptions = { ...options, catalogNear: false };
+    const baseOptions = { ...options, catalogNear: false, homeSellerShelves: [] };
     const nearRows = buildCatalogGridRowsInternal(
       withDistance,
       columnCount,
       baseOptions,
     );
     if (withoutDistance.length === 0) {
-      return nearRows;
+      return withShelves(nearRows);
     }
-    return [
+    return withShelves([
       ...nearRows,
       {
         kind: "section-header",
@@ -109,8 +137,8 @@ export const buildCatalogGridRows = (
           options.nearRegionSectionTitle ?? PRODUCT_CATALOG_NEAR_REGION_SECTION_TITLE,
       },
       ...buildCatalogGridRowsInternal(withoutDistance, columnCount, baseOptions),
-    ];
+    ]);
   }
 
-  return buildCatalogGridRowsInternal(products, columnCount, options);
+  return withShelves(buildCatalogGridRowsInternal(products, columnCount, options));
 };

@@ -114,7 +114,7 @@ export const SafeDealPage = () => {
   if (!isAuthorized) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.muted}>{SAFE_DEAL_UI.LOGIN_HINT}</Text>
+        <Text style={styles.hint}>{SAFE_DEAL_UI.LOGIN_HINT}</Text>
         <AppButton
           label={AUTH_UI.LOGIN_BUTTON}
           variant="primary"

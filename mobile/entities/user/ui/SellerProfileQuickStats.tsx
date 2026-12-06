@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Linking, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Linking, Pressable, Text, View } from "react-native";
 
 import { fetchUserPhone } from "@/entities/user/api/fetchUserPhone";
 import { formatSearchRowRatingCompact } from "@/entities/user/lib/formatSearchRowRating";
@@ -8,7 +8,6 @@ import {
   RU_PHONE_EMPTY_LABEL,
   toRuPhoneTelHref,
 } from "@/entities/user/lib/ruPhone";
-import { SELLER_PRODUCTS_PAGE_LAYOUT as L } from "@/features/seller-products-page/lib/sellerProductsPageLayout";
 import { SELLER_PRODUCTS_PAGE_UI, USER_PROFILE_COPY } from "@/shared/config";
 import { useSellerProfileQuickStatsStyles } from "@/shared/theme/sellerFlowStyles";
 
@@ -18,6 +17,8 @@ type SellerProfileQuickStatsProps = {
   seller: Record<string, unknown>;
   userId: string;
   hidePhoneUntilReveal?: boolean;
+  /** Белый текст для оверлея на баннере. */
+  variant?: "default" | "onBanner";
 };
 
 const resolvePhoneRow = (seller: Record<string, unknown>) => {
@@ -43,10 +44,10 @@ export const SellerProfileQuickStats = ({
   seller,
   userId,
   hidePhoneUntilReveal = true,
+  variant = "default",
 }: SellerProfileQuickStatsProps) => {
   const styles = useSellerProfileQuickStatsStyles();
-  const { width } = useWindowDimensions();
-  const compactStats = width <= L.statsStackBreakpoint;
+  const onBanner = variant === "onBanner";
   const [phoneRevealed, setPhoneRevealed] = useState(false);
   const [revealedPhone, setRevealedPhone] = useState<string | null>(null);
   const [revealPending, setRevealPending] = useState(false);
@@ -143,7 +144,9 @@ export const SellerProfileQuickStats = ({
             disabled={revealPending}
             accessibilityRole="button"
           >
-            <Text style={styles.revealText}>
+            <Text
+              style={[styles.revealText, onBanner ? styles.revealTextOnBanner : null]}
+            >
               {revealPending
                 ? USER_PROFILE_COPY.SHOW_PHONE_NUMBER_PENDING
                 : USER_PROFILE_COPY.SHOW_PHONE_NUMBER}
@@ -171,6 +174,8 @@ export const SellerProfileQuickStats = ({
               styles.value,
               row.key === "phone" && styles.valuePhone,
               styles.link,
+              onBanner ? styles.valueOnBanner : null,
+              onBanner ? styles.linkOnBanner : null,
             ]}
           >
             {row.value}
@@ -180,7 +185,13 @@ export const SellerProfileQuickStats = ({
     }
 
     return (
-      <Text style={[styles.value, row.key === "phone" && styles.valuePhone]}>
+      <Text
+        style={[
+          styles.value,
+          row.key === "phone" && styles.valuePhone,
+          onBanner ? styles.valueOnBanner : null,
+        ]}
+      >
         {row.value || EM_DASH}
       </Text>
     );
@@ -188,22 +199,22 @@ export const SellerProfileQuickStats = ({
 
   return (
     <View style={styles.root} accessibilityLabel={SELLER_PRODUCTS_PAGE_UI.STATS_ARIA}>
-      <View style={compactStats ? styles.gridCompact : styles.gridRow}>
+      <View style={styles.gridRow}>
         {stats.map((row) => (
           <View
             key={row.key}
             style={[
               styles.item,
-              compactStats && row.key === "phone" ? styles.itemCompactFull : null,
-              compactStats && row.key !== "phone" ? styles.itemCompactHalf : null,
-              !compactStats && row.key === "followers" && styles.itemFollowers,
-              !compactStats && row.key === "rating" && styles.itemRating,
-              !compactStats && row.key === "phone" && styles.itemPhone,
+              row.key === "followers" && styles.itemFollowers,
+              row.key === "rating" && styles.itemRating,
+              row.key === "phone" && styles.itemPhone,
             ]}
           >
             <View style={styles.body}>
               {renderValue(row)}
-              <Text style={styles.label}>{row.label}</Text>
+              <Text style={[styles.label, onBanner ? styles.labelOnBanner : null]}>
+                {row.label}
+              </Text>
             </View>
           </View>
         ))}

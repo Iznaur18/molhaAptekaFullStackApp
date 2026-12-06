@@ -5,6 +5,7 @@ import {
   getMySellerPersonalCategoryCampaignController,
   getSellerPersonalCategoryCatalogTilesController,
   getSellerPersonalCategoryConfigController,
+  getSellerPersonalCategoryHomeShelvesController,
   submitSellerPersonalCategoryCampaignController,
 } from "../controllers/SellerPersonalCategory/sellerPersonalCategoryControllers.js";
 import {
@@ -31,6 +32,7 @@ const router = createAsyncRouter();
 
 router.get("/config", getSellerPersonalCategoryConfigController);
 router.get("/catalog-tiles", getSellerPersonalCategoryCatalogTilesController);
+router.get("/home-shelves", getSellerPersonalCategoryHomeShelvesController);
 router.get("/me", checkAuthMW, getMySellerPersonalCategoryCampaignController);
 router.post(
   "/",

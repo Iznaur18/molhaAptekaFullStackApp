@@ -27,6 +27,7 @@ import "./CreateProductCategoryPicker.css";
  *   value: ProductCategoryFormValue;
  *   onChange: (next: ProductCategoryFormValue) => void;
  *   disabled?: boolean;
+ *   stepTitleExtra?: import('react').ReactNode;
  * }} props
  */
 export function CreateProductCategoryPicker(props) {
@@ -38,9 +39,15 @@ export function CreateProductCategoryPicker(props) {
  *   value: ProductCategoryFormValue;
  *   onChange: (next: ProductCategoryFormValue) => void;
  *   disabled?: boolean;
+ *   stepTitleExtra?: import('react').ReactNode;
  * }} props
  */
-function ProductCategoryTreePicker({ value, onChange, disabled = false }) {
+function ProductCategoryTreePicker({
+  value,
+  onChange,
+  disabled = false,
+  stepTitleExtra = null,
+}) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [trail, setTrail] = useState([]);
 
@@ -219,7 +226,14 @@ function ProductCategoryTreePicker({ value, onChange, disabled = false }) {
           ))}
         </nav>
       ) : null}
-      <div className="create-product-category-picker__step-title">{stepTitle}</div>
+      <div className="create-product-category-picker__step-header">
+        <div className="create-product-category-picker__step-title">{stepTitle}</div>
+        {stepTitleExtra ? (
+          <div className="create-product-category-picker__step-extra">
+            {stepTitleExtra}
+          </div>
+        ) : null}
+      </div>
       {loadError ? (
         <p className="create-product-category-picker__error" role="alert">
           {loadError}

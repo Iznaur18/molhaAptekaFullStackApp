@@ -1,6 +1,19 @@
 .fortune-wheel {
   display: flex;
   flex-direction: column;
+  container-type: inline-size;
+  container-name: seller-game-card;
+}
+
+/* Узкая ячейка (≤180px): title не влезает в одну строку — прячем. */
+@container seller-game-card (max-width: 11.25rem) {
+  .fortune-wheel__head {
+    display: none;
+  }
+
+  .fortune-wheel__toggle {
+    justify-content: space-between;
+  }
 }
 
 .fortune-wheel__toggle {

@@ -1,6 +1,6 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useEffect, useState } from "react";
-import { Pressable, Switch, Text, View } from "react-native";
+import { Platform, Pressable, Switch, Text, View } from "react-native";
 
 import type { ProductManageToggleRowVariant } from "@/entities/product/lib/resolveProductManageToggleRowVisualStyles";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
@@ -114,16 +114,38 @@ export const ProductManageToggleRow = ({
   };
 
   if (control === "switch") {
+    /**
+     * На web не вешаем accessibilityRole="switch" на контейнер: RN-web ставит
+     * tabIndex и перехватывает click, из-за чего Pressable/onPress (открытие
+     * меню настроек) не срабатывает. ARIA как у web-div — через role/aria-*.
+     */
+    const webA11y =
+      Platform.OS === "web"
+        ? {
+            role: "switch" as const,
+            tabIndex: -1 as const,
+            "aria-checked": displayChecked,
+            "aria-disabled": isLocked || undefined,
+            "aria-busy": pending || undefined,
+            "aria-label": statusLabel,
+          }
+        : null;
+
     return (
       <View
         style={styles.row}
-        accessibilityRole="switch"
-        accessibilityState={{
-          disabled: isLocked,
-          checked: displayChecked,
-          busy: pending,
-        }}
-        accessibilityLabel={statusLabel}
+        accessibilityRole={Platform.OS === "web" ? undefined : "switch"}
+        accessibilityState={
+          Platform.OS === "web"
+            ? undefined
+            : {
+                disabled: isLocked,
+                checked: displayChecked,
+                busy: pending,
+              }
+        }
+        accessibilityLabel={Platform.OS === "web" ? undefined : statusLabel}
+        {...webA11y}
       >
         <Pressable
           style={styles.textPressable}

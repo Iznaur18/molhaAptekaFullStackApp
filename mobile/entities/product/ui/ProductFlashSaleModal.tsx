@@ -4,11 +4,10 @@ import {
   PRODUCT_FLASH_SALE_MAX_DISCOUNT_PERCENT,
   resolveProductFlashSaleDurationMinutes,
 } from "@molha/api-contract";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
+  Dimensions,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,10 +15,13 @@ import {
   TextInput,
   View,
 } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { computeProductDiscountPercent } from "@/entities/product/lib/computeProductDiscountPercent";
 import { resolveFlashSaleRestoreBasePrice } from "@/entities/product/lib/isProductFlashSaleActive";
+import { WHOLESALE_PRICE_SHEET_LAYOUT as WS } from "@/entities/product/lib/wholesalePriceSheetLayout";
+import { useWholesalePriceSheetAnimation } from "@/entities/product/model/useWholesalePriceSheetAnimation";
 import { useMyProductMutations } from "@/entities/product/model/useMyProductMutations";
 import { PRODUCT_FLASH_SALE_UI } from "@/shared/config";
 import { formatPriceRub } from "@/shared/lib";
@@ -28,8 +30,13 @@ import {
   formatRubPriceInput,
   parseRubPriceInput,
 } from "@/shared/lib/rubPriceInput";
+import { textInputFocusScrollProps } from "@/shared/lib/scrollTextInputIntoViewOnFocus";
+import { useAnimatedKeyboardBottomPaddingStyle } from "@/shared/lib/useAnimatedKeyboardBottomPaddingStyle";
+import { useKeyboardBottomInset } from "@/shared/lib/useKeyboardBottomInset";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
-import { useInstallmentProgramModalStyles } from "@/shared/theme/sellerFlowStyles";
+import { useWholesalePriceSheetStyles } from "@/shared/theme/wholesalePriceSheetStyles";
+import { AppButton } from "@/shared/ui/AppButton";
+import { ModalSheetGradientBackdrop } from "@/shared/ui/ModalSheetGradientBackdrop";
 
 type CatalogProduct = Record<string, unknown> & { _id: string };
 
@@ -52,6 +59,9 @@ type ProductFlashSaleModalProps = {
   embedded?: boolean;
 };
 
+/**
+ * Горящая скидка — bottom sheet как web `wholesale-price-modal`.
+ */
 export const ProductFlashSaleModal = ({
   visible,
   product,
@@ -59,11 +69,11 @@ export const ProductFlashSaleModal = ({
   onSaved,
   embedded = false,
 }: ProductFlashSaleModalProps) => {
-  const styles = useInstallmentProgramModalStyles();
+  const styles = useWholesalePriceSheetStyles();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
-  const headerInsetTop = Math.max(insets.top, 16);
-  const footerInsetBottom = Math.max(insets.bottom, 12);
+  const keyboardBottomInset = useKeyboardBottomInset();
+  const keyboardPaddingStyle = useAnimatedKeyboardBottomPaddingStyle();
   const { patchMutation } = useMyProductMutations();
 
   const [salePrice, setSalePrice] = useState("");
@@ -88,6 +98,10 @@ export const ProductFlashSaleModal = ({
     }
     return Math.floor(Number(product?.productPrice) || 0);
   })();
+
+  const sheetSlideDistance = useMemo(() => Dimensions.get("window").height, []);
+  const { modalVisible, backdropAnimatedStyle, sheetAnimatedStyle } =
+    useWholesalePriceSheetAnimation(visible, sheetSlideDistance);
 
   useEffect(() => {
     if (!visible || !product) {
@@ -180,22 +194,35 @@ export const ProductFlashSaleModal = ({
     }
   };
 
-  if (!visible) {
+  if (!modalVisible) {
     return null;
   }
 
+  const actionsDisabled = isSubmitting || !productId;
+  const footerPaddingBottom =
+    keyboardBottomInset > 0
+      ? WS.footerPaddingHorizontal
+      : Math.max(insets.bottom, WS.footerPaddingHorizontal);
+
   const sheet = (
-    <View style={styles.overlay}>
-      <View style={styles.card}>
-        <View style={[styles.header, { paddingTop: headerInsetTop }]}>
+    <Animated.View style={[styles.backdrop, keyboardPaddingStyle]}>
+      <Animated.View
+        style={[StyleSheet.absoluteFillObject, backdropAnimatedStyle]}
+        pointerEvents="none"
+      >
+        <ModalSheetGradientBackdrop />
+      </Animated.View>
+      <Pressable
+        style={styles.dismiss}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={PRODUCT_FLASH_SALE_UI.MODAL_CLOSE}
+      />
+      <Animated.View style={[styles.panel, sheetAnimatedStyle]}>
+        <View style={styles.header}>
           <Text style={styles.title}>{PRODUCT_FLASH_SALE_UI.MODAL_TITLE}</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={PRODUCT_FLASH_SALE_UI.MODAL_CLOSE}
-            onPress={onClose}
-            style={styles.closeButton}
-          >
-            <Text style={styles.closeButtonText}>×</Text>
+          <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button">
+            <Text style={styles.close}>{PRODUCT_FLASH_SALE_UI.MODAL_CLOSE}</Text>
           </Pressable>
         </View>
 
@@ -203,17 +230,10 @@ export const ProductFlashSaleModal = ({
           style={styles.bodyScroll}
           contentContainerStyle={styles.body}
           keyboardShouldPersistTaps="handled"
+          bounces={false}
         >
-          <Text style={styles.info}>{PRODUCT_FLASH_SALE_UI.MODAL_HINT}</Text>
-          {basePrice > 0 ? (
-            <Text style={styles.info}>
-              {PRODUCT_FLASH_SALE_UI.MODAL_BASE_PRICE_LABEL}:{" "}
-              <Text style={styles.retailPrice}>{formatPriceRub(basePrice)}</Text>
-            </Text>
-          ) : null}
-
-          <View style={styles.rowField}>
-            <Text style={styles.fieldLabel}>
+          <View style={styles.field}>
+            <Text style={styles.label}>
               {PRODUCT_FLASH_SALE_UI.MODAL_SALE_PRICE_LABEL}
             </Text>
             <TextInput
@@ -221,12 +241,14 @@ export const ProductFlashSaleModal = ({
               value={salePrice}
               keyboardType="number-pad"
               editable={!isSubmitting}
+              placeholderTextColor={theme.colors.textMuted}
               onChangeText={(text) => setSalePrice(formatRubPriceInput(text))}
+              {...textInputFocusScrollProps}
             />
           </View>
 
-          <View style={styles.rowField}>
-            <Text style={styles.fieldLabel}>
+          <View style={styles.field}>
+            <Text style={styles.label}>
               {PRODUCT_FLASH_SALE_UI.MODAL_DURATION_VALUE_LABEL}
             </Text>
             <TextInput
@@ -234,11 +256,13 @@ export const ProductFlashSaleModal = ({
               value={durationValue}
               keyboardType="number-pad"
               editable={!isSubmitting}
+              placeholderTextColor={theme.colors.textMuted}
               onChangeText={setDurationValue}
+              {...textInputFocusScrollProps}
             />
           </View>
 
-          <Text style={styles.fieldLabel}>
+          <Text style={styles.label}>
             {PRODUCT_FLASH_SALE_UI.MODAL_DURATION_UNIT_LABEL}
           </Text>
           <View
@@ -294,31 +318,35 @@ export const ProductFlashSaleModal = ({
               {error}
             </Text>
           ) : null}
+
+          <Text style={styles.hint}>{PRODUCT_FLASH_SALE_UI.MODAL_HINT}</Text>
+          {basePrice > 0 ? (
+            <Text style={styles.hint}>
+              {PRODUCT_FLASH_SALE_UI.MODAL_BASE_PRICE_LABEL}:{" "}
+              <Text style={styles.retailPrice}>{formatPriceRub(basePrice)}</Text>
+            </Text>
+          ) : null}
         </ScrollView>
 
-        <View style={[styles.footer, { paddingBottom: footerInsetBottom }]}>
-          <Pressable
-            style={[
-              styles.saveButton,
-              (isSubmitting || !productId) && styles.buttonDisabled,
-            ]}
-            accessibilityRole="button"
-            disabled={isSubmitting || !productId}
-            onPress={() => void handleSave()}
-          >
-            {isSubmitting ? (
-              <ActivityIndicator color={theme.colors.onContrast} />
-            ) : (
-              <Text style={styles.saveButtonText}>
-                {isActive
+        <View style={[styles.footer, { paddingBottom: footerPaddingBottom }]}>
+          <AppButton
+            label={
+              isSubmitting
+                ? PRODUCT_FLASH_SALE_UI.TOGGLE_PENDING
+                : isActive
                   ? PRODUCT_FLASH_SALE_UI.MODAL_SAVE_UPDATE
-                  : PRODUCT_FLASH_SALE_UI.MODAL_SAVE}
-              </Text>
-            )}
-          </Pressable>
+                  : PRODUCT_FLASH_SALE_UI.MODAL_SAVE
+            }
+            variant="primary"
+            disabled={actionsDisabled}
+            onPress={() => {
+              void handleSave();
+            }}
+            style={styles.footerButton}
+          />
         </View>
-      </View>
-    </View>
+      </Animated.View>
+    </Animated.View>
   );
 
   if (embedded) {
@@ -331,9 +359,9 @@ export const ProductFlashSaleModal = ({
 
   return (
     <Modal
-      visible={visible}
-      animationType={Platform.OS === "web" ? "none" : "slide"}
+      visible={modalVisible}
       transparent
+      animationType="none"
       onRequestClose={onClose}
     >
       {sheet}

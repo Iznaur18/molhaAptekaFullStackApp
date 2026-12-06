@@ -1,6 +1,8 @@
+/* soft-panel — см. docs/motion/SOFT-PANEL.md / SOFT_PANEL_MOTION */
 .curated-list-view-all-sheet__backdrop {
-  --curated-sheet-enter-ms: 280ms;
-  --curated-sheet-exit-ms: 220ms;
+  --curated-sheet-enter-ms: 500ms;
+  --curated-sheet-exit-ms: 750ms;
+  --curated-sheet-content-fade-ms: 360ms;
   --curated-sheet-enter-ease: cubic-bezier(0.215, 0.61, 0.355, 1);
   --curated-sheet-exit-ease: cubic-bezier(0.55, 0.055, 0.675, 1);
   --curated-sheet-radius: 2rem;
@@ -32,6 +34,17 @@
   cursor: pointer;
 }
 
+.curated-list-view-all-sheet__backdrop--enter-locked
+  .curated-list-view-all-sheet__dismiss,
+.curated-list-view-all-sheet__backdrop--enter-locked
+  .curated-list-view-all-sheet__panel {
+  pointer-events: none;
+}
+
+.curated-list-view-all-sheet__dismiss:disabled {
+  cursor: default;
+}
+
 .curated-list-view-all-sheet__panel {
   position: relative;
   z-index: 1;
@@ -57,6 +70,13 @@
   will-change: transform;
 }
 
+/* Товары: высота окна сразу финальная — скелетон и сетка не раздувают panel. */
+.curated-list-view-all-sheet__panel--products {
+  height: min(85dvh, 100%);
+  min-height: min(85dvh, 100%);
+  max-height: min(85dvh, 100%);
+}
+
 .curated-list-view-all-sheet__backdrop--open .curated-list-view-all-sheet__panel {
   transform: translate3d(0, 0, 0);
   transition: transform var(--curated-sheet-enter-ms) var(--curated-sheet-enter-ease);
@@ -79,13 +99,88 @@
   gap: 0.85rem;
 }
 
+.curated-list-view-all-sheet__stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.curated-list-view-all-sheet__stage-skeleton {
+  transition: opacity var(--curated-sheet-content-fade-ms)
+    var(--curated-sheet-enter-ease);
+}
+
+.curated-list-view-all-sheet__stage-skeleton--hidden {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.curated-list-view-all-sheet__grid--fade-in {
+  opacity: 0;
+  transition: opacity var(--curated-sheet-content-fade-ms)
+    var(--curated-sheet-enter-ease);
+}
+
+.curated-list-view-all-sheet__grid--fade-in.is-visible {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curated-list-view-all-sheet__stage-skeleton,
+  .curated-list-view-all-sheet__grid--fade-in {
+    transition: none;
+  }
+
+  .curated-list-view-all-sheet__grid--fade-in.is-visible {
+    opacity: 1;
+  }
+}
+
+.curated-list-view-all-sheet__heading-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.curated-list-view-all-sheet__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--iz-radius-md);
+  background: var(--iz-color-action-soft);
+  color: var(--iz-color-action);
+}
+
+.curated-list-view-all-sheet__headings {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 .curated-list-view-all-sheet__title {
   margin: 0;
-  flex: 0 0 auto;
   font-size: 1.125rem;
   font-weight: 700;
   line-height: 1.35;
   color: var(--iz-color-text);
+}
+
+.curated-list-view-all-sheet__subtitle {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.25;
+  color: var(--iz-color-text-secondary);
 }
 
 .curated-list-view-all-sheet__grid {
@@ -93,14 +188,15 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--curated-sheet-card-min), 1fr));
+  /* Телефон: всегда 3 колонки (Lavka sheet). */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--curated-sheet-card-gap);
   align-items: start;
 }
 
 .curated-list-view-all-sheet__grid-item {
   min-width: 0;
-  max-width: var(--curated-sheet-card-max);
+  max-width: none;
   justify-self: stretch;
   width: 100%;
 }
@@ -126,11 +222,6 @@
         1fr
       )
     );
-  }
-
-  .curated-list-view-all-sheet__grid:not(.curated-list-view-all-sheet__grid--categories)
-    .curated-list-view-all-sheet__grid-item {
-    max-width: none;
   }
 
   .curated-list-view-all-sheet__backdrop--categories {

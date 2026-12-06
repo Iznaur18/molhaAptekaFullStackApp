@@ -7,11 +7,11 @@ import {
   PRODUCT_PROMO_MAX_ACTIVATIONS_MIN,
 } from "@molha/api-contract";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Dimensions,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,6 +20,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
@@ -27,9 +28,16 @@ import {
   replaceProductPromoCodes,
 } from "@/entities/product-promo-code/api/productPromoCodeApi";
 import { productPromoCodeQueryKeys } from "@/entities/product-promo-code/model/productPromoCodeQueryKeys";
+import { WHOLESALE_PRICE_SHEET_LAYOUT as WS } from "@/entities/product/lib/wholesalePriceSheetLayout";
+import { useWholesalePriceSheetAnimation } from "@/entities/product/model/useWholesalePriceSheetAnimation";
 import { PRODUCT_PROMO_CODE_UI } from "@/shared/config";
+import { textInputFocusScrollProps } from "@/shared/lib/scrollTextInputIntoViewOnFocus";
+import { useAnimatedKeyboardBottomPaddingStyle } from "@/shared/lib/useAnimatedKeyboardBottomPaddingStyle";
+import { useKeyboardBottomInset } from "@/shared/lib/useKeyboardBottomInset";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
-import { useInstallmentProgramModalStyles } from "@/shared/theme/sellerFlowStyles";
+import { useWholesalePriceSheetStyles } from "@/shared/theme/wholesalePriceSheetStyles";
+import { AppButton } from "@/shared/ui/AppButton";
+import { ModalSheetGradientBackdrop } from "@/shared/ui/ModalSheetGradientBackdrop";
 
 type CatalogProduct = Record<string, unknown> & { _id: string };
 
@@ -67,9 +75,7 @@ type ProductPromoCodesModalProps = {
 };
 
 /**
- * Промокоды товара глазами продавца.
- * Порт `client/src/entities/product/ui/ProductPromoCodesModal.jsx`: список
- * уходит на сервер целиком (replace), пустые коды отбрасываются.
+ * Промокоды товара — bottom sheet как web `wholesale-price-modal`.
  */
 export const ProductPromoCodesModal = ({
   visible,
@@ -78,16 +84,20 @@ export const ProductPromoCodesModal = ({
   onSaved,
   embedded = false,
 }: ProductPromoCodesModalProps) => {
-  const styles = useInstallmentProgramModalStyles();
+  const styles = useWholesalePriceSheetStyles();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
+  const keyboardBottomInset = useKeyboardBottomInset();
+  const keyboardPaddingStyle = useAnimatedKeyboardBottomPaddingStyle();
   const queryClient = useQueryClient();
-  const headerInsetTop = Math.max(insets.top, 16);
-  const footerInsetBottom = Math.max(insets.bottom, 12);
 
   const productId = product?._id != null ? String(product._id) : "";
   const [rows, setRows] = useState<PromoRow[]>(() => [emptyRow()]);
   const [error, setError] = useState("");
+
+  const sheetSlideDistance = useMemo(() => Dimensions.get("window").height, []);
+  const { modalVisible, backdropAnimatedStyle, sheetAnimatedStyle } =
+    useWholesalePriceSheetAnimation(visible, sheetSlideDistance);
 
   const listQuery = useQuery({
     queryKey: productPromoCodeQueryKeys.list(productId),
@@ -184,24 +194,35 @@ export const ProductPromoCodesModal = ({
     }
   };
 
-  if (!visible) {
+  if (!modalVisible) {
     return null;
   }
 
   const isBusy = saveMutation.isPending;
+  const footerPaddingBottom =
+    keyboardBottomInset > 0
+      ? WS.footerPaddingHorizontal
+      : Math.max(insets.bottom, WS.footerPaddingHorizontal);
 
   const sheet = (
-    <View style={styles.overlay}>
-      <View style={styles.card}>
-        <View style={[styles.header, { paddingTop: headerInsetTop }]}>
+    <Animated.View style={[styles.backdrop, keyboardPaddingStyle]}>
+      <Animated.View
+        style={[StyleSheet.absoluteFillObject, backdropAnimatedStyle]}
+        pointerEvents="none"
+      >
+        <ModalSheetGradientBackdrop />
+      </Animated.View>
+      <Pressable
+        style={styles.dismiss}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={PRODUCT_PROMO_CODE_UI.CLOSE}
+      />
+      <Animated.View style={[styles.panel, sheetAnimatedStyle]}>
+        <View style={styles.header}>
           <Text style={styles.title}>{PRODUCT_PROMO_CODE_UI.MODAL_TITLE}</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={PRODUCT_PROMO_CODE_UI.CLOSE}
-            onPress={onClose}
-            style={styles.closeButton}
-          >
-            <Text style={styles.closeButtonText}>×</Text>
+          <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button">
+            <Text style={styles.close}>{PRODUCT_PROMO_CODE_UI.CLOSE}</Text>
           </Pressable>
         </View>
 
@@ -209,8 +230,9 @@ export const ProductPromoCodesModal = ({
           style={styles.bodyScroll}
           contentContainerStyle={styles.body}
           keyboardShouldPersistTaps="handled"
+          bounces={false}
         >
-          <Text style={styles.info}>{PRODUCT_PROMO_CODE_UI.MODAL_LEAD}</Text>
+          <Text style={styles.hint}>{PRODUCT_PROMO_CODE_UI.MODAL_LEAD}</Text>
 
           {listQuery.isPending ? <ActivityIndicator /> : null}
           {listQuery.isError ? (
@@ -228,56 +250,58 @@ export const ProductPromoCodesModal = ({
                 localStyles.card,
                 {
                   borderColor: theme.colors.border,
-                  backgroundColor: theme.colors.surfaceMuted,
+                  backgroundColor: theme.colors.surfaceElevated,
                 },
               ]}
             >
-              <Text style={styles.fieldLabel}>
+              <Text style={styles.promoCardTitle}>
                 {PRODUCT_PROMO_CODE_UI.CARD_TITLE(index + 1)}
               </Text>
 
-              <View style={styles.rowField}>
-                <Text style={styles.fieldLabel}>
-                  {PRODUCT_PROMO_CODE_UI.FIELD_CODE}
-                </Text>
+              <View style={styles.field}>
+                <Text style={styles.label}>{PRODUCT_PROMO_CODE_UI.FIELD_CODE}</Text>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { backgroundColor: theme.colors.surface }]}
                   value={row.code}
                   maxLength={PRODUCT_PROMO_CODE_MAX_LENGTH}
                   autoCapitalize="characters"
                   autoCorrect={false}
                   editable={!isBusy}
+                  placeholderTextColor={theme.colors.textMuted}
                   onChangeText={(code) => patchRow(index, { code })}
+                  {...textInputFocusScrollProps}
                 />
               </View>
 
               <View style={localStyles.pairRow}>
-                <View style={[styles.rowField, localStyles.pairItem]}>
-                  <Text style={styles.fieldLabel}>
+                <View style={[styles.field, localStyles.pairItem]}>
+                  <Text style={styles.label}>
                     {PRODUCT_PROMO_CODE_UI.FIELD_PERCENT}
                   </Text>
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, { backgroundColor: theme.colors.surface }]}
                     value={row.discountPercent}
                     keyboardType="number-pad"
                     editable={!isBusy}
+                    placeholderTextColor={theme.colors.textMuted}
                     onChangeText={(discountPercent) =>
                       patchRow(index, { discountPercent })
                     }
+                    {...textInputFocusScrollProps}
                   />
                 </View>
-                <View style={[styles.rowField, localStyles.pairItem]}>
-                  <Text style={styles.fieldLabel}>
-                    {PRODUCT_PROMO_CODE_UI.FIELD_MAX}
-                  </Text>
+                <View style={[styles.field, localStyles.pairItem]}>
+                  <Text style={styles.label}>{PRODUCT_PROMO_CODE_UI.FIELD_MAX}</Text>
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, { backgroundColor: theme.colors.surface }]}
                     value={row.maxActivations}
                     keyboardType="number-pad"
                     editable={!isBusy}
+                    placeholderTextColor={theme.colors.textMuted}
                     onChangeText={(maxActivations) =>
                       patchRow(index, { maxActivations })
                     }
+                    {...textInputFocusScrollProps}
                   />
                 </View>
               </View>
@@ -301,16 +325,13 @@ export const ProductPromoCodesModal = ({
                 </Text>
               </View>
 
-              <Pressable
-                accessibilityRole="button"
+              <AppButton
+                label={PRODUCT_PROMO_CODE_UI.REMOVE}
+                variant="danger"
                 disabled={isBusy}
                 onPress={() => setRows((prev) => prev.filter((_, i) => i !== index))}
-                style={localStyles.removeButton}
-              >
-                <Text style={[localStyles.removeText, { color: theme.colors.danger }]}>
-                  {PRODUCT_PROMO_CODE_UI.REMOVE}
-                </Text>
-              </Pressable>
+                style={styles.footerButton}
+              />
             </View>
           ))}
 
@@ -324,12 +345,13 @@ export const ProductPromoCodesModal = ({
         <View
           style={[
             styles.footer,
-            localStyles.footerSplit,
-            { paddingBottom: footerInsetBottom },
+            styles.footerSplit,
+            { paddingBottom: footerPaddingBottom },
           ]}
         >
-          <Pressable
-            accessibilityRole="button"
+          <AppButton
+            label={PRODUCT_PROMO_CODE_UI.ADD}
+            variant="secondary"
             disabled={activeCount >= PRODUCT_PROMO_CODES_MAX_ACTIVE || isBusy}
             onPress={() => {
               if (activeCount >= PRODUCT_PROMO_CODES_MAX_ACTIVE) {
@@ -338,37 +360,22 @@ export const ProductPromoCodesModal = ({
               }
               setRows((prev) => [...prev, emptyRow()]);
             }}
-            style={[
-              localStyles.secondaryButton,
-              { borderColor: theme.colors.action },
-              (activeCount >= PRODUCT_PROMO_CODES_MAX_ACTIVE || isBusy) &&
-                styles.buttonDisabled,
-            ]}
-          >
-            <Text style={[localStyles.secondaryText, { color: theme.colors.action }]}>
-              {PRODUCT_PROMO_CODE_UI.ADD}
-            </Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
+            style={styles.footerButtonSplit}
+          />
+          <AppButton
+            label={
+              isBusy ? PRODUCT_PROMO_CODE_UI.SAVE_PENDING : PRODUCT_PROMO_CODE_UI.SAVE
+            }
+            variant="primary"
             disabled={isBusy || listQuery.isPending || !productId}
-            onPress={() => void handleSave()}
-            style={[
-              styles.saveButton,
-              localStyles.saveButtonSplit,
-              (isBusy || listQuery.isPending || !productId) && styles.buttonDisabled,
-            ]}
-          >
-            {isBusy ? (
-              <ActivityIndicator color={theme.colors.onContrast} />
-            ) : (
-              <Text style={styles.saveButtonText}>{PRODUCT_PROMO_CODE_UI.SAVE}</Text>
-            )}
-          </Pressable>
+            onPress={() => {
+              void handleSave();
+            }}
+            style={styles.footerButtonSplit}
+          />
         </View>
-      </View>
-    </View>
+      </Animated.View>
+    </Animated.View>
   );
 
   if (embedded) {
@@ -381,9 +388,9 @@ export const ProductPromoCodesModal = ({
 
   return (
     <Modal
-      visible={visible}
-      animationType={Platform.OS === "web" ? "none" : "slide"}
+      visible={modalVisible}
       transparent
+      animationType="none"
       onRequestClose={onClose}
     >
       {sheet}
@@ -413,32 +420,5 @@ const localStyles = StyleSheet.create({
   enabledLabel: {
     flex: 1,
     fontSize: 14,
-  },
-  removeButton: {
-    alignSelf: "flex-end",
-    paddingVertical: 6,
-  },
-  removeText: {
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  footerSplit: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  secondaryButton: {
-    flex: 1,
-    minHeight: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderRadius: 10,
-  },
-  secondaryText: {
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  saveButtonSplit: {
-    flex: 1,
   },
 });

@@ -1,4 +1,4 @@
-export const HOME_FEED_SECTION_TABS = ["home", "sellers", "categories"] as const;
+export const HOME_FEED_SECTION_TABS = ["home", "sellers"] as const;
 
 export type HomeFeedSectionTab = (typeof HOME_FEED_SECTION_TABS)[number];
 

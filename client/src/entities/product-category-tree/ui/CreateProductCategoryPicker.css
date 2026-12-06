@@ -28,10 +28,24 @@
   color: var(--iz-color-text-muted);
 }
 
+.create-product-category-picker__step-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
 .create-product-category-picker__step-title {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: var(--iz-font-md, 1rem);
   font-weight: var(--iz-weight-semibold, 600);
   color: var(--iz-color-text);
+}
+
+.create-product-category-picker__step-extra {
+  flex: 0 0 auto;
 }
 
 .create-product-category-picker__grid {

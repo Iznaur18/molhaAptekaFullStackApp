@@ -10,9 +10,13 @@ export const PRODUCT_DETAILS_CONTENT_SWITCHER_LAYOUT = {
   tabFontSize: 14,
   tabLineHeight: 21.2,
   tabFontWeight: "500" as const,
-  panelPaddingVertical: 13.6,
-  /** Inset для description/chars/returns. Delivery — edge-bleed (0). */
-  panelPaddingHorizontal: 16,
+  /** Вертикаль — gap `sectionGap` у switcher / seller, без padding панели. */
+  panelPaddingVertical: 0,
+  /**
+   * Без доп. inset: gutter даёт `detailsSection` (16), как у seller-stack.
+   * Раньше 16+16 сжимали текст относительно карточки продавца.
+   */
+  panelPaddingHorizontal: 0,
   panelBorderRadius: 0,
   panelBorderWidth: 0,
 } as const;

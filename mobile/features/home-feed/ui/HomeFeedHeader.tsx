@@ -6,14 +6,20 @@ import { useProductPromotionBoostProductsQuery } from "@/entities/product/model/
 import { BoostProductsHomeSection } from "@/entities/product/ui/BoostProductsHomeSection";
 import { useFeaturedRafflesQuery } from "@/entities/raffle/model/useFeaturedRafflesQuery";
 import { useViewerRegion } from "@/entities/region/model/ViewerRegionProvider";
+import { useSellerPersonalCategoryHomeShelvesQuery } from "@/entities/seller-personal-category/model/useSellerPersonalCategoryHomeShelvesQuery";
 import { useUserStoriesFeedQuery } from "@/entities/user-story/model/useUserStoriesFeedQuery";
 import { useAuthSessionQuery } from "@/entities/session/model/useAuthSessionQuery";
+import { HomeCatalogSiteHeaderBannerRow } from "@/features/home-feed/ui/HomeCatalogSiteHeaderBannerRow";
 import { HomeCuratedListsSection } from "@/features/home-feed/ui/HomeCuratedListsSection";
 import { HomeCuratedListsSectionSkeleton } from "@/features/home-feed/ui/HomeCuratedListsSectionSkeleton";
 import { HomeFeaturedRafflesSection } from "@/features/home-feed/ui/HomeFeaturedRafflesSection";
 import { UserStoriesStrip } from "@/features/home-feed/ui/UserStoriesStrip";
 import { userStoriesQueryKeys } from "@/shared/api";
-import { API_CLIENT_UI } from "@/shared/config";
+import {
+  API_CLIENT_UI,
+  IS_HOME_SELLER_SHELF_ROWS_ENABLED,
+  SELLER_PERSONAL_CATEGORY_PAGE_UI,
+} from "@/shared/config";
 import { formatApiErrorMessage } from "@/shared/lib";
 import { InlineErrorBanner } from "@/shared/ui/InlineErrorBanner";
 
@@ -31,6 +37,11 @@ export const HomeFeedHeader = memo(
     const showBoostProductsRow = enabled && showCuratedLists;
     const boostProductsQuery = useProductPromotionBoostProductsQuery({
       enabled: showBoostProductsRow,
+      regionCode: viewerRegionCode ?? "",
+    });
+    const showHomeSellerShelves = enabled && IS_HOME_SELLER_SHELF_ROWS_ENABLED;
+    const homeSellerShelvesQuery = useSellerPersonalCategoryHomeShelvesQuery({
+      enabled: showHomeSellerShelves,
       regionCode: viewerRegionCode ?? "",
     });
     const curatedQuery = useHomeCuratedProductListsQuery({
@@ -62,10 +73,16 @@ export const HomeFeedHeader = memo(
             API_CLIENT_UI.FETCH_PRODUCT_PROMOTION_BOOST_PRODUCTS_FALLBACK,
           )
         : null;
+    const homeSellerShelvesErrorMessage =
+      showHomeSellerShelves && homeSellerShelvesQuery.isError
+        ? formatApiErrorMessage(
+            homeSellerShelvesQuery.error,
+            SELLER_PERSONAL_CATEGORY_PAGE_UI.FETCH_HOME_SHELVES_FALLBACK,
+          )
+        : null;
 
     return (
       <>
-        <HomeFeaturedRafflesSection raffles={rafflesQuery.data ?? []} />
         <UserStoriesStrip
           rings={feed?.rings ?? []}
           showStrip={feed?.showStrip !== false}
@@ -74,8 +91,13 @@ export const HomeFeedHeader = memo(
           currentUserId={currentUserId}
           onPublished={handleStoriesChanged}
         />
+        <HomeCatalogSiteHeaderBannerRow visible={enabled} />
+        <HomeFeaturedRafflesSection raffles={rafflesQuery.data ?? []} />
         {boostErrorMessage ? (
           <InlineErrorBanner>{boostErrorMessage}</InlineErrorBanner>
+        ) : null}
+        {homeSellerShelvesErrorMessage ? (
+          <InlineErrorBanner>{homeSellerShelvesErrorMessage}</InlineErrorBanner>
         ) : null}
         {showBoostProductsRow ? (
           <BoostProductsHomeSection products={boostProductsQuery.data ?? []} />

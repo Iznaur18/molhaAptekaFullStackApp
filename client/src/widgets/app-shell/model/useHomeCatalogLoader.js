@@ -215,6 +215,9 @@ export const useHomeCatalogLoader = ({
     handleCatalogCategoryGridClick: browser.handleCatalogCategoryGridClick,
     handleSellerPersonalCategoryTileClick:
       browser.handleSellerPersonalCategoryTileClick,
+    personalCategoryTiles: browser.personalCategoryTiles,
+    personalCategoryTilesLoading: browser.personalCategoryTilesLoading,
+    personalCategoryTilesError: browser.personalCategoryTilesError,
     handleCatalogFeedTileClick: browser.handleCatalogFeedTileClick,
     handleCategoryDisplaySaved: browser.handleCategoryDisplaySaved,
     handleFeedTileDisplaySaved: browser.handleFeedTileDisplaySaved,

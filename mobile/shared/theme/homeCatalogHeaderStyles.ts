@@ -20,6 +20,7 @@ import {
   HOME_CATALOG_HEADER_USERS_STRETCH_ITEM_GAP,
   HOME_CATALOG_HEADER_USERS_STRETCH_TOGGLE_GAP,
 } from "@/shared/lib/homeCatalogHeaderLayout";
+import { mixHexColors } from "@/shared/lib/mixHexColors";
 import { createThemedStyles } from "@/shared/theme/createThemedStyles";
 
 export const useHomeCatalogHeaderStyles = createThemedStyles((theme) => ({
@@ -82,6 +83,7 @@ export const useHomeCatalogHeaderStyles = createThemedStyles((theme) => ({
   },
   bannerBelowPanel: {
     marginTop: 0,
+    /* listHeader gap уже 8 — mb не дублируем (баннер→розыгрыш = gap). */
     marginBottom: 0,
   },
   bannerListHeaderFullWidth: {
@@ -102,7 +104,8 @@ export const useHomeCatalogHeaderStyles = createThemedStyles((theme) => ({
     width: "100%",
     minHeight: HOME_CATALOG_HEADER_SEARCH_INPUT_MIN_HEIGHT,
     borderWidth: 1,
-    borderColor: `${theme.colors.text}0F`,
+    /** Паритет web/boost: `color-mix(border 45%, surface)`. */
+    borderColor: mixHexColors(theme.colors.border, theme.colors.surface, 0.45),
     borderRadius: HOME_CATALOG_HEADER_SEARCH_INPUT_BORDER_RADIUS,
     paddingLeft: HOME_CATALOG_HEADER_SEARCH_INPUT_PADDING_LEFT,
     paddingRight: HOME_CATALOG_HEADER_SEARCH_INPUT_PADDING_RIGHT,
@@ -111,11 +114,12 @@ export const useHomeCatalogHeaderStyles = createThemedStyles((theme) => ({
     lineHeight: theme.typography.leadingBase,
     color: theme.colors.text,
     backgroundColor: theme.colors.surface,
-    shadowColor: theme.colors.text,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 14,
-    elevation: 2,
+    shadowColor: "transparent",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
+    ...(Platform.OS === "web" ? ({ boxShadow: "none" } as unknown as ViewStyle) : null),
   },
   /** Web `.search-input__field:focus` — border action + focus ring. */
   searchInputFocused: {

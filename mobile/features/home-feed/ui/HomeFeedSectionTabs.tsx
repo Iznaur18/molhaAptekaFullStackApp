@@ -7,7 +7,6 @@ import { useHomeFeedSectionTabStyles } from "@/shared/theme/homeFeedSectionTabSt
 const TABS: { id: HomeFeedSectionTab; label: string }[] = [
   { id: "home", label: HOME_PAGE_UI.CATALOG_HOME_SECTION },
   { id: "sellers", label: HOME_PAGE_UI.CATALOG_HOME_SECTION_SELLERS },
-  { id: "categories", label: HOME_PAGE_UI.CATALOG_HOME_SECTION_CATEGORIES },
 ];
 
 type HomeFeedSectionTabsProps = {

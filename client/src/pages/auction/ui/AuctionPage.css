@@ -42,18 +42,41 @@
   font-weight: 700;
   line-height: 1.25;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
   transition:
     background-color 0.15s ease,
     color 0.15s ease;
 }
 
-.auction-page__chip:hover:not(.auction-page__chip_active) {
+@media (hover: hover) {
+  .auction-page__chip:hover:not(.auction-page__chip_active) {
+    background: var(--iz-color-surface-muted);
+  }
+}
+
+.auction-page__chip:active:not(.auction-page__chip_active) {
   background: var(--iz-color-surface-muted);
+}
+
+.auction-page__chip:focus-visible {
+  outline: 2px solid var(--iz-color-action);
+  outline-offset: 2px;
 }
 
 .auction-page__chip_active {
   background: var(--iz-color-near-black, var(--iz-color-ink));
   color: var(--iz-color-on-contrast);
+}
+
+.auction-page__chip_active:active {
+  background: var(--iz-color-near-black, var(--iz-color-ink));
+}
+
+:root[data-theme="dark"] .auction-page__chip_active,
+:root[data-theme="dark"] .auction-page__chip_active:hover,
+:root[data-theme="dark"] .auction-page__chip_active:active {
+  color: var(--iz-color-text);
 }
 
 .auction-page__overview {

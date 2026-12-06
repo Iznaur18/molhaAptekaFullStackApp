@@ -957,7 +957,10 @@ export function OrderCard({
 
       {/* Отменить слева / принять справа — над способом получения. */}
       <div className="order-card__shipment-block">
-        {canCancelOrder || shipmentAdvance ? (
+        {canCancelOrder ||
+        shipmentAdvance ||
+        canHandPickupToBuyer ||
+        canConfirmShipment ? (
           <div className="order-card__shipment-primary-actions">
             {canCancelOrder ? (
               <ConfirmButton
@@ -992,6 +995,34 @@ export function OrderCard({
                 {isShipmentActionPending
                   ? ORDER_CARD_UI.ACTION_PENDING
                   : shipmentAdvance.label}
+              </button>
+            ) : null}
+            {canHandPickupToBuyer ? (
+              <button
+                type="button"
+                className="order-card__item-action-button"
+                onClick={() => {
+                  void handleHandPickupToBuyer();
+                }}
+                disabled={isHandPickupPending || isShipmentActionPending}
+              >
+                {isHandPickupPending
+                  ? ORDER_CARD_UI.ACTION_PENDING
+                  : ORDER_CARD_UI.ACTION_HANDED_TO_BUYER}
+              </button>
+            ) : null}
+            {canConfirmShipment ? (
+              <button
+                type="button"
+                className="order-card__item-action-button"
+                onClick={() => {
+                  void handleConfirmShipment();
+                }}
+                disabled={isConfirmPending || isShipmentActionPending}
+              >
+                {isConfirmPending
+                  ? ORDER_CARD_UI.ACTION_PENDING
+                  : ORDER_CARD_UI.ACTION_CONFIRM}
               </button>
             ) : null}
           </div>
@@ -1104,34 +1135,6 @@ export function OrderCard({
                 {isDeliverPending
                   ? ORDER_CARD_UI.ACTION_PENDING
                   : ORDER_CARD_UI.ACTION_DELIVERED}
-              </button>
-            ) : null}
-            {canHandPickupToBuyer ? (
-              <button
-                type="button"
-                className="order-card__item-action-button"
-                onClick={() => {
-                  void handleHandPickupToBuyer();
-                }}
-                disabled={isHandPickupPending || isShipmentActionPending}
-              >
-                {isHandPickupPending
-                  ? ORDER_CARD_UI.ACTION_PENDING
-                  : ORDER_CARD_UI.ACTION_HANDED_TO_BUYER}
-              </button>
-            ) : null}
-            {canConfirmShipment ? (
-              <button
-                type="button"
-                className="order-card__item-action-button"
-                onClick={() => {
-                  void handleConfirmShipment();
-                }}
-                disabled={isConfirmPending || isShipmentActionPending}
-              >
-                {isConfirmPending
-                  ? ORDER_CARD_UI.ACTION_PENDING
-                  : ORDER_CARD_UI.ACTION_CONFIRM}
               </button>
             ) : null}
             {shipmentActionError ? (

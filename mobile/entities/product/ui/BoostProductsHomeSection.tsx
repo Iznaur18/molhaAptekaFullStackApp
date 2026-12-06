@@ -102,6 +102,8 @@ export const BoostProductsHomeSection = ({
       <CuratedListViewAllSheet
         isOpen={isViewAllOpen}
         title={title}
+        subtitle={HOME_PAGE_UI.CATALOG_HOME_SECTION_BOOST_PRODUCTS_SUBTITLE}
+        headerIcon={<Zap size={BOOST_HOME_ICON_GLYPH} color={theme.colors.action} />}
         products={products}
         onClose={() => setIsViewAllOpen(false)}
       />

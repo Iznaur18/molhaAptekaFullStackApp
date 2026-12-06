@@ -403,8 +403,10 @@ export const ProductInstallmentTab = ({
       ) : null}
 
       <View style={styles.installmentBuyerForm}>
-        <View>
-          <Text style={styles.label}>{INSTALLMENT_UI.PLANS_LABEL}</Text>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel={INSTALLMENT_UI.PLANS_LABEL}
+        >
           <View style={styles.installmentPlanList}>
             {plans.map((plan) => {
               const isSelected = plan._id === selectedPlanId;

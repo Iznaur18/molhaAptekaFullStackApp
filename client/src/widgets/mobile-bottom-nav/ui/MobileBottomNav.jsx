@@ -77,14 +77,12 @@ export function MobileBottomNav({
     >
       <MobileBottomNavItem
         ariaLabel={HOME_PAGE_UI.NAV_MOBILE_HOME_ARIA}
-        label={HOME_PAGE_UI.NAV_MOBILE_HOME}
         icon={Home}
         isActive={isHomeActive}
         onClick={onHomeClick}
       />
       <MobileBottomNavItem
         ariaLabel={HOME_PAGE_UI.CATALOG_MENU_BUTTON_ARIA}
-        label={HOME_PAGE_UI.NAV_MOBILE_CATALOG}
         icon={LayoutGrid}
         isActive={isCatalogActive}
         onClick={onCatalogClick}
@@ -101,7 +99,6 @@ export function MobileBottomNav({
       />
       <MobileBottomNavItem
         ariaLabel={HEADER_CART_BUTTON_UI.ARIA}
-        label={HOME_PAGE_UI.NAV_MOBILE_CART}
         icon={ShoppingCart}
         isActive={isCartActive}
         badgeContent={cartBadge}
@@ -112,7 +109,6 @@ export function MobileBottomNav({
       />
       <MobileBottomNavItem
         ariaLabel={HEADER_PROFILE_BUTTON_UI.ARIA}
-        label={HOME_PAGE_UI.NAV_MOBILE_PROFILE}
         icon={User}
         isActive={isProfileActive}
         badgeContent={profileBadge}
@@ -128,7 +124,6 @@ export function MobileBottomNav({
 /**
  * @param {{
  *   ariaLabel: string;
- *   label?: string;
  *   icon: import("lucide-react").LucideIcon;
  *   isActive?: boolean;
  *   isPrimary?: boolean;
@@ -139,7 +134,6 @@ export function MobileBottomNav({
  */
 function MobileBottomNavItem({
   ariaLabel,
-  label,
   icon,
   isActive = false,
   isPrimary = false,
@@ -179,11 +173,6 @@ function MobileBottomNavItem({
           </span>
         ) : null}
       </span>
-      {label ? (
-        <span className="mobile-bottom-nav__label" aria-hidden>
-          {label}
-        </span>
-      ) : null}
     </button>
   );
 }

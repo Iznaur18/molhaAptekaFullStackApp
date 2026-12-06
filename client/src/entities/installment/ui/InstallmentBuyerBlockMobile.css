@@ -4,10 +4,14 @@
   }
 
   .installment-buyer-block__form {
-    gap: 12px;
+    gap: 10px;
     padding: 0;
     border: none;
     background: transparent;
+  }
+
+  .installment-buyer-block__plans + .installment-buyer-block__quantity {
+    margin-top: 0;
   }
 
   .installment-buyer-block__plan-card {

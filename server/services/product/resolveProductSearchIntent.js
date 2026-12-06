@@ -1,3 +1,5 @@
+import { parseCatalogSearchProductId } from "@izibuy/shared-lib";
+
 import { PRODUCT_CATEGORY_LABEL_LOOKUP } from "../../constants/productCategoryLabels.js";
 import { PRODUCT_SEARCH_SYNONYM_MIN_TOKEN_LENGTH } from "../../constants/productSearchSynonyms.js";
 import { escapeRegexSpecialCharsInUserInput } from "../../utils/buildRegexSearchOr.js";
@@ -43,6 +45,7 @@ const categoriesFromFullTermLabelOrSlug = (normalizedTerm) => {
  * @param {unknown} rawSearch
  * @returns {Promise<{
  *   hasTextSearch: boolean;
+ *   productId: string | null;
  *   normalizedTerm: string;
  *   escapedRegexPattern: string;
  *   categorySlugs: string[];
@@ -50,15 +53,28 @@ const categoriesFromFullTermLabelOrSlug = (normalizedTerm) => {
  * }>}
  */
 export const resolveProductSearchIntent = async (rawSearch) => {
-  const normalizedTerm = normalizeProductSearchText(rawSearch);
+  const productId = parseCatalogSearchProductId(rawSearch);
   const emptyIntent = {
     hasTextSearch: false,
+    productId: null,
     normalizedTerm: "",
     escapedRegexPattern: "",
     categorySlugs: [],
     regexCondition: { $regex: "", $options: "i" },
   };
 
+  if (productId) {
+    return {
+      hasTextSearch: true,
+      productId,
+      normalizedTerm: productId,
+      escapedRegexPattern: "",
+      categorySlugs: [],
+      regexCondition: { $regex: "", $options: "i" },
+    };
+  }
+
+  const normalizedTerm = normalizeProductSearchText(rawSearch);
   if (!normalizedTerm) return emptyIntent;
 
   const tokensMap = await getProductSearchSynonymTokensMap();
@@ -80,6 +96,7 @@ export const resolveProductSearchIntent = async (rawSearch) => {
 
   return {
     hasTextSearch: true,
+    productId: null,
     normalizedTerm,
     escapedRegexPattern,
     categorySlugs: [...categorySet],

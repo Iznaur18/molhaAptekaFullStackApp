@@ -12,7 +12,7 @@ import {
 } from "@/entities/product-category-display/model/useProductCategoryDisplaysQuery";
 import { useProductCategoryChildrenQuery } from "@/entities/product-category-tree/model/useProductCategoryChildrenQuery";
 import { useProductCategoryRootsQuery } from "@/entities/product-category-tree/model/useProductCategoryRootsQuery";
-import { useCatalogBrowserGridLayout } from "@/features/catalog-browser/lib/useCatalogBrowserGridLayout";
+import { useCreateProductCategoryGridLayout } from "@/features/create-product/lib/useCreateProductCategoryGridLayout";
 import { CatalogBrowserTileCard } from "@/features/catalog-browser/ui/CatalogBrowserTileCard";
 import { CREATE_PRODUCT_UI } from "@/shared/config";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
@@ -70,7 +70,7 @@ export const CreateProductCategoryPicker = ({
 }: CreateProductCategoryPickerProps) => {
   const theme = useAppTheme();
   const s = useCategoryPickerSheetStyles();
-  const gridLayout = useCatalogBrowserGridLayout();
+  const gridLayout = useCreateProductCategoryGridLayout();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [trail, setTrail] = useState<TrailItem[]>([]);
 
@@ -271,7 +271,10 @@ export const CreateProductCategoryPicker = ({
             : CREATE_PRODUCT_UI.CATEGORY_EMPTY_LEVEL}
         </Text>
       ) : (
-        <View style={[s.tilesGrid, { gap: gridLayout.gap }]}>
+        <View
+          style={[s.tilesGrid, { gap: gridLayout.gap }]}
+          onLayout={gridLayout.onGridLayout}
+        >
           {tiles.map((item) => (
             <CatalogBrowserTileCard
               key={item.key}

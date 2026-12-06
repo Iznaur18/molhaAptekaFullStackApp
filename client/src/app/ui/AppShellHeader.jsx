@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { useNavigate, useLocation } from "react-router-dom";
 import { CATALOG_SEARCH_QUERY_MAX_LENGTH } from "@molha/api-contract";
@@ -21,17 +21,10 @@ import { useRegisterBlockingOverlay } from "../../shared/lib/useBlockingOverlayO
 import { SearchInput } from "../../shared/ui/SearchInput/SearchInput.jsx";
 import { HeaderCircleIconButton } from "../../shared/ui/HeaderCircleIconButton/index.js";
 import { SlidersHorizontal } from "../../shared/ui/icon/index.js";
-import { useSiteHeaderBannerSlidesQuery } from "../../entities/site-header-banner/model/useSiteHeaderBannerSlidesQuery.js";
 import {
   isFaqPath,
   parseLegalKindFromPathname,
 } from "../../shared/lib/infoPagePaths.js";
-
-const LazySiteHeaderBannerCarousel = lazy(() =>
-  import("../../entities/site-header-banner/ui/SiteHeaderBannerCarousel.jsx").then(
-    (module) => ({ default: module.SiteHeaderBannerCarousel }),
-  ),
-);
 
 /**
  * Единый topbar для всех ширин веба (mobile chrome: search + region + stretch).
@@ -101,7 +94,7 @@ export function AppShellHeader({
   pendingInstallmentDisputesCount: _pendingInstallmentDisputesCount = 0,
   pendingProductReportsCount: _pendingProductReportsCount = 0,
   pendingDataConfirmationCount: _pendingDataConfirmationCount = 0,
-  showSiteHeaderBanner = false,
+  showSiteHeaderBanner: _showSiteHeaderBanner = false,
   isCatalogBrowserLanding = false,
   showHeaderPanel = true,
   viewerRegionCode = "",
@@ -134,12 +127,6 @@ export function AppShellHeader({
   const isMyProfileNavActive = isProfileTabMainView(mainView);
   const isHomeNavActive = mainView === "catalog";
   const isCatalogNavActive = isCatalogBrowserMainView(mainView) || isCatalogMenuActive;
-
-  const slidesQuery = useSiteHeaderBannerSlidesQuery({
-    enabled: showSiteHeaderBanner,
-    regionCode: viewerRegionCode,
-  });
-  const siteHeaderBannerSlides = showSiteHeaderBanner ? (slidesQuery.data ?? []) : [];
 
   const showViewerRegionPicker =
     Boolean(viewerRegionCode) &&
@@ -198,11 +185,6 @@ export function AppShellHeader({
               </div>
             </div>
           )}
-          {siteHeaderBannerSlides.length > 0 ? (
-            <Suspense fallback={null}>
-              <LazySiteHeaderBannerCarousel slides={siteHeaderBannerSlides} />
-            </Suspense>
-          ) : null}
         </header>
       ) : null}
       <MobileBottomNav

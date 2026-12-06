@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { buildFeaturedRaffleProgress } from "../../../entities/raffle/lib/buildFeaturedRaffleProgressLabel.js";
 import { canSellerEditRaffle } from "../../../entities/raffle/lib/canSellerEditRaffle.js";
@@ -8,10 +8,10 @@ import { useRaffleProductsQuery } from "../../../entities/raffle/model/useRaffle
 import { useFeaturedRafflesQuery } from "../../../entities/raffle/model/useFeaturedRafflesQuery.js";
 import { FeaturedRaffleWinnerCard } from "../../../entities/raffle/ui/FeaturedRaffleWinnerCard.jsx";
 import { RaffleManageActions } from "../../../entities/raffle/ui/RaffleManageActions.jsx";
+import { RaffleOrganizerChips } from "../../../entities/raffle/ui/RaffleOrganizerChips.jsx";
 import { RaffleParticipantsSheet } from "../../../entities/raffle/ui/RaffleParticipantsSheet.jsx";
 import { RafflePrizeMedia } from "../../../entities/raffle/ui/RafflePrizeMedia.jsx";
 import { HomeCatalogGrid } from "../../../widgets/catalog-product-grid/ui/HomeCatalogGrid.jsx";
-import useEmblaCarousel from "embla-carousel-react";
 import {
   API_CLIENT_UI,
   RAFFLE_FEATURED_BANNER_UI,
@@ -167,75 +167,30 @@ export function RaffleProductsPage({
     </div>
   );
 
-  const activeRaffleIdRef = useRef(activeRaffleId);
-  useEffect(() => {
-    activeRaffleIdRef.current = activeRaffleId;
-  }, [activeRaffleId]);
-
-  const carouselRaffles = useMemo(() => {
-    // Если текущий raffleId не из featured-списка — показываем только его (без свайпа).
+  const organizerRaffles = useMemo(() => {
     if (!featuredRaffles?.length) {
       return [];
     }
     return featuredRaffles;
   }, [featuredRaffles]);
 
-  const hasCarousel = carouselRaffles.length > 1;
-  const [swipeRef, swipeApi] = useEmblaCarousel(
-    { loop: true, align: "start", duration: 200, skipSnaps: false },
-    [],
-  );
-  const [activeSwipeIndex, setActiveSwipeIndex] = useState(0);
-  const [swipeDirection, setSwipeDirection] = useState("forward");
+  const [contentDirection, setContentDirection] = useState("forward");
   const [isParticipantsOpen, setIsParticipantsOpen] = useState(false);
   const closeParticipants = useCallback(() => setIsParticipantsOpen(false), []);
 
-  // Синхронизируем activeRaffleId с кареткой свайпа.
-  useEffect(() => {
-    if (!swipeApi || !hasCarousel) {
-      return undefined;
-    }
-    const index = carouselRaffles.findIndex(
-      (r) => String(r._id) === String(activeRaffleId),
-    );
-    const safeIndex = index < 0 ? 0 : index;
-    setActiveSwipeIndex(safeIndex);
-    if (index < 0) {
-      return undefined;
-    }
-    swipeApi.scrollTo(safeIndex, true);
-    return undefined;
-  }, [swipeApi, hasCarousel, carouselRaffles, activeRaffleId]);
-
-  useEffect(() => {
-    if (!swipeApi || !hasCarousel) {
-      return undefined;
-    }
-
-    const onSelect = () => {
-      const idx = swipeApi.selectedScrollSnap();
-      setSwipeDirection(idx >= activeSwipeIndexRef.current ? "forward" : "backward");
-      setActiveSwipeIndex(idx);
-      const next = carouselRaffles[idx] ?? null;
-      const nextId = next?._id ? String(next._id) : null;
-      if (!nextId) {
-        return;
-      }
-      if (nextId === String(activeRaffleIdRef.current)) {
-        return;
-      }
+  const handleSelectOrganizerRaffle = useCallback(
+    (nextId) => {
+      const prevIndex = organizerRaffles.findIndex(
+        (r) => String(r._id) === String(activeRaffleId),
+      );
+      const nextIndex = organizerRaffles.findIndex(
+        (r) => String(r._id) === String(nextId),
+      );
+      setContentDirection(nextIndex < prevIndex ? "backward" : "forward");
       setActiveRaffleId(nextId);
-    };
-
-    swipeApi.on("select", onSelect);
-    return () => {
-      swipeApi.off("select", onSelect);
-    };
-  }, [swipeApi, hasCarousel, carouselRaffles]);
-  const activeSwipeIndexRef = useRef(activeSwipeIndex);
-  useEffect(() => {
-    activeSwipeIndexRef.current = activeSwipeIndex;
-  }, [activeSwipeIndex]);
+    },
+    [activeRaffleId, organizerRaffles],
+  );
 
   if (phase === "loading") {
     return <RaffleProductsPageSkeleton />;
@@ -255,6 +210,16 @@ export function RaffleProductsPage({
   return (
     <div className="raffle-products-page">
       <div className="raffle-products-page__summary-layout">
+        {organizerRaffles.length > 0 ? (
+          <div className="raffle-products-page__organizer-chips">
+            <RaffleOrganizerChips
+              raffles={organizerRaffles}
+              activeRaffleId={activeRaffleId}
+              onSelectRaffleId={handleSelectOrganizerRaffle}
+            />
+          </div>
+        ) : null}
+
         <div className="raffle-products-page__hero">
           <div className="raffle-products-page__media">
             {raffle ? (
@@ -266,55 +231,7 @@ export function RaffleProductsPage({
                 blurVideoBackground={true}
               />
             ) : null}
-
-            {hasCarousel ? (
-              <div
-                className="raffle-products-page__swipe-dots"
-                role="tablist"
-                aria-label="Свайп розыгрыша"
-              >
-                {carouselRaffles.map((r, idx) => {
-                  const isActive = idx === activeSwipeIndex;
-                  return (
-                    <button
-                      key={String(r._id)}
-                      type="button"
-                      className={[
-                        "raffle-products-page__swipe-dot",
-                        isActive ? "raffle-products-page__swipe-dot_active" : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" ")}
-                      aria-selected={isActive}
-                      onClick={() => {
-                        if (!swipeApi) {
-                          return;
-                        }
-                        swipeApi.scrollTo(idx, true);
-                      }}
-                    />
-                  );
-                })}
-              </div>
-            ) : null}
           </div>
-
-          {hasCarousel ? (
-            <div
-              className="raffle-products-page__swipe-overlay"
-              ref={swipeRef}
-              aria-hidden="true"
-            >
-              <div className="raffle-products-page__swipe-track">
-                {carouselRaffles.map((r) => (
-                  <div
-                    key={String(r._id)}
-                    className="raffle-products-page__swipe-slide"
-                  />
-                ))}
-              </div>
-            </div>
-          ) : null}
 
           <header className="raffle-products-page__header raffle-products-page__header_mobile">
             {summaryHeaderContent}
@@ -327,13 +244,17 @@ export function RaffleProductsPage({
             className={[
               "raffle-products-page__content-anim",
               "raffle-products-page__summary-side",
-              swipeDirection === "backward"
+              contentDirection === "backward"
                 ? "raffle-products-page__content-anim_backward"
                 : "",
             ]
               .filter(Boolean)
               .join(" ")}
           >
+            <header className="raffle-products-page__header raffle-products-page__header_desktop">
+              {summaryHeaderContent}
+            </header>
+
             <section
               className="raffle-products-page__progress"
               aria-label={progressUi.label}
@@ -412,10 +333,6 @@ export function RaffleProductsPage({
               </div>
             </section>
 
-            <header className="raffle-products-page__header raffle-products-page__header_desktop">
-              {summaryHeaderContent}
-            </header>
-
             {raffle?.description?.trim() ? (
               <p className="raffle-products-page__summary-description-desktop">
                 {raffle.description.trim()}
@@ -436,7 +353,7 @@ export function RaffleProductsPage({
         className={[
           "raffle-products-page__content-anim",
           "raffle-products-page__products-block",
-          swipeDirection === "backward"
+          contentDirection === "backward"
             ? "raffle-products-page__content-anim_backward"
             : "",
         ]

@@ -7,10 +7,11 @@ export const WHOLESALE_PRICE_SHEET_ANIMATION = {
 
 /**
  * @param {boolean} isOpen
+ * @param {{ exitMs?: number }} [options]
  * @returns {{ mounted: boolean; isVisible: boolean }}
  */
-export function useWholesalePriceSheetAnimation(isOpen) {
+export function useWholesalePriceSheetAnimation(isOpen, options = {}) {
   return useEnterExitMountAnimation(isOpen, {
-    exitMs: WHOLESALE_PRICE_SHEET_ANIMATION.exitMs,
+    exitMs: options.exitMs ?? WHOLESALE_PRICE_SHEET_ANIMATION.exitMs,
   });
 }

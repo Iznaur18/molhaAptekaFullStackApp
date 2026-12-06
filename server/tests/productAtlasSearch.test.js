@@ -114,6 +114,35 @@ test("buildProductCatalogSearchQuery: empty search → mode none", async () => {
   assert.deepEqual(result.query, { productModerationStatus: "approved" });
 });
 
+test("buildProductCatalogSearchQuery: ObjectId → _id lookup", async () => {
+  const productId = "507f1f77bcf86cd799439011";
+  const result = await buildProductCatalogSearchQuery(productId, {
+    productModerationStatus: "approved",
+  });
+
+  assert.equal(result.mode, CATALOG_SEARCH_MODE_REGEX);
+  assert.equal(result.intent.productId, productId);
+  assert.equal(result.atlasSearch, null);
+  assert.equal(result.searchRank, null);
+  assert.deepEqual(result.query, {
+    $and: [{ productModerationStatus: "approved" }, { _id: productId }],
+  });
+});
+
+test("buildProductCatalogSearchQuery: /product/:id URL → _id lookup", async () => {
+  const productId = "507f1f77bcf86cd799439011";
+  const result = await buildProductCatalogSearchQuery(
+    `https://gitorg.ru/product/${productId}?aff=x`,
+    { productModerationStatus: "approved" },
+    { preferAtlas: true, nameOnly: true },
+  );
+
+  assert.equal(result.intent.productId, productId);
+  assert.deepEqual(result.query, {
+    $and: [{ productModerationStatus: "approved" }, { _id: productId }],
+  });
+});
+
 test("buildProductCatalogSearchQuery: regex mode by default", async () => {
   const result = await buildProductCatalogSearchQuery("витамин", {
     productModerationStatus: "approved",

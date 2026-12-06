@@ -51,15 +51,27 @@ test("sheet активации промокода совпадает с web whol
   assert.match(webCss, /--wholesale-sheet-enter-ms: 280ms/);
   assert.match(sheet, /useWholesalePriceSheetAnimation/);
   assert.match(sheet, /useWholesalePriceSheetStyles/);
+  assert.match(sheet, /useKeyboardBottomInset/);
+  assert.match(sheet, /useAnimatedKeyboardBottomPaddingStyle/);
+  assert.match(sheet, /keyboardPaddingStyle/);
   assert.match(sheet, /ModalSheetGradientBackdrop/);
+  const keyboardAnim = readMobileFile(
+    "shared/lib/useAnimatedKeyboardBottomPaddingStyle.ts",
+  );
+  const vvInset = readMobileFile("shared/lib/useVisualViewportKeyboardBottomInset.ts");
+  assert.match(keyboardAnim, /withTiming/);
+  assert.match(keyboardAnim, /useAnimatedKeyboard/);
+  assert.match(keyboardAnim, /paddingBottom:/);
+  assert.match(vvInset, /baselineHeight/);
+  assert.match(vvInset, /isTextFieldFocused/);
   assert.match(sheet, /useCssTransition \? View : Animated\.View/);
   assert.match(sheet, /animationType="none"/);
   assert.match(sheet, /AppButton/);
   assert.match(sheet, /CODE_LABEL/);
   assert.doesNotMatch(sheet, /animationType="slide"/);
-  assert.match(styles, /maxWidth: WS\.maxWidth/);
+  assert.match(styles, /maxWidth: "100%"/);
   assert.match(layout, /maxWidth: 480/);
-  assert.match(animation, /scheduleOpenAfterPaint/);
+  assert.match(animation, /deferEnterUntilPaint: true/);
 });
 
 test("инлайновых копий ключа больше нет", () => {

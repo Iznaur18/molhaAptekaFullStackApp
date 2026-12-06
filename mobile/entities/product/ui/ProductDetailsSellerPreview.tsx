@@ -11,7 +11,10 @@ import { getUserAvatarFocus } from "@/entities/user/lib/profileImageFocus";
 import { DEFAULT_USER_AVATAR_URL } from "@/entities/user/model/constants";
 import { UserPremiumAvatar } from "@/entities/user/ui/UserPremiumAvatar";
 import { UserPremiumDisplayName } from "@/entities/user/ui/UserPremiumDisplayName";
-import { PRODUCT_DETAILS_SELLER_PREVIEW_LAYOUT as SP } from "@/entities/product/lib/productDetailsSellerPreviewLayout";
+import {
+  PRODUCT_DETAILS_SELLER_PREVIEW_LAYOUT as SP,
+  resolveSellerPreviewMetricsStacked,
+} from "@/entities/product/lib/productDetailsSellerPreviewLayout";
 import { PRODUCT_SELLER_PREVIEW_UI, USER_LIST_ROW_UI } from "@/shared/config";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
 import { useProductDetailsSellerPreviewStyles } from "@/shared/theme/catalogProductStyles";
@@ -50,6 +53,8 @@ export const ProductDetailsSellerPreview = ({
   const theme = useAppTheme();
   const styles = useProductDetailsSellerPreviewStyles();
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [cardWidth, setCardWidth] = useState(0);
+  const metricsStacked = resolveSellerPreviewMetricsStacked(cardWidth);
 
   const sellerObj =
     seller != null && typeof seller === "object" && "_id" in seller
@@ -112,6 +117,10 @@ export const ProductDetailsSellerPreview = ({
         presentation === "split-rest" && styles.rootSplit,
         presentation === "stack" && styles.rootStack,
       ]}
+      onLayout={(event) => {
+        const nextWidth = Math.round(event.nativeEvent.layout.width);
+        setCardWidth((prev) => (prev === nextWidth ? prev : nextWidth));
+      }}
     >
       <Pressable
         style={({ pressed }) => [styles.headerBtn, pressed && styles.headerBtnPressed]}
@@ -145,9 +154,12 @@ export const ProductDetailsSellerPreview = ({
         />
       </Pressable>
 
-      <View style={styles.metrics}>
+      <View style={[styles.metrics, metricsStacked && styles.metricsStacked]}>
         {metrics.map((row) => (
-          <View key={row.key} style={styles.metric}>
+          <View
+            key={row.key}
+            style={[styles.metric, metricsStacked && styles.metricStacked]}
+          >
             <View style={styles.metricIcon}>
               <Feather name={row.icon} size={14} color={theme.colors.action} />
             </View>

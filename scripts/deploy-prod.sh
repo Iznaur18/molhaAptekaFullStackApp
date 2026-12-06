@@ -44,7 +44,34 @@ echo "==> [2/6] сборка client локально"
 # одним воркспейсом и выметает корневые devDependencies — следом падает
 # корневой postinstall, потому что сам patch-package он только что и удалил.
 # Установка обрывается, client/node_modules остаётся пустой.
-npm ci --prefer-offline --no-audit --fund=false
+#
+# Windows: если Vite (:5173) / Expo (:8081) / esbuild держат native bins,
+# `npm ci` падает с EPERM unlink и оставляет БИТЫЙ node_modules. Стоп до ci.
+if command -v netstat >/dev/null 2>&1; then
+  for _port in 5173 8081; do
+    if netstat -ano 2>/dev/null | grep -E ":${_port}[[:space:]].*LISTENING" >/dev/null; then
+      echo "ОШИБКА: порт ${_port} занят (Vite/Expo). Останови локальный стек и повтори деплой." >&2
+      echo "  powershell -File scripts/start-local.ps1 — потом погаси окна Vite/Expo;" >&2
+      echo "  либо закрой процессы на ${_port}. См. docs/deploy/SHPARGALKA-SERVER.md §4." >&2
+      exit 1
+    fi
+  done
+fi
+if [ "${SKIP_LOCAL_NPM_CI:-}" = "1" ]; then
+  echo "    SKIP_LOCAL_NPM_CI=1 — пропускаю npm ci (только если node_modules уже целый)"
+else
+  npm ci --prefer-offline --no-audit --fund=false
+fi
+# Быстрая проверка, что ci не оставил полутруп (типичный след EPERM).
+if [ ! -f node_modules/.bin/vite ] && [ ! -f node_modules/.bin/vite.cmd ]; then
+  echo "ОШИБКА: после npm ci нет node_modules/.bin/vite — node_modules битый. Не катим." >&2
+  echo "  Почини: npm ci из корня при остановленных Vite/Expo, затем снова deploy." >&2
+  exit 1
+fi
+if [ ! -d node_modules/@esbuild ] && [ ! -d node_modules/esbuild ]; then
+  echo "ОШИБКА: нет esbuild после npm ci — node_modules битый. Не катим." >&2
+  exit 1
+fi
 npm run build --workspace=client
 
 echo "==> [3/6] доставка кода на сервер пакетом (git bundle)"

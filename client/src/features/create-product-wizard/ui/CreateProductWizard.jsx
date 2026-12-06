@@ -239,18 +239,6 @@ export function CreateProductWizard({
           </button>
         </div>
       ) : null}
-      {wizard.isFirstStep ? (
-        <div className="create-product-wizard__bulk-import-entry">
-          <button
-            type="button"
-            className="create-product-wizard__bulk-import-button"
-            onClick={() => setIsBulkImportOpen(true)}
-            disabled={isSubmitting}
-          >
-            {CREATE_PRODUCT_MODAL_UI.BULK_IMPORT_OPEN}
-          </button>
-        </div>
-      ) : null}
       <form
         id={CREATE_PRODUCT_WIZARD_FORM_ID}
         className="create-product-wizard__form"
@@ -278,7 +266,21 @@ export function CreateProductWizard({
             />
           ) : null}
           {wizard.stepId === "category" ? (
-            <CreateProductCategorySection {...sectionProps} />
+            <CreateProductCategorySection
+              {...sectionProps}
+              stepTitleExtra={
+                wizard.isFirstStep ? (
+                  <button
+                    type="button"
+                    className="create-product-wizard__bulk-import-button"
+                    onClick={() => setIsBulkImportOpen(true)}
+                    disabled={isSubmitting}
+                  >
+                    {CREATE_PRODUCT_MODAL_UI.BULK_IMPORT_OPEN}
+                  </button>
+                ) : null
+              }
+            />
           ) : null}
           {wizard.stepId === "pickup" ? (
             <CreateProductPickupSection

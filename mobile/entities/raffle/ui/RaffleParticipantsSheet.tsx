@@ -6,12 +6,15 @@ import {
   FlatList,
   Modal,
   Pressable,
+  StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useWholesalePriceSheetAnimation } from "@/entities/product/model/useWholesalePriceSheetAnimation";
 import { pickUserProfilePhotoUrl } from "@/entities/user/lib/pickUserProfilePhotoUrl";
 import { DEFAULT_USER_AVATAR_URL } from "@/entities/user/model/constants";
 import { RAFFLE_PARTICIPANTS_SHEET_UI } from "@/shared/config";
@@ -19,8 +22,8 @@ import { pluralizeRu } from "@/shared/lib/pluralizeRu";
 import { formatIntegerGroupRu } from "@/shared/lib/rubPriceInput";
 import { useRaffleParticipantsSheetStyles } from "@/shared/theme/raffleParticipantsSheetStyles";
 import { AppButton } from "@/shared/ui/AppButton";
-import { ModalSheetGradientBackdrop } from "@/shared/ui/ModalSheetGradientBackdrop";
 
+import { RAFFLE_PARTICIPANTS_SHEET_ANIMATION } from "../lib/raffleParticipantsSheetAnimation";
 import { useRaffleParticipantsQuery } from "../model/useRaffleParticipantsQuery";
 
 const SKELETON_ROWS = 6;
@@ -61,12 +64,18 @@ export const RaffleParticipantsSheet = ({
 }: RaffleParticipantsSheetProps) => {
   const styles = useRaffleParticipantsSheetStyles();
   const insets = useSafeAreaInsets();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const sheetMaxWidth = resolveSheetMaxWidth(windowWidth);
+  const sheetSlideDistance = Math.round(windowHeight * 0.92);
+  const { modalVisible, backdropAnimatedStyle, sheetAnimatedStyle } =
+    useWholesalePriceSheetAnimation(visible, sheetSlideDistance, {
+      enterMs: RAFFLE_PARTICIPANTS_SHEET_ANIMATION.enterMs,
+      exitMs: RAFFLE_PARTICIPANTS_SHEET_ANIMATION.exitMs,
+    });
   const router = useRouter();
   const participantsQuery = useRaffleParticipantsQuery({
     raffleId,
-    enabled: visible,
+    enabled: visible || modalVisible,
   });
 
   const data = participantsQuery.data ?? null;
@@ -165,18 +174,32 @@ export const RaffleParticipantsSheet = ({
     );
   }
 
+  if (!modalVisible) {
+    return null;
+  }
+
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal
+      visible={modalVisible}
+      transparent
+      animationType="none"
+      onRequestClose={onClose}
+    >
       <View style={styles.overlay}>
-        <ModalSheetGradientBackdrop />
-        <Pressable
-          style={styles.dismiss}
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel={RAFFLE_PARTICIPANTS_SHEET_UI.CLOSE}
-        />
-        <View
-          style={[styles.panel, { maxWidth: sheetMaxWidth }]}
+        {/* Затемнение: fade opacity, без slide снизу (паритет web __scrim). */}
+        <Animated.View
+          style={[styles.dismiss, backdropAnimatedStyle]}
+          pointerEvents="box-none"
+        >
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel={RAFFLE_PARTICIPANTS_SHEET_UI.CLOSE}
+          />
+        </Animated.View>
+        <Animated.View
+          style={[styles.panel, { maxWidth: sheetMaxWidth }, sheetAnimatedStyle]}
           accessibilityViewIsModal
         >
           <View style={styles.header}>
@@ -194,7 +217,7 @@ export const RaffleParticipantsSheet = ({
           </View>
           <Text style={styles.hint}>{RAFFLE_PARTICIPANTS_SHEET_UI.HINT}</Text>
           <View style={styles.body}>{body}</View>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );

@@ -1,12 +1,15 @@
+/** Паритет web `--product-card-radius` (`productCardTokens.css`). */
+export const PRODUCT_CARD_RADIUS = 24;
+
 /** Пиксель-паритет с `client/.../product-card/ProductCardMobileCatalog.css` (1rem = 16px). */
 export const PRODUCT_CARD_MOBILE_CATALOG_LAYOUT = {
   bottomPadding: 10,
   contentInsetX: 10,
   bodyGap: 4,
-  /** `--product-card-radius` 16px − 1px */
-  imageTopRadius: 15,
+  /** `--product-card-radius` − 1px */
+  imageTopRadius: PRODUCT_CARD_RADIUS - 1,
   /** `--product-card-inner-radius` (= radius * 10/16) */
-  imageBottomRadius: 10,
+  imageBottomRadius: Math.round((PRODUCT_CARD_RADIUS * 10) / 16),
   /** 2 строки названия (14/20) — место бывшего рейтинга. */
   headingHeight: 40,
   priceHeight: 21,
@@ -42,9 +45,9 @@ export const PRODUCT_CARD_DESKTOP_LAYOUT = {
   bodyGap: 5.12,
   imageBleedX: 8,
   imageBleedTop: 6.08,
-  /** `--product-card-radius` 16 − 2 */
-  imageTopRadius: 14,
-  imageBottomRadius: 10,
+  /** `--product-card-radius` − 2 */
+  imageTopRadius: PRODUCT_CARD_RADIUS - 2,
+  imageBottomRadius: Math.round((PRODUCT_CARD_RADIUS * 10) / 16),
 } as const;
 
 export type ProductCardMobileCatalogLayout = typeof PRODUCT_CARD_MOBILE_CATALOG_LAYOUT;

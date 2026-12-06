@@ -17,6 +17,7 @@ import { useViewerRegionPickerSheetAnimation } from "@/entities/region/model/use
 import { VIEWER_REGION_PICKER_SHEET_ANIMATION } from "@/entities/region/lib/viewerRegionPickerSheetAnimation";
 import { REGION_UI } from "@/shared/config";
 import { useRegisterBlockingOverlay } from "@/shared/lib/useBlockingOverlayOccupancy";
+import { MODAL_SHEET_PANEL_TOP_RADIUS } from "@/shared/lib/modalSheetLayout";
 import { createThemedStyles } from "@/shared/theme/createThemedStyles";
 import { ModalSheetGradientBackdrop } from "@/shared/ui/ModalSheetGradientBackdrop";
 import { SquircleView } from "@/shared/ui/SquircleView";
@@ -26,8 +27,8 @@ const SHEET_MAX_HEIGHT_PX = VIEWER_REGION_PICKER_SHEET_ANIMATION.maxHeightPx;
 /** Паритет web `@media (min-width: 641px) max-width: min(26rem, 100%)`. */
 const SHEET_DESKTOP_BREAKPOINT_PX = 641;
 const SHEET_DESKTOP_MAX_WIDTH_PX = 416;
-/** Паритет web `--viewer-region-radius: 2rem`. */
-const SHEET_TOP_RADIUS = 32;
+/** Паритет web `--viewer-region-radius` / `--iz-radius-sheet`. */
+const SHEET_TOP_RADIUS = MODAL_SHEET_PANEL_TOP_RADIUS;
 const SHEET_INLINE_PADDING = 16;
 
 type RuRegionPickerSheetProps = {

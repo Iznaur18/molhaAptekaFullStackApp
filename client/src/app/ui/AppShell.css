@@ -755,10 +755,11 @@
   padding-top: 0.5rem;
   padding-bottom: 0.5rem;
   padding-left: 1rem;
-  border-color: color-mix(in srgb, var(--iz-color-text) 6%, transparent);
+  /* Обводка как `.boost-home-section`, без тени. */
+  border-color: color-mix(in srgb, var(--iz-color-border) 45%, var(--iz-color-surface));
   border-radius: 999px;
   background: var(--iz-color-surface);
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--iz-color-text) 6%, transparent);
+  box-shadow: none;
 }
 
 .app-shell--header-v2
@@ -769,7 +770,7 @@
 }
 
 .app-shell--header-v2 .app-shell__header-search .search-input__field:hover {
-  border-color: color-mix(in srgb, var(--iz-color-text) 14%, transparent);
+  border-color: color-mix(in srgb, var(--iz-color-border) 70%, var(--iz-color-surface));
 }
 
 .app-shell--header-v2 .app-shell__header-search .search-input__field:focus {

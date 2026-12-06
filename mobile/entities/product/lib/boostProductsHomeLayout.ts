@@ -1,8 +1,8 @@
-/** Паритет web `BoostProductsHomeSection.css`: clamp(8.5rem, 23%, 11rem), gap 10. */
+/** Паритет web `BoostProductsHomeSection.css`: clamp(6.75rem, 18%, 8.5rem), gap 10. */
 export const BOOST_HOME_CARD_GAP = 10;
-export const BOOST_HOME_CARD_MIN_WIDTH = 136;
-export const BOOST_HOME_CARD_MAX_WIDTH = 176;
-export const BOOST_HOME_CARD_WIDTH_RATIO = 0.23;
+export const BOOST_HOME_CARD_MIN_WIDTH = 108;
+export const BOOST_HOME_CARD_MAX_WIDTH = 136;
+export const BOOST_HOME_CARD_WIDTH_RATIO = 0.18;
 export const BOOST_HOME_SECTION_PADDING = 14;
 export const BOOST_HOME_SECTION_RADIUS = 28;
 export const BOOST_HOME_HEADER_GAP = 10;
