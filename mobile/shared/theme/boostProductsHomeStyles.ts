@@ -43,9 +43,11 @@ export const useBoostProductsHomeSectionStyles = createThemedStyles((theme) => (
     width: BOOST_HOME_ICON_SIZE,
     height: BOOST_HOME_ICON_SIZE,
     borderRadius: BOOST_HOME_ICON_RADIUS,
+    borderWidth: 1,
+    borderColor: theme.colors.accent,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: theme.colors.actionSoft,
+    backgroundColor: theme.colors.accentSoft,
   },
   headings: {
     flex: 1,
@@ -162,6 +164,8 @@ export const useBoostProductMiniCardStyles = createThemedStyles((theme) => ({
     fontSize: 11.5,
     fontWeight: theme.typography.fontWeightMedium,
     lineHeight: 14.5,
+    /** Строго 3 строки (numberOfLines + maxHeight). */
+    maxHeight: 14.5 * 3,
     color: theme.colors.text,
   },
   priceBelow: {

@@ -2661,6 +2661,9 @@ export const CREATE_PRODUCT_UI = {
   AFFILIATE_TOGGLE_PENDING: "Обновляем партнёрку…",
   AFFILIATE_MODAL_TITLE: "Партнёрская услуга",
   AFFILIATE_MODAL_PERCENT_LABEL: "Процент партнёру, %",
+  AFFILIATE_MODAL_PAYOUT_ARIA: "Способ выплаты партнёру",
+  AFFILIATE_MODAL_PAYOUT_POINTS: "Баллы",
+  AFFILIATE_MODAL_PAYOUT_RUB_DEBT: "Долг рублями",
   AFFILIATE_MODAL_SAVE: "Сохранить",
   AFFILIATE_MODAL_CLOSE: "Закрыть",
   AFFILIATE_MODAL_HINT:
@@ -3245,6 +3248,7 @@ export const AFFILIATE_SALES_UI = {
   NAME_FALLBACK: "—",
   PERCENT: "Процент",
   AMOUNT: "Выплата партнёру",
+  AMOUNT_RUB_DEBT: "Долг партнёру, ₽",
   DATE: "Заказ от",
   STATUS: {
     pending: "Выплата после подтверждения",
@@ -3252,6 +3256,7 @@ export const AFFILIATE_SALES_UI = {
     skipped_no_program: "Партнёрка была выключена",
     skipped_antifraud: "Выплата отклонена",
   },
+  STATUS_RUB_DEBT: "Долг рублями",
 } as const;
 
 export const AFFILIATE_LISTINGS_PAGE_UI = {
@@ -3263,12 +3268,10 @@ export const AFFILIATE_LISTINGS_PAGE_UI = {
   EARNINGS_TITLE: "Начисления за приведённых",
   EARNINGS_EMPTY: "Пока нет выплат — делитесь ссылками с бейджем «Партнёрам %»",
   EARNINGS_AMOUNT: "Сумма",
+  EARNINGS_AMOUNT_RUB_DEBT: "Должен продавец, ₽",
   EARNINGS_PERCENT: "Процент",
   EARNINGS_DATE: "Дата",
   EARNINGS_PRODUCT: "Товар",
-  SELLER_PAYOUT_HINT:
-    "Если вы продавец с партнёркой на объявлении: при подтверждении заказа % списывается со свободных баллов лояльности.",
-  LOYALTY_BALANCE: "Ваши баллы",
 } as const;
 
 export const USER_DATA_CONFIRMATION_PROFILE_PAGE_UI = {

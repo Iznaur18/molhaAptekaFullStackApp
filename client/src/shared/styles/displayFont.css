@@ -26,8 +26,8 @@
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   gap: 0.6rem;
-  /* Сверху 0: зазор = marginBottom буста (space-2), как розыгрыш→буст. */
-  margin: 0 0 var(--iz-space-3);
+  /* Сверху и снизу space-2: как marginBottom буста (буст→tabs = tabs→сетка). */
+  margin: 0 0 var(--iz-space-2);
   padding-inline: var(--app-shell-content-inline-padding, var(--iz-space-4));
   font-family: inherit;
   font-size: 0.95rem;

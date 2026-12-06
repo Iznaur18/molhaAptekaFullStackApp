@@ -5,11 +5,11 @@ import { createThemedStyles } from "@/shared/theme/createThemedStyles";
 
 /**
  * Паритет web `.home-feed-section-tabs` / `.home-feed-sellers` / SearchInput.css.
- * Web: `margin: 0 0 space-3` — зазор сверху даёт `marginBottom` буста (= space-2).
+ * Web: `margin: 0 0 space-2` — tabs→сетка = буст→tabs (= space-2).
  * Mobile: listHeader `gap` 8 + boost `marginBottom` space-2 → `marginTop: -space-2`,
  * иначе boost→tabs = 24; с компенсацией = 8 (как розыгрыш→буст).
- * marginBottom: каталог — sibling FlatList (не в gap) → полный space-3 = 12.
- * sellers/categories в header: `afterTabs` −gap, иначе tabs→panel = 20.
+ * marginBottom space-2: каталог — sibling FlatList (не в gap).
+ * sellers/categories в header: `afterTabs` −gap, иначе tabs→panel = gap+space-2.
  */
 export const useHomeFeedSectionTabStyles = createThemedStyles((theme) => ({
   row: {
@@ -17,7 +17,7 @@ export const useHomeFeedSectionTabStyles = createThemedStyles((theme) => ({
     /** Web `.home-feed-section-tabs { gap: 0.6rem }` */
     gap: 9.6,
     marginTop: -theme.spacing[2],
-    marginBottom: theme.spacing[3],
+    marginBottom: theme.spacing[2],
   },
   tab: {
     flex: 1,
@@ -43,7 +43,7 @@ export const useHomeFeedSectionTabStyles = createThemedStyles((theme) => ({
   tabLabelActive: {
     color: theme.colors.action,
   },
-  /** Компенсация listHeader gap после tabs (итог tabs→panel = space-3). */
+  /** Компенсация listHeader gap после tabs (итог tabs→panel = space-2). */
   afterTabs: {
     marginTop: -HOME_FEED_SECTION_GAP,
   },

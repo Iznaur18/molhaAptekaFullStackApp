@@ -69,7 +69,7 @@ test("sheet активации промокода совпадает с web whol
   assert.match(sheet, /AppButton/);
   assert.match(sheet, /CODE_LABEL/);
   assert.doesNotMatch(sheet, /animationType="slide"/);
-  assert.match(styles, /maxWidth: "100%"/);
+  assert.match(styles, /maxWidth: WS\.maxWidth/);
   assert.match(layout, /maxWidth: 480/);
   assert.match(animation, /deferEnterUntilPaint: true/);
 });

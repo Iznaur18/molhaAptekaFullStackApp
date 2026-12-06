@@ -212,6 +212,7 @@ const buildItemsWithPriceSnapshot = (
       sellerUserId: snapshot.sellerId,
       affiliateEnabled: snapshot.affiliateEnabled === true,
       affiliatePercent: snapshot.affiliatePercent,
+      affiliatePayoutMode: snapshot.affiliatePayoutMode,
     });
     const pickup = pickupByProductId?.[productKey] ?? null;
 
@@ -411,7 +412,7 @@ export const fetchAvailableProductsForOrder = async (productIds) => {
       // productDeliveryCarrier обязателен: у ЛОБО оба старых флага сняты,
       // и без явного поля resolveProductDeliveryCarrier возвращал null —
       // заказ падал с «Доставка недоступна для одного из товаров».
-      "_id productPrice productName loyaltyPointsPerUnit productSeller productPickupAddress productPickupLat productPickupLon productPickupLocations productPickupEnabled productDeliveryEnabled productCourierDeliveryEnabled productDeliveryCarrier productRegionCode productWholesaleEnabled productWholesaleMinQty productWholesalePrice affiliateEnabled affiliatePercent productBuyNFreeEnabled productBuyNFreeThreshold productPointsSaleEnabled productPointsPrice productPointsPerBuyerLimit",
+      "_id productPrice productName loyaltyPointsPerUnit productSeller productPickupAddress productPickupLat productPickupLon productPickupLocations productPickupEnabled productDeliveryEnabled productCourierDeliveryEnabled productDeliveryCarrier productRegionCode productWholesaleEnabled productWholesaleMinQty productWholesalePrice affiliateEnabled affiliatePercent affiliatePayoutMode productBuyNFreeEnabled productBuyNFreeThreshold productPointsSaleEnabled productPointsPrice productPointsPerBuyerLimit",
     )
     .lean();
 
@@ -443,6 +444,8 @@ export const fetchAvailableProductsForOrder = async (productIds) => {
       wholesalePrice: product.productWholesalePrice ?? null,
       affiliateEnabled: product.affiliateEnabled === true,
       affiliatePercent: Math.floor(Number(product.affiliatePercent) || 0),
+      affiliatePayoutMode:
+        product.affiliatePayoutMode === "rubDebt" ? "rubDebt" : "points",
       buyNFreeEnabled: product.productBuyNFreeEnabled === true,
       buyNFreeThreshold: product.productBuyNFreeThreshold ?? null,
     };
@@ -758,7 +761,7 @@ export async function createOrder({
       await assertProductsPurchasableViaCart([productId]);
       const product = await ProductModel.findById(productId)
         .select(
-          "loyaltyPointsPerUnit productSeller productPickupAddress productPickupLat productPickupLon productPickupLocations productPickupEnabled productDeliveryEnabled productCourierDeliveryEnabled productRegionCode affiliateEnabled affiliatePercent productBuyNFreeEnabled productBuyNFreeThreshold productPointsSaleEnabled productPointsPrice",
+          "loyaltyPointsPerUnit productSeller productPickupAddress productPickupLat productPickupLon productPickupLocations productPickupEnabled productDeliveryEnabled productCourierDeliveryEnabled productRegionCode affiliateEnabled affiliatePercent affiliatePayoutMode productBuyNFreeEnabled productBuyNFreeThreshold productPointsSaleEnabled productPointsPrice",
         )
         .lean();
       if (!product) {
@@ -791,6 +794,8 @@ export async function createOrder({
         wholesalePrice: null,
         affiliateEnabled: product.affiliateEnabled === true,
         affiliatePercent: Math.floor(Number(product.affiliatePercent) || 0),
+        affiliatePayoutMode:
+          product.affiliatePayoutMode === "rubDebt" ? "rubDebt" : "points",
         buyNFreeEnabled: product.productBuyNFreeEnabled === true,
         buyNFreeThreshold: product.productBuyNFreeThreshold ?? null,
       };

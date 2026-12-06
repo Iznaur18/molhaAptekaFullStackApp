@@ -59,3 +59,15 @@ test("resolveAffiliateEnableLoyaltyGate allows zero required payout", () => {
   assert.equal(ok.ok, true);
   assert.equal(ok.required, 0);
 });
+
+test("resolveAffiliateEnableLoyaltyGate skips points for rubDebt", () => {
+  const ok = resolveAffiliateEnableLoyaltyGate({
+    productPrice: 1000,
+    affiliatePercent: 10,
+    loyaltyPointsBalance: 0,
+    loyaltyPointsReserved: 0,
+    affiliatePayoutMode: "rubDebt",
+  });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.required, 0);
+});

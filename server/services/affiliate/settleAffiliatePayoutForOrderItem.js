@@ -7,6 +7,8 @@ import {
   AFFILIATE_LINE_STATUS_PENDING,
   AFFILIATE_LINE_STATUS_SKIPPED_ANTIFRAUD,
   AFFILIATE_LINE_STATUS_SKIPPED_NO_PROGRAM,
+  AFFILIATE_PAYOUT_MODE_POINTS,
+  AFFILIATE_PAYOUT_MODE_RUB_DEBT,
   AFFILIATE_PERCENT_MAX,
   AFFILIATE_PERCENT_MIN,
   computeAffiliatePayoutAmount,
@@ -70,7 +72,7 @@ export async function settleAffiliatePayoutForOrderItem({
   const productId = normalizeId(targetItem.productId?._id ?? targetItem.productId);
   const product = productId
     ? await ProductModel.findById(productId)
-        .select("affiliateEnabled affiliatePercent")
+        .select("affiliateEnabled affiliatePercent affiliatePayoutMode")
         .session(session)
         .lean()
     : null;
@@ -80,6 +82,7 @@ export async function settleAffiliatePayoutForOrderItem({
   if (percent < AFFILIATE_PERCENT_MIN || percent > AFFILIATE_PERCENT_MAX) {
     percent = 0;
   }
+  const isRubDebt = product?.affiliatePayoutMode === AFFILIATE_PAYOUT_MODE_RUB_DEBT;
 
   if (!enabled || percent <= 0) {
     targetItem.affiliateStatus = AFFILIATE_LINE_STATUS_SKIPPED_NO_PROGRAM;
@@ -105,6 +108,33 @@ export async function settleAffiliatePayoutForOrderItem({
   const orderId = normalizeId(order._id);
   const itemId = normalizeId(targetItem._id);
   const sourceId = `affiliate_payout:${orderId}:${itemId}`;
+
+  // Долг рублями: фиксируем сумму на позиции, без LP ledger / баллов.
+  if (isRubDebt) {
+    if (targetItem.affiliateStatus === AFFILIATE_LINE_STATUS_PAID) {
+      return { paid: Number(targetItem.affiliateAmount) || amount, skipped: true };
+    }
+    targetItem.affiliateStatus = AFFILIATE_LINE_STATUS_PAID;
+    targetItem.affiliateAmount = amount;
+    targetItem.affiliatePercentUsed = percent;
+    targetItem.affiliatePaidAt = new Date();
+    targetItem.affiliatePayoutMode = AFFILIATE_PAYOUT_MODE_RUB_DEBT;
+    logMoneyEvent("info", "affiliate_payout_rub_debt", {
+      userId: String(sellerId),
+      referrerUserId: String(referrerUserId),
+      orderId,
+      orderItemId: itemId,
+      amount,
+      currency: "RUB_DEBT",
+      ledgerKey: sourceId,
+    });
+    return {
+      paid: amount,
+      skipped: false,
+      referrerUserId,
+      deferNotification: false,
+    };
+  }
 
   const existing = await AffiliateLedgerEntryModel.findOne({
     entryType: AFFILIATE_LEDGER_ENTRY_PAYOUT,
@@ -180,6 +210,7 @@ export async function settleAffiliatePayoutForOrderItem({
   targetItem.affiliateAmount = amount;
   targetItem.affiliatePercentUsed = percent;
   targetItem.affiliatePaidAt = new Date();
+  targetItem.affiliatePayoutMode = AFFILIATE_PAYOUT_MODE_POINTS;
 
   logMoneyEvent("info", "affiliate_payout", {
     userId: String(sellerId),

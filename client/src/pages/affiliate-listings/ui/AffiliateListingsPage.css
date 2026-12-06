@@ -112,6 +112,16 @@
   color: var(--iz-color-text);
 }
 
+a.affiliate-listings-page__deal-title-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+a.affiliate-listings-page__deal-title-link:hover {
+  color: var(--iz-color-action);
+}
+
 .affiliate-listings-page__deal-status {
   flex: 0 0 auto;
   padding: 0.2rem 0.55rem;
@@ -166,6 +176,17 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--iz-color-text);
+}
+
+.affiliate-listings-page__deal-fact-link {
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.affiliate-listings-page__deal-fact-link:hover {
+  color: var(--iz-color-action);
 }
 
 .affiliate-listings-page__deal-fact_accent dd {

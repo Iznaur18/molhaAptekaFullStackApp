@@ -73,6 +73,7 @@ export const PRODUCT_POINTS_SALE_FORCED_OFF_FIELDS = Object.freeze({
   productRentalEnabled: false,
   affiliateEnabled: false,
   affiliatePercent: 0,
+  affiliatePayoutMode: "points",
   loyaltyPointsPerUnit: 0,
 });
 

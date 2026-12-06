@@ -56,8 +56,11 @@ test("RaffleProductsPage: web parity hero/organizers/progress/manage", () => {
   assert.match(styles, /productsBlockMarginTop/);
   assert.match(styles, /manageDesktopMarginBottom/);
   assert.match(styles, /summarySideHeaderMarginTopWide/);
+  assert.match(styles, /summarySideWideGap/);
   assert.match(styles, /headerCardWide:/);
   assert.match(styles, /progressWide:/);
+  assert.match(layout, /summarySideHeaderMarginTopWide: 0/);
+  assert.match(page, /Чипы на всю ширину/);
   assert.match(media, /blurBackground/);
   assert.match(media, /mediaBlurBgVideo/);
   assert.match(media, /MEDIA_BLUR_RADIUS = 28/);

@@ -1,5 +1,14 @@
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import { Platform, StyleSheet, View } from "react-native";
+import Animated, {
+  cancelAnimation,
+  Easing,
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import {
@@ -15,6 +24,9 @@ import { useAppTheme } from "@/shared/theme/AppThemeProvider";
 import { AppText } from "@/shared/ui/AppText";
 
 const L = PRODUCT_CARD_PROMOTION_RIBBON_LAYOUT;
+
+/** Паритет web `product-card-promotion-ribbon-shine` 4.5s. */
+const SHINE_DURATION_MS = 4500;
 
 const TIER_LABEL: Record<ProductCardPromotionTier, string> = {
   [PRODUCT_CARD_PROMOTION_TIER.GOLD]: PRODUCT_CARD_UI.PROMOTED_BADGE,
@@ -36,11 +48,35 @@ export const ProductCardPromotionCornerFlag = ({
   insetLeft = L.insetLeft,
 }: ProductCardPromotionCornerFlagProps) => {
   const theme = useAppTheme();
-  const gradientId = useId().replace(/:/g, "");
+  const uid = useId().replace(/:/g, "");
+  const fillGradientId = `promo-fill-${uid}`;
+  const shineGradientId = `promo-shine-${uid}`;
   const label = TIER_LABEL[tier];
   const gradient = resolveProductCardPromotionRibbonGradient(tier, theme.colors);
   const letterSpacing = L.fontSize * L.letterSpacingEm;
   const lineHeight = L.fontSize * L.lineHeightRatio;
+  const shineProgress = useSharedValue(0);
+
+  useEffect(() => {
+    shineProgress.value = withRepeat(
+      withTiming(1, {
+        duration: SHINE_DURATION_MS,
+        easing: Easing.inOut(Easing.ease),
+      }),
+      -1,
+      false,
+    );
+    return () => cancelAnimation(shineProgress);
+  }, [shineProgress]);
+
+  const shineStyle = useAnimatedStyle(() => ({
+    transform: [
+      {
+        /* 0→45% цикл: −130%→130%; дальше держим справа (как CSS keyframes). */
+        translateX: `${interpolate(shineProgress.value, [0, 0.45, 1], [-130, 130, 130])}%`,
+      },
+    ],
+  }));
 
   return (
     <View
@@ -71,14 +107,27 @@ export const ProductCardPromotionCornerFlag = ({
       >
         <Svg width="100%" height="100%" preserveAspectRatio="none">
           <Defs>
-            <LinearGradient id={gradientId} x1="0" y1="1" x2="1" y2="0">
+            <LinearGradient id={fillGradientId} x1="0" y1="1" x2="1" y2="0">
               <Stop offset="0" stopColor={gradient.start} />
               <Stop offset="1" stopColor={gradient.end} />
             </LinearGradient>
           </Defs>
-          <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />
+          <Rect width="100%" height="100%" fill={`url(#${fillGradientId})`} />
         </Svg>
       </View>
+      <Animated.View pointerEvents="none" style={[styles.shine, shineStyle]}>
+        <Svg width="100%" height="100%" preserveAspectRatio="none">
+          <Defs>
+            {/* ~105deg: transparent → white 42% → transparent */}
+            <LinearGradient id={shineGradientId} x1="0" y1="0.35" x2="1" y2="0.65">
+              <Stop offset="0.38" stopColor="#ffffff" stopOpacity="0" />
+              <Stop offset="0.5" stopColor="#ffffff" stopOpacity="0.42" />
+              <Stop offset="0.62" stopColor="#ffffff" stopOpacity="0" />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill={`url(#${shineGradientId})`} />
+        </Svg>
+      </Animated.View>
       <AppText
         style={[
           styles.text,
@@ -111,6 +160,9 @@ const styles = StyleSheet.create({
   gradientClip: {
     ...StyleSheet.absoluteFillObject,
     overflow: "hidden",
+  },
+  shine: {
+    ...StyleSheet.absoluteFillObject,
   },
   text: {
     fontWeight: L.fontWeight,

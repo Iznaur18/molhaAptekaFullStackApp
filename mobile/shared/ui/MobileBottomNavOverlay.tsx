@@ -213,7 +213,8 @@ const useStyles = createThemedStyles((theme) => ({
   badgeText: {
     fontSize: 8.8,
     fontWeight: theme.typography.fontWeightBold,
-    color: theme.colors.onContrast,
+    /* Не onContrast: в dark он тёмный (под silver action), на danger нужен белый. */
+    color: "#ffffff",
     lineHeight: 8.8,
   },
 }));

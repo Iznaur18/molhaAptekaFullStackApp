@@ -1,3 +1,4 @@
+import { formatPriceRub } from "@izibuy/shared-lib";
 import { useQuery } from "@tanstack/react-query";
 import { Text, View } from "react-native";
 
@@ -47,50 +48,59 @@ export const AffiliateEarningsPanel = ({
   return (
     <View style={styles.card} accessibilityLabel={AFFILIATE_LISTINGS_PAGE_UI.ARIA}>
       <Text style={styles.title}>{AFFILIATE_LISTINGS_PAGE_UI.EARNINGS_TITLE}</Text>
-      <Text style={styles.hint}>{AFFILIATE_LISTINGS_PAGE_UI.SELLER_PAYOUT_HINT}</Text>
-      <Text style={styles.meta}>
-        {AFFILIATE_LISTINGS_PAGE_UI.LOYALTY_BALANCE}:{" "}
-        {earnings?.loyaltyPointsBalance ?? 0}
-      </Text>
       {(earnings?.rows?.length ?? 0) === 0 ? (
         <Text style={styles.empty}>{AFFILIATE_LISTINGS_PAGE_UI.EARNINGS_EMPTY}</Text>
       ) : (
         <View style={styles.list}>
-          {earnings?.rows.map((row, index) => (
-            <AffiliateDealCard
-              key={row.sourceId ?? `${row.orderId}-${row.paidAt}-${index}`}
-              title={row.productName || AFFILIATE_LISTINGS_PAGE_UI.EARNINGS_PRODUCT}
-              status="paid"
-              statusLabel={AFFILIATE_SALES_UI.STATUS.paid}
-              facts={[
-                {
-                  label: AFFILIATE_SALES_UI.SELLER,
-                  value: row.sellerName || AFFILIATE_SALES_UI.NAME_FALLBACK,
-                },
-                {
-                  label: AFFILIATE_SALES_UI.BUYER,
-                  value: row.buyerName || AFFILIATE_SALES_UI.NAME_FALLBACK,
-                },
-                {
-                  label: AFFILIATE_LISTINGS_PAGE_UI.EARNINGS_AMOUNT,
-                  value: String(row.amount),
-                  accent: true,
-                },
-                {
-                  label: AFFILIATE_LISTINGS_PAGE_UI.EARNINGS_PERCENT,
-                  value:
-                    row.percentUsed == null
-                      ? AFFILIATE_SALES_UI.NAME_FALLBACK
-                      : `${row.percentUsed}%`,
-                },
-              ]}
-              dateLabel={
-                row.paidAt
-                  ? new Date(row.paidAt).toLocaleString("ru-RU")
-                  : AFFILIATE_SALES_UI.NAME_FALLBACK
-              }
-            />
-          ))}
+          {earnings?.rows.map((row, index) => {
+            const isRubDebt = row.payoutMode === "rubDebt";
+            return (
+              <AffiliateDealCard
+                key={row.sourceId ?? `${row.orderId}-${row.paidAt}-${index}`}
+                title={row.productName || AFFILIATE_LISTINGS_PAGE_UI.EARNINGS_PRODUCT}
+                titleHref={row.productId ? `/product/${row.productId}` : null}
+                status="paid"
+                statusLabel={
+                  isRubDebt
+                    ? AFFILIATE_SALES_UI.STATUS_RUB_DEBT
+                    : AFFILIATE_SALES_UI.STATUS.paid
+                }
+                facts={[
+                  {
+                    label: AFFILIATE_SALES_UI.SELLER,
+                    value: row.sellerName || AFFILIATE_SALES_UI.NAME_FALLBACK,
+                    href: row.sellerUserId ? `/user/${row.sellerUserId}` : null,
+                  },
+                  {
+                    label: AFFILIATE_SALES_UI.BUYER,
+                    value: row.buyerName || AFFILIATE_SALES_UI.NAME_FALLBACK,
+                    href: row.buyerUserId ? `/user/${row.buyerUserId}` : null,
+                  },
+                  {
+                    label: isRubDebt
+                      ? AFFILIATE_LISTINGS_PAGE_UI.EARNINGS_AMOUNT_RUB_DEBT
+                      : AFFILIATE_LISTINGS_PAGE_UI.EARNINGS_AMOUNT,
+                    value: isRubDebt
+                      ? formatPriceRub(row.amount)
+                      : `${row.amount} баллов`,
+                    accent: true,
+                  },
+                  {
+                    label: AFFILIATE_LISTINGS_PAGE_UI.EARNINGS_PERCENT,
+                    value:
+                      row.percentUsed == null
+                        ? AFFILIATE_SALES_UI.NAME_FALLBACK
+                        : `${row.percentUsed}%`,
+                  },
+                ]}
+                dateLabel={
+                  row.paidAt
+                    ? new Date(row.paidAt).toLocaleString("ru-RU")
+                    : AFFILIATE_SALES_UI.NAME_FALLBACK
+                }
+              />
+            );
+          })}
         </View>
       )}
     </View>

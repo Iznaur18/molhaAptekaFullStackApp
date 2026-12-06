@@ -1,5 +1,8 @@
+import { formatPriceRub } from "@izibuy/shared-lib";
+
 import { useMyAffiliateSalesQuery } from "../../../entities/user/model/useMyAffiliateSalesQuery.js";
 import { AFFILIATE_SALES_UI } from "../../../shared/config/appUiCopy.js";
+import { buildUserProfilePath } from "../../../shared/lib/userProfilePaths.js";
 
 import { AffiliateDealCard } from "./AffiliateDealCard.jsx";
 
@@ -52,45 +55,63 @@ export function AffiliateSalesPanel({ isAuthorized }) {
           <p className="affiliate-listings-page__hint">{AFFILIATE_SALES_UI.EMPTY}</p>
         ) : (
           <ul className="affiliate-listings-page__list">
-            {rows.map((row) => (
-              <AffiliateDealCard
-                key={`${row.orderId}-${row.orderItemId}`}
-                title={row.productName}
-                status={row.status}
-                statusLabel={AFFILIATE_SALES_UI.STATUS[row.status] ?? row.status}
-                facts={[
-                  {
-                    label: AFFILIATE_SALES_UI.PARTNER,
-                    value: row.partnerName || AFFILIATE_SALES_UI.NAME_FALLBACK,
-                  },
-                  {
-                    label: AFFILIATE_SALES_UI.BUYER,
-                    value: row.buyerName || AFFILIATE_SALES_UI.NAME_FALLBACK,
-                  },
-                  ...(row.status === "paid"
-                    ? [
-                        {
-                          label: AFFILIATE_SALES_UI.AMOUNT,
-                          value: String(row.amount),
-                          accent: true,
-                        },
-                        {
-                          label: AFFILIATE_SALES_UI.PERCENT,
-                          value:
-                            row.percentUsed == null
-                              ? AFFILIATE_SALES_UI.NAME_FALLBACK
-                              : `${row.percentUsed}%`,
-                        },
-                      ]
-                    : []),
-                ]}
-                dateLabel={`${AFFILIATE_SALES_UI.DATE} ${
-                  row.createdAt
-                    ? new Date(row.createdAt).toLocaleDateString("ru-RU")
-                    : AFFILIATE_SALES_UI.NAME_FALLBACK
-                }`}
-              />
-            ))}
+            {rows.map((row) => {
+              const isRubDebt = row.payoutMode === "rubDebt";
+              const statusLabel =
+                row.status === "paid" && isRubDebt
+                  ? AFFILIATE_SALES_UI.STATUS_RUB_DEBT
+                  : (AFFILIATE_SALES_UI.STATUS[row.status] ?? row.status);
+              return (
+                <AffiliateDealCard
+                  key={`${row.orderId}-${row.orderItemId}`}
+                  title={row.productName}
+                  titleHref={
+                    row.productId
+                      ? `/product/${encodeURIComponent(row.productId)}`
+                      : null
+                  }
+                  status={row.status}
+                  statusLabel={statusLabel}
+                  facts={[
+                    {
+                      label: AFFILIATE_SALES_UI.PARTNER,
+                      value: row.partnerName || AFFILIATE_SALES_UI.NAME_FALLBACK,
+                      href: buildUserProfilePath(row.partnerUserId),
+                    },
+                    {
+                      label: AFFILIATE_SALES_UI.BUYER,
+                      value: row.buyerName || AFFILIATE_SALES_UI.NAME_FALLBACK,
+                      href: buildUserProfilePath(row.buyerUserId),
+                    },
+                    ...(row.status === "paid"
+                      ? [
+                          {
+                            label: isRubDebt
+                              ? AFFILIATE_SALES_UI.AMOUNT_RUB_DEBT
+                              : AFFILIATE_SALES_UI.AMOUNT,
+                            value: isRubDebt
+                              ? formatPriceRub(row.amount)
+                              : `${row.amount} баллов`,
+                            accent: true,
+                          },
+                          {
+                            label: AFFILIATE_SALES_UI.PERCENT,
+                            value:
+                              row.percentUsed == null
+                                ? AFFILIATE_SALES_UI.NAME_FALLBACK
+                                : `${row.percentUsed}%`,
+                          },
+                        ]
+                      : []),
+                  ]}
+                  dateLabel={`${AFFILIATE_SALES_UI.DATE} ${
+                    row.createdAt
+                      ? new Date(row.createdAt).toLocaleDateString("ru-RU")
+                      : AFFILIATE_SALES_UI.NAME_FALLBACK
+                  }`}
+                />
+              );
+            })}
           </ul>
         )}
       </div>

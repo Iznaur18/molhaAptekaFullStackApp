@@ -41,18 +41,15 @@
   text-align: left;
   cursor: pointer;
   border-radius: 0.625rem;
-  transition:
-    background-color 0.15s ease,
-    box-shadow 0.15s ease;
 }
 
-.product-details-seller-preview__header-btn:hover {
-  background: color-mix(in srgb, var(--iz-color-action) 10%, transparent);
-}
-
+.product-details-seller-preview__header-btn:hover,
+.product-details-seller-preview__header-btn:active,
+.product-details-seller-preview__header-btn:focus,
 .product-details-seller-preview__header-btn:focus-visible {
+  background: transparent;
   outline: none;
-  box-shadow: 0 0 0 3px var(--iz-color-accent-ring);
+  box-shadow: none;
 }
 
 .product-details-seller-preview__avatar {
@@ -125,9 +122,10 @@
   gap: 0.625rem;
   min-width: 0;
   padding: 0.625rem 0.7rem;
-  border: 1px solid var(--iz-color-border);
+  border: none;
   border-radius: 0.75rem;
-  background: var(--iz-color-surface-muted);
+  /* Паритет mobile: чип на `bg` поверх карточки `surface-muted`. */
+  background: var(--iz-color-bg);
 }
 
 .product-details-seller-preview__metric-icon {
@@ -137,7 +135,7 @@
   width: 1.875rem;
   height: 1.875rem;
   border-radius: 0.5rem;
-  background: var(--iz-color-surface);
+  background: var(--iz-color-surface-muted);
   color: var(--iz-color-action);
 }
 
@@ -161,13 +159,9 @@
   margin: 0;
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--iz-color-ink);
+  color: var(--iz-color-text);
   line-height: 1.25;
   word-break: break-word;
-}
-
-:root[data-theme="dark"] .product-details-seller-preview__metric-value {
-  color: var(--iz-color-text);
 }
 
 /* 289-ФЗ: площадка не является продавцом */

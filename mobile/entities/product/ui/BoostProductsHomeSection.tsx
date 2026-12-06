@@ -62,7 +62,7 @@ export const BoostProductsHomeSection = ({
       <View style={styles.section} accessibilityLabel={title}>
         <View style={styles.header}>
           <View style={styles.icon} accessibilityElementsHidden>
-            <Zap size={BOOST_HOME_ICON_GLYPH} color={theme.colors.action} />
+            <Zap size={BOOST_HOME_ICON_GLYPH} color={theme.colors.accent} />
           </View>
           {showHeadings ? (
             <View style={styles.headings}>
@@ -103,7 +103,7 @@ export const BoostProductsHomeSection = ({
         isOpen={isViewAllOpen}
         title={title}
         subtitle={HOME_PAGE_UI.CATALOG_HOME_SECTION_BOOST_PRODUCTS_SUBTITLE}
-        headerIcon={<Zap size={BOOST_HOME_ICON_GLYPH} color={theme.colors.action} />}
+        headerIcon={<Zap size={BOOST_HOME_ICON_GLYPH} color={theme.colors.accent} />}
         products={products}
         onClose={() => setIsViewAllOpen(false)}
       />

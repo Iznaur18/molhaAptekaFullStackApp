@@ -153,10 +153,14 @@
   padding: 0 0.2rem;
   border-radius: var(--iz-radius-pill);
   background: var(--iz-color-danger);
-  color: var(--iz-color-on-contrast);
+  color: #ffffff;
   font-size: 0.55rem;
   font-weight: 700;
   line-height: 1;
+}
+
+:root[data-theme="dark"] .mobile-bottom-nav__badge {
+  color: #ffffff;
 }
 
 /* Детали товара (модалка и `/product/:id`) — прячем pill; навигация через «Назад» в dock. */

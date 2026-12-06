@@ -119,17 +119,20 @@ export const useBottomSheetReportModalStyles = createThemedStyles((theme) => ({
     flexDirection: "row",
     gap: theme.spacing[3],
   },
+  /* Паритет web `.app-btn--secondary`. */
   cancelButton: {
     flex: 1,
     paddingVertical: 14,
     borderRadius: 10,
-    backgroundColor: theme.colors.danger,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surfaceMuted,
     alignItems: "center",
   },
   cancelButtonText: {
     fontSize: theme.typography.fontMd,
     fontWeight: theme.typography.fontWeightSemibold,
-    color: theme.colors.onContrast,
+    color: theme.colors.text,
   },
   submitButton: {
     flex: 1,

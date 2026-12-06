@@ -4,7 +4,8 @@
   --boost-home-pad-x: 14px;
   margin: 0 0 var(--iz-space-2);
   padding: 14px 0;
-  border-radius: var(--iz-radius-card-lg);
+  /* Паритет mobile `BOOST_HOME_SECTION_RADIUS` */
+  border-radius: 28px;
   border: 1px solid
     color-mix(in srgb, var(--iz-color-border) 45%, var(--iz-color-surface));
   background: var(--iz-color-surface);
@@ -28,11 +29,13 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
+  box-sizing: border-box;
   width: 38px;
   height: 38px;
+  border: 1px solid var(--iz-color-accent);
   border-radius: var(--iz-radius-md);
-  background: var(--iz-color-action-soft);
-  color: var(--iz-color-action);
+  background: var(--iz-color-accent-soft);
+  color: var(--iz-color-accent);
 }
 
 .boost-home-section__headings {
@@ -115,8 +118,12 @@
   box-sizing: border-box;
 }
 
+/*
+ * 18cqi от секции (container-type), не % от трека:
+ * у `__track` width:max-content → % раздувает ряд до десятков тысяч px.
+ */
 .boost-home-section__item {
-  flex: 0 0 clamp(6.75rem, 18%, 8.5rem);
+  flex: 0 0 clamp(6.75rem, 18cqi, 8.5rem);
   min-width: 0;
 }
 

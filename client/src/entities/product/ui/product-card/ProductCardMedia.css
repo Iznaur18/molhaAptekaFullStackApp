@@ -123,10 +123,11 @@
   content: "";
   position: absolute;
   inset: 0;
+  /* Блик всегда белый: on-contrast в dark тёмный и сливается с лентой. */
   background: linear-gradient(
     105deg,
     transparent 38%,
-    color-mix(in srgb, var(--iz-color-on-contrast) 42%, transparent) 50%,
+    rgb(255 255 255 / 42%) 50%,
     transparent 62%
   );
   transform: translateX(-130%);

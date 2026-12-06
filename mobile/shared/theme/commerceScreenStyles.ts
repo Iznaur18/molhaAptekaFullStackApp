@@ -1256,7 +1256,7 @@ export const useRaffleProductsPageStyles = createThemedStyles((theme, layout) =>
   },
   summarySideWide: {
     flex: 1,
-    gap: 0,
+    gap: L.summarySideWideGap,
   },
   headerCard: {
     gap: 6,
@@ -1293,7 +1293,7 @@ export const useRaffleProductsPageStyles = createThemedStyles((theme, layout) =>
     zIndex: 7,
   },
   organizerChips: {
-    marginBottom: 8,
+    marginBottom: L.organizerChipsBottom,
   },
   organizerChipsRow: {
     flexDirection: "row",

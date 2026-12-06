@@ -904,11 +904,16 @@ export const useInstallmentProgramModalStyles = createThemedStyles((theme, layou
   },
   overlay: {
     flex: 1,
+    alignItems: "center",
     backgroundColor: "rgba(15, 23, 42, 0.45)",
   },
   card: {
     flex: 1,
     flexDirection: "column",
+    width: "100%",
+    /** web `.installment-program-modal` @≥40rem → `max-width: 28rem` */
+    maxWidth: 448,
+    alignSelf: "center",
     height: "100%",
     backgroundColor: theme.colors.surface,
     overflow: "hidden",

@@ -557,6 +557,7 @@ export const useHomeProductActions = ({
             affiliatePercent: percent,
             loyaltyPointsBalance: loyaltyPoints,
             loyaltyPointsReserved,
+            affiliatePayoutMode: sourceProduct?.affiliatePayoutMode,
           });
           if (!gate.ok) {
             setProductDetailsAdminError(gate.message);

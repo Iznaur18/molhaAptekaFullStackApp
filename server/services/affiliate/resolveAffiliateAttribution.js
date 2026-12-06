@@ -26,6 +26,7 @@ export async function resolveAffiliateReferrerUserId(affiliateCode) {
  *   sellerUserId: string;
  *   affiliateEnabled: boolean;
  *   affiliatePercent: number;
+ *   affiliatePayoutMode?: unknown;
  * }} input
  */
 export function resolveOrderLineAffiliateAttribution({
@@ -34,18 +35,33 @@ export function resolveOrderLineAffiliateAttribution({
   sellerUserId,
   affiliateEnabled,
   affiliatePercent,
+  affiliatePayoutMode,
 }) {
+  const payoutMode = affiliatePayoutMode === "rubDebt" ? "rubDebt" : "points";
   if (!referrerUserId) {
-    return { affiliateReferrerUserId: null, affiliateStatus: "none" };
+    return {
+      affiliateReferrerUserId: null,
+      affiliateStatus: "none",
+      affiliatePayoutMode: payoutMode,
+    };
   }
   if (affiliateEnabled !== true || Math.floor(Number(affiliatePercent) || 0) <= 0) {
-    return { affiliateReferrerUserId: null, affiliateStatus: "none" };
+    return {
+      affiliateReferrerUserId: null,
+      affiliateStatus: "none",
+      affiliatePayoutMode: payoutMode,
+    };
   }
   if (referrerUserId === buyerUserId || referrerUserId === sellerUserId) {
-    return { affiliateReferrerUserId: null, affiliateStatus: "none" };
+    return {
+      affiliateReferrerUserId: null,
+      affiliateStatus: "none",
+      affiliatePayoutMode: payoutMode,
+    };
   }
   return {
     affiliateReferrerUserId: referrerUserId,
     affiliateStatus: "pending",
+    affiliatePayoutMode: payoutMode,
   };
 }

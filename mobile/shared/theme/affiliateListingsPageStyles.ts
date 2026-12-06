@@ -55,6 +55,9 @@ export const useAffiliateListingsPageStyles = createThemedStyles((theme) => ({
     lineHeight: 18.7,
     color: theme.colors.text,
   },
+  dealTitleLink: {
+    textDecorationLine: "underline",
+  },
   dealStatus: {
     flexShrink: 0,
     paddingVertical: 3.2,
@@ -102,6 +105,9 @@ export const useAffiliateListingsPageStyles = createThemedStyles((theme) => ({
   },
   dealFactValueAccent: {
     color: theme.colors.action,
+  },
+  dealFactValueLink: {
+    textDecorationLine: "underline",
   },
   dealDate: {
     fontSize: 12,

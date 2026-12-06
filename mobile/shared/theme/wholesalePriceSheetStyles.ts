@@ -12,15 +12,17 @@ export const useWholesalePriceSheetStyles = createThemedStyles((theme) => ({
   backdrop: {
     flex: 1,
     justifyContent: "flex-end",
-    alignItems: "stretch",
+    /** web `.wholesale-price-modal__backdrop { justify-content: center }` по горизонтали */
+    alignItems: "center",
   },
   dismiss: {
     ...StyleSheet.absoluteFillObject,
   },
   panel: {
     width: "100%",
-    maxWidth: "100%",
-    alignSelf: "stretch",
+    /** web `max-width: 30rem` */
+    maxWidth: WS.maxWidth,
+    alignSelf: "center",
     maxHeight: "92%",
     backgroundColor: theme.colors.surface,
     borderTopLeftRadius: WS.borderTopRadius,

@@ -650,6 +650,7 @@ export default function ProductDetailScreen() {
           affiliatePercent: productRecord?.affiliatePercent,
           loyaltyPointsBalance: loyaltyPointsQuery.data?.loyaltyPointsBalance ?? 0,
           loyaltyPointsReserved: loyaltyPointsQuery.data?.loyaltyPointsReserved ?? 0,
+          affiliatePayoutMode: productRecord?.affiliatePayoutMode,
         });
         if (!gate.ok) {
           setManageErrorMessage(gate.message);

@@ -69,6 +69,9 @@ import { applyPointsSaleFields } from "./applyPointsSaleFields.js";
 import { resolveProductDealTermsWrite } from "./productDealTermsFields.js";
 import { PRODUCT_FLASH_SALE_ACTIVE_PRICE_LOCKED_MESSAGE } from "@molha/api-contract";
 import {
+  AFFILIATE_PAYOUT_MODE_POINTS,
+  AFFILIATE_PAYOUT_MODE_RUB_DEBT,
+  AFFILIATE_PAYOUT_MODES,
   AFFILIATE_PERCENT_MAX,
   AFFILIATE_PERCENT_MIN,
   AFFILIATE_PERCENT_REQUIRED_MESSAGE,
@@ -581,10 +584,16 @@ const applyLoyaltyField = async (body, $set, existing, productId) => {
   }
 };
 
+const normalizeAffiliatePayoutMode = (value) => {
+  const mode = String(value ?? "").trim();
+  return AFFILIATE_PAYOUT_MODES.includes(mode) ? mode : AFFILIATE_PAYOUT_MODE_POINTS;
+};
+
 const applyAffiliateFields = async (body, $set, existing) => {
   const hasEnabled = hasBodyField(body, "affiliateEnabled");
   const hasPercent = hasBodyField(body, "affiliatePercent");
-  if (!hasEnabled && !hasPercent) {
+  const hasPayoutMode = hasBodyField(body, "affiliatePayoutMode");
+  if (!hasEnabled && !hasPercent && !hasPayoutMode) {
     return;
   }
 
@@ -593,6 +602,9 @@ const applyAffiliateFields = async (body, $set, existing) => {
   let nextPercent = hasPercent
     ? Math.floor(Number(body.affiliatePercent) || 0)
     : Math.floor(Number(existing.affiliatePercent) || 0);
+  const nextPayoutMode = hasPayoutMode
+    ? normalizeAffiliatePayoutMode(body.affiliatePayoutMode)
+    : normalizeAffiliatePayoutMode(existing.affiliatePayoutMode);
 
   if (!Number.isFinite(nextPercent) || nextPercent < 0) {
     nextPercent = 0;
@@ -609,8 +621,8 @@ const applyAffiliateFields = async (body, $set, existing) => {
     nextPercent = hasPercent ? nextPercent : 0;
   }
 
-  // Только при включении (false→true). Уже включённые с дырой в балансе не трогаем.
-  if (nextEnabled && !wasEnabled) {
+  // Только при включении (false→true). Долг рублями — без баллов.
+  if (nextEnabled && !wasEnabled && nextPayoutMode !== AFFILIATE_PAYOUT_MODE_RUB_DEBT) {
     const productPrice = hasSetField($set, "productPrice")
       ? $set.productPrice
       : existing.productPrice;
@@ -629,6 +641,12 @@ const applyAffiliateFields = async (body, $set, existing) => {
   }
   if (hasEnabled && nextEnabled && !hasPercent) {
     $set.affiliatePercent = nextPercent;
+  }
+  if (hasPayoutMode || (hasEnabled && nextEnabled)) {
+    $set.affiliatePayoutMode = nextPayoutMode;
+  }
+  if (hasEnabled && !nextEnabled && !hasPayoutMode) {
+    $set.affiliatePayoutMode = AFFILIATE_PAYOUT_MODE_POINTS;
   }
 };
 

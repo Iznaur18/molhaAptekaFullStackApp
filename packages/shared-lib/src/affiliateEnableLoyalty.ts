@@ -55,20 +55,25 @@ export type AffiliateEnableLoyaltyGateFail = {
 
 /**
  * Gate for turning affiliate ON (1 unit at product price × %).
+ * `affiliatePayoutMode: "rubDebt"` — без баллов.
  */
 export function resolveAffiliateEnableLoyaltyGate(input: {
   productPrice: unknown;
   affiliatePercent: unknown;
   loyaltyPointsBalance: unknown;
   loyaltyPointsReserved?: unknown;
+  affiliatePayoutMode?: unknown;
 }): AffiliateEnableLoyaltyGateOk | AffiliateEnableLoyaltyGateFail {
-  const required = computeAffiliatePayoutAmount(
-    input.productPrice,
-    input.affiliatePercent,
-  );
   const available = getAffiliateEnableAvailableLoyaltyPoints(
     input.loyaltyPointsBalance,
     input.loyaltyPointsReserved,
+  );
+  if (input.affiliatePayoutMode === "rubDebt") {
+    return { ok: true, required: 0, available };
+  }
+  const required = computeAffiliatePayoutAmount(
+    input.productPrice,
+    input.affiliatePercent,
   );
   if (required <= 0 || available >= required) {
     return { ok: true, required, available };

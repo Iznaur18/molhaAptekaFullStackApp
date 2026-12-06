@@ -30,9 +30,23 @@ import { useKeyboardBottomInset } from "@/shared/lib/useKeyboardBottomInset";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
 import { useWholesalePriceSheetStyles } from "@/shared/theme/wholesalePriceSheetStyles";
 import { AppButton } from "@/shared/ui/AppButton";
+import { ModalSectionTabs } from "@/shared/ui/ModalSectionTabs";
 import { ModalSheetGradientBackdrop } from "@/shared/ui/ModalSheetGradientBackdrop";
 
 type CatalogProduct = Record<string, unknown> & { _id: string };
+
+type AffiliatePayoutMode = "points" | "rubDebt";
+
+const AFFILIATE_PAYOUT_TABS = [
+  {
+    id: "points" as const,
+    label: CREATE_PRODUCT_UI.AFFILIATE_MODAL_PAYOUT_POINTS,
+  },
+  {
+    id: "rubDebt" as const,
+    label: CREATE_PRODUCT_UI.AFFILIATE_MODAL_PAYOUT_RUB_DEBT,
+  },
+] as const;
 
 type AffiliatePercentModalProps = {
   visible: boolean;
@@ -62,6 +76,7 @@ export const AffiliatePercentModal = ({
   const loyaltyStatusQuery = useMyLoyaltyPointsStatusQuery(visible);
 
   const [percent, setPercent] = useState(String(AFFILIATE_MANAGE_DEFAULT_PERCENT));
+  const [payoutMode, setPayoutMode] = useState<AffiliatePayoutMode>("points");
   const [error, setError] = useState("");
 
   const productId = product?._id != null ? String(product._id) : "";
@@ -76,6 +91,7 @@ export const AffiliatePercentModal = ({
       return;
     }
     setError("");
+    setPayoutMode(product.affiliatePayoutMode === "rubDebt" ? "rubDebt" : "points");
     const existing = Math.floor(Number(product.affiliatePercent) || 0);
     setPercent(
       String(
@@ -101,6 +117,7 @@ export const AffiliatePercentModal = ({
         affiliatePercent: nextPercent,
         loyaltyPointsBalance: loyaltyStatusQuery.data?.loyaltyPointsBalance ?? 0,
         loyaltyPointsReserved: loyaltyStatusQuery.data?.loyaltyPointsReserved ?? 0,
+        affiliatePayoutMode: payoutMode,
       });
       if (!gate.ok) {
         setError(gate.message);
@@ -114,6 +131,7 @@ export const AffiliatePercentModal = ({
         body: {
           affiliatePercent: nextPercent,
           affiliateEnabled: true,
+          affiliatePayoutMode: payoutMode,
         },
       });
       onSaved?.(updated as CatalogProduct);
@@ -178,6 +196,15 @@ export const AffiliatePercentModal = ({
               placeholderTextColor={theme.colors.textMuted}
               onChangeText={(text) => setPercent(keepDigitsOnly(text))}
               {...textInputFocusScrollProps}
+            />
+            <ModalSectionTabs
+              variant="segment"
+              tabs={AFFILIATE_PAYOUT_TABS}
+              activeTabId={payoutMode}
+              onTabChange={(tabId) => {
+                setPayoutMode(tabId as AffiliatePayoutMode);
+              }}
+              ariaLabel={CREATE_PRODUCT_UI.AFFILIATE_MODAL_PAYOUT_ARIA}
             />
           </View>
 
