@@ -30,14 +30,14 @@ Express API (server/)  ──► MongoDB
         └── медиа (на проде — диск сервера приложения; код умеет object storage / CDN)
 ```
 
-| Часть | Путь | Роль |
-| --- | --- | --- |
-| Web | `client/` | SPA, в production раздаётся собранный `client/dist` |
-| API | `server/` | Express + Mongoose |
-| Worker | `server/worker.js` | фоновые задачи (очередь / cron) |
-| Mobile | `mobile/` | Expo / React Native |
-| API contract | `contract/` | Zod-схемы и константы |
-| Shared | `packages/shared-lib`, `shared-api`, `design-tokens` | общие библиотеки |
+| Часть        | Путь                                                 | Роль                                                |
+| ------------ | ---------------------------------------------------- | --------------------------------------------------- |
+| Web          | `client/`                                            | SPA, в production раздаётся собранный `client/dist` |
+| API          | `server/`                                            | Express + Mongoose                                  |
+| Worker       | `server/worker.js`                                   | фоновые задачи (очередь / cron)                     |
+| Mobile       | `mobile/`                                            | Expo / React Native                                 |
+| API contract | `contract/`                                          | Zod-схемы и константы                               |
+| Shared       | `packages/shared-lib`, `shared-api`, `design-tokens` | общие библиотеки                                    |
 
 Локальный `docker-compose.yml` поднимает MongoDB с replica set **только для разработки/CI**. На production Docker не используется.
 
@@ -94,19 +94,19 @@ Docker и PM2 на production **не** используются. Процесс�
 
 ## 4. Конфигурация хостинга (подтверждено, обобщено)
 
-| Параметр | Публичная формулировка |
-| --- | --- |
-| Провайдер | Selectel VPS |
-| ОС | Ubuntu 22.04 LTS |
-| Ресурсы | небольшой одиночный VPS (порядка единиц vCPU и нескольких ГБ RAM, диск десятки ГБ) |
-| Публичный IP / hostname | не публикуются |
-| Код и статика | дерево деплоя на VPS: приложение + собранный SPA + локальные uploads |
-| TLS | Let's Encrypt для `gitorg.ru` (на снимке сертификат был действителен) |
-| База данных | MongoDB (replica set с **одним** членом → без HA); имя БД не публикуется; не Atlas |
-| Кэш / очереди | Redis (используется приложением); расположение не публикуется |
-| Медиа | на диске VPS; публичный base URL = `https://gitorg.ru`; отдельный CDN-домен не настроен |
-| Наблюдаемость ошибок API | Sentry DSN в production env API на снимке отсутствовал |
-| Интеграции | в env присутствуют переменные для платежей, доставки, геокодера, SMTP, SMS, JWT, Web Push и т.п.; имена вендоров и значения не публикуются |
+| Параметр                 | Публичная формулировка                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Провайдер                | Selectel VPS                                                                                                                               |
+| ОС                       | Ubuntu 22.04 LTS                                                                                                                           |
+| Ресурсы                  | небольшой одиночный VPS (порядка единиц vCPU и нескольких ГБ RAM, диск десятки ГБ)                                                         |
+| Публичный IP / hostname  | не публикуются                                                                                                                             |
+| Код и статика            | дерево деплоя на VPS: приложение + собранный SPA + локальные uploads                                                                       |
+| TLS                      | Let's Encrypt для `gitorg.ru` (на снимке сертификат был действителен)                                                                      |
+| База данных              | MongoDB (replica set с **одним** членом → без HA); имя БД не публикуется; не Atlas                                                         |
+| Кэш / очереди            | Redis (используется приложением); расположение не публикуется                                                                              |
+| Медиа                    | на диске VPS; публичный base URL = `https://gitorg.ru`; отдельный CDN-домен не настроен                                                    |
+| Наблюдаемость ошибок API | Sentry DSN в production env API на снимке отсутствовал                                                                                     |
+| Интеграции               | в env присутствуют переменные для платежей, доставки, геокодера, SMTP, SMS, JWT, Web Push и т.п.; имена вендоров и значения не публикуются |
 
 ---
 
@@ -114,12 +114,12 @@ Docker и PM2 на production **не** используются. Процесс�
 
 ### DNS
 
-| Имя | Результат на снимке |
-| --- | --- |
-| `gitorg.ru` | указывает на production VPS |
-| `www.gitorg.ru` | указывает на тот же VPS |
-| `api.gitorg.ru` | DNS-записи нет |
-| `cdn.gitorg.ru` | DNS-записи нет |
+| Имя             | Результат на снимке         |
+| --------------- | --------------------------- |
+| `gitorg.ru`     | указывает на production VPS |
+| `www.gitorg.ru` | указывает на тот же VPS     |
+| `api.gitorg.ru` | DNS-записи нет              |
+| `cdn.gitorg.ru` | DNS-записи нет              |
 
 ### Экспозиция (без карты внутренних портов)
 
@@ -158,18 +158,18 @@ Docker и PM2 на production **не** используются. Процесс�
 
 ### В репозитории
 
-| Путь | Назначение |
-| --- | --- |
-| `scripts/deploy-prod.sh` | штатный деплой |
-| `scripts/deploy-branch-to-prod.sh` | устаревший/аварийный сценарий |
-| `docker-compose.yml` | local Mongo only |
-| `package.json` / lock-файлы | зависимости (несколько lock’ов: root, client, server, mobile, contract, …) |
-| `mobile/eas.json`, `mobile/app.json`, `mobile/app.config.js` | мобильные сборки / Expo |
-| `docs/deploy/nginx-*.example` / snapshot | образцы и исторический снимок nginx |
-| `docs/deploy/systemd-*.service.example` | примеры unit-файлов |
-| `server/.env.example`, `server/.env.production.example` | шаблоны env |
-| `.github/workflows/*.yml` | CI |
-| `.gitignore` | в т.ч. игнор новых файлов под любым `docs/` |
+| Путь                                                         | Назначение                                                                 |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| `scripts/deploy-prod.sh`                                     | штатный деплой                                                             |
+| `scripts/deploy-branch-to-prod.sh`                           | устаревший/аварийный сценарий                                              |
+| `docker-compose.yml`                                         | local Mongo only                                                           |
+| `package.json` / lock-файлы                                  | зависимости (несколько lock’ов: root, client, server, mobile, contract, …) |
+| `mobile/eas.json`, `mobile/app.json`, `mobile/app.config.js` | мобильные сборки / Expo                                                    |
+| `docs/deploy/nginx-*.example` / snapshot                     | образцы и исторический снимок nginx                                        |
+| `docs/deploy/systemd-*.service.example`                      | примеры unit-файлов                                                        |
+| `server/.env.example`, `server/.env.production.example`      | шаблоны env                                                                |
+| `.github/workflows/*.yml`                                    | CI                                                                         |
+| `.gitignore`                                                 | в т.ч. игнор новых файлов под любым `docs/`                                |
 
 ### На production (не в git)
 
@@ -219,19 +219,19 @@ Docker и PM2 на production **не** используются. Процесс�
 
 ## 11. Связанные документы
 
-| Документ | Тема |
-| --- | --- |
-| `docs/deploy/SHPARGALKA-SERVER.md` | операторская шпаргалка VPS |
-| `docs/deploy/SHPARGALKA-LOCAL.md` | локальный стек |
-| `docs/deploy/DEPLOY.md` | установка/релиз с нуля |
-| `docs/deploy/PROD-S3-CDN.md` | S3/CDN медиа |
-| `docs/deploy/LOGGING-CENTRAL.md` | центральные логи |
-| `server/docs/RUNBOOK.md` | backup/rollback/инциденты |
+| Документ                                     | Тема                                   |
+| -------------------------------------------- | -------------------------------------- |
+| `docs/deploy/SHPARGALKA-SERVER.md`           | операторская шпаргалка VPS             |
+| `docs/deploy/SHPARGALKA-LOCAL.md`            | локальный стек                         |
+| `docs/deploy/DEPLOY.md`                      | установка/релиз с нуля                 |
+| `docs/deploy/PROD-S3-CDN.md`                 | S3/CDN медиа                           |
+| `docs/deploy/LOGGING-CENTRAL.md`             | центральные логи                       |
+| `server/docs/RUNBOOK.md`                     | backup/rollback/инциденты              |
 | `server/docs/PRODUCTION-AND-ARCHITECTURE.md` | архитектура/деплой (исторический гайд) |
-| `server/docs/HORIZONTAL-SCALING.md` | критерии масштабирования |
-| `server/docs/SENTRY.md` | Sentry |
-| `docs/architecture/ROADMAP-SCALING.md` | фазы роста |
-| `ops/DEPLOYMENT-RISKS.md` | реестр рисков аудита |
+| `server/docs/HORIZONTAL-SCALING.md`          | критерии масштабирования               |
+| `server/docs/SENTRY.md`                      | Sentry                                 |
+| `docs/architecture/ROADMAP-SCALING.md`       | фазы роста                             |
+| `ops/DEPLOYMENT-RISKS.md`                    | реестр рисков аудита                   |
 
 ---
 
