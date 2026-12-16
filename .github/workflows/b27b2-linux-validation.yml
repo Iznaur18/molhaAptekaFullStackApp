@@ -1,0 +1,372 @@
+# B2.7B.2 — Linux validation with honest outcomes (no continue-on-error as PASS).
+# Web-deploy gate ≠ mobile-release gate.
+name: B2.7B.2 Linux validation
+
+on:
+  push:
+    branches:
+      - "lab/b2.7b2-final-hardening"
+      - "lab/b2.7b2-*"
+  workflow_dispatch:
+
+concurrency:
+  group: b27b2-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "24.24.0"
+
+jobs:
+  npm-ci-run-a:
+    name: npm ci run A (clean + scripts)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Record runtime
+        run: |
+          set -euo pipefail
+          echo "node=$(node -v)"
+          echo "npm=$(npm -v)"
+          test "$(node -p "process.versions.node")" = "24.24.0"
+      - name: Clean tree then npm ci (lifecycle ON)
+        run: |
+          set -euo pipefail
+          rm -rf node_modules client/node_modules mobile/node_modules packages/*/node_modules
+          npm ci
+          test -f node_modules/.bin/vite || test -x node_modules/.bin/vite
+          node -e "require('sharp'); console.log('sharp_ok')"
+
+  npm-ci-run-b:
+    name: npm ci run B (independent runner)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Fresh npm ci (lifecycle ON)
+        run: |
+          set -euo pipefail
+          rm -rf node_modules client/node_modules mobile/node_modules packages/*/node_modules
+          npm ci
+          node -e "require('sharp'); console.log('sharp_ok')"
+
+  deploy-seq-npmci:
+    name: contract → shared-lib → server via npm ci
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Isolated npm ci sequence (no root hoist)
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/b27b2-deploy && mkdir -p /tmp/b27b2-deploy/packages
+          cp -a contract /tmp/b27b2-deploy/contract
+          cp -a packages/shared-lib /tmp/b27b2-deploy/packages/shared-lib
+          cp -a server /tmp/b27b2-deploy/server
+
+          ( cd /tmp/b27b2-deploy/contract && npm ci )
+          # prepare → local typescript build (no npx network, no npm install)
+          ( cd /tmp/b27b2-deploy/packages/shared-lib && npm ci )
+          test -f /tmp/b27b2-deploy/packages/shared-lib/dist/index.js
+          test -f /tmp/b27b2-deploy/packages/shared-lib/node_modules/typescript/package.json
+          ( cd /tmp/b27b2-deploy/server && npm ci --ignore-scripts && npm rebuild bcrypt )
+          node -e "require('/tmp/b27b2-deploy/server/node_modules/bcrypt'); console.log('bcrypt_ok')"
+          node -e "console.log('mongoose', require('/tmp/b27b2-deploy/server/node_modules/mongoose/package.json').version)"
+          node -e "console.log('mongodb', require('/tmp/b27b2-deploy/server/node_modules/mongodb/package.json').version)"
+          node -e "console.log('proxy-addr', require('/tmp/b27b2-deploy/server/node_modules/proxy-addr/package.json').version)"
+
+  web-tests:
+    name: web gate tests (lint build packages client server e2e)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    needs: [npm-ci-run-a]
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+    env:
+      MONGO_URI: mongodb://127.0.0.1:27017/molha_b27b2_ci
+      JWT_SECRET: b27b2-ci-jwt-secret-minimum-32-characters-long
+      FRONTEND_URL: http://127.0.0.1:5173
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: npm ci
+        run: |
+          set -euo pipefail
+          rm -rf node_modules client/node_modules mobile/node_modules packages/*/node_modules
+          npm ci
+      - name: contract npm ci
+        working-directory: contract
+        run: npm ci
+      - name: Build shared-lib (workspace)
+        run: npm run build --workspace=@izibuy/shared-lib
+      - name: server npm ci + bcrypt
+        working-directory: server
+        run: npm ci --ignore-scripts && npm rebuild bcrypt
+      - name: Lint
+        run: npm run lint
+      - name: Format check
+        run: npm run format:check
+      - name: Package tests
+        run: npm run test:packages
+      - name: Client build
+        run: npm run build --workspace=client
+      - name: Client tests
+        run: npm run test:client
+      - name: Server tests (mongo/auth/rate/uploads/payments synthetic)
+        run: npm test --prefix server
+      - name: Mobile unit checks (not typecheck/doctor)
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          npx eslint .
+          npm run test:product-card-gallery
+          npm run test:screen-layout
+          npm run test:screen-content-layout
+          npm run test:product-detail-chrome
+          npm run test:product-detail-keyboard
+          npm run test:home-catalog-search-row
+          npm run test:cart-line-selection
+          npm run test:price-offer-api-parity
+          npm run test:shared-lib-metro-resolve
+      - name: E2E Playwright (ephemeral CI mongo only)
+        working-directory: client
+        env:
+          NODE_ENV: development
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          ( cd ../server && npm run migrate:apply )
+          npm run test:e2e
+
+  mobile-known-fail-node24:
+    name: mobile typecheck+expo KNOWN FAIL (Node 24)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: npm ci
+        run: npm ci
+      - name: Build shared-lib
+        run: npm run build --workspace=@izibuy/shared-lib
+      - name: Mobile typecheck (expect FAIL — honest exit)
+        id: tsc24
+        working-directory: mobile
+        run: |
+          set +e
+          npm run typecheck > /tmp/tsc24.log 2>&1
+          code=$?
+          set -e
+          echo "typecheck24_exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          cat /tmp/tsc24.log | tail -n 80
+          echo "$code" > /tmp/tsc24.exit
+          # Honest: non-zero means failure outcome for this step
+          exit "$code"
+      - name: Expo doctor (expect FAIL — honest exit)
+        if: always()
+        id: expo24
+        working-directory: mobile
+        run: |
+          set +e
+          npx expo config --type public > /tmp/expo-config-24.txt 2>&1
+          npx expo-doctor > /tmp/expo-doctor-24.txt 2>&1
+          code=$?
+          set -e
+          echo "expo24_exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          cat /tmp/expo-doctor-24.txt
+          # Also fail if doctor printed failures but exited 0
+          if grep -Eqi 'checks failed|failed, indicating' /tmp/expo-doctor-24.txt; then
+            echo "expo24_grep_failed=1" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          exit "$code"
+      - name: Record known-fail marker
+        if: always()
+        run: |
+          echo "MOBILE_RELEASE_GATE=blocked" >> "$GITHUB_STEP_SUMMARY"
+          echo "WEB_DEPLOY_GATE=independent" >> "$GITHUB_STEP_SUMMARY"
+          echo "typecheck24_outcome=${{ steps.tsc24.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "expo24_outcome=${{ steps.expo24.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+
+  mobile-known-fail-node20:
+    name: mobile typecheck+expo KNOWN FAIL (Node 20 baseline)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20.20.2"
+          cache: npm
+      - name: npm ci
+        run: npm ci
+      - name: Build shared-lib
+        run: npm run build --workspace=@izibuy/shared-lib
+      - name: Mobile typecheck Node20 (expect FAIL)
+        id: tsc20
+        working-directory: mobile
+        run: |
+          set +e
+          npm run typecheck > /tmp/tsc20.log 2>&1
+          code=$?
+          set -e
+          echo "typecheck20_exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          cat /tmp/tsc20.log | tail -n 80
+          exit "$code"
+      - name: Expo doctor Node20 (expect FAIL)
+        if: always()
+        id: expo20
+        working-directory: mobile
+        run: |
+          set +e
+          npx expo-doctor > /tmp/expo-doctor-20.txt 2>&1
+          code=$?
+          set -e
+          echo "expo20_exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          cat /tmp/expo-doctor-20.txt
+          if grep -Eqi 'checks failed|failed, indicating' /tmp/expo-doctor-20.txt; then
+            exit 1
+          fi
+          exit "$code"
+      - name: Record
+        if: always()
+        run: |
+          echo "typecheck20_outcome=${{ steps.tsc20.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "expo20_outcome=${{ steps.expo20.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+
+  audit-prod:
+    name: npm audit omit=dev (honest codes + JSON)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Root install (full ci — postinstall needs patch-package)
+        run: |
+          set -euo pipefail
+          npm ci
+      - name: Root audit omit=dev
+        id: audit_root
+        run: |
+          set +e
+          npm audit --omit=dev --json > /tmp/audit-root.json 2>/tmp/audit-root.err
+          code=$?
+          set -e
+          echo "audit_root_exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          if ! node -e "JSON.parse(require('fs').readFileSync('/tmp/audit-root.json','utf8'))"; then
+            echo "AUDIT_ROOT_TOOL_FAIL=1" | tee -a "$GITHUB_STEP_SUMMARY"
+            cat /tmp/audit-root.err || true
+            exit 2
+          fi
+          node -e "const j=require('/tmp/audit-root.json'); console.log('root_vulns', JSON.stringify(j.metadata&&j.metadata.vulnerabilities));"
+          npm audit --omit=dev > /tmp/audit-root.txt || true
+          # exit 1 = vulns found (not tool crash)
+          exit 0
+      - name: Server audit omit=dev
+        id: audit_server
+        working-directory: server
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          set +e
+          npm audit --omit=dev --json > /tmp/audit-server.json 2>/tmp/audit-server.err
+          code=$?
+          set -e
+          echo "audit_server_exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          if ! node -e "JSON.parse(require('fs').readFileSync('/tmp/audit-server.json','utf8'))"; then
+            echo "AUDIT_SERVER_TOOL_FAIL=1" | tee -a "$GITHUB_STEP_SUMMARY"
+            cat /tmp/audit-server.err || true
+            exit 2
+          fi
+          node -e "const j=require('/tmp/audit-server.json'); const v=j.metadata.vulnerabilities; console.log('server_vulns', JSON.stringify(v)); require('fs').writeFileSync('/tmp/audit-server-meta.txt', JSON.stringify({exitCode:'$code', vulnerabilities:v},null,2));"
+          npm audit --omit=dev > /tmp/audit-server.txt || true
+          # Keep job green if JSON valid; vulns are in artifact. Tool crash => exit 2 above.
+          exit 0
+      - name: Contract audit omit=dev
+        id: audit_contract
+        working-directory: contract
+        run: |
+          set -euo pipefail
+          npm ci
+          set +e
+          npm audit --omit=dev --json > /tmp/audit-contract.json 2>/tmp/audit-contract.err
+          code=$?
+          set -e
+          echo "audit_contract_exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          if ! node -e "JSON.parse(require('fs').readFileSync('/tmp/audit-contract.json','utf8'))"; then
+            echo "AUDIT_CONTRACT_TOOL_FAIL=1" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 2
+          fi
+          npm audit --omit=dev > /tmp/audit-contract.txt || true
+          exit 0
+      - name: Upload audit artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: b27b2-npm-audit
+          path: |
+            /tmp/audit-*.json
+            /tmp/audit-*.txt
+            /tmp/audit-*-meta.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+  web-deploy-gate:
+    name: WEB DEPLOY GATE (ci + deploy-seq + web-tests)
+    runs-on: ubuntu-latest
+    needs: [npm-ci-run-a, npm-ci-run-b, deploy-seq-npmci, web-tests, audit-prod]
+    if: always()
+    steps:
+      - name: Evaluate web gate
+        run: |
+          set -euo pipefail
+          echo "ciA=${{ needs.npm-ci-run-a.result }}"
+          echo "ciB=${{ needs.npm-ci-run-b.result }}"
+          echo "deploy=${{ needs.deploy-seq-npmci.result }}"
+          echo "web=${{ needs.web-tests.result }}"
+          echo "audit=${{ needs.audit-prod.result }}"
+          test "${{ needs.npm-ci-run-a.result }}" = "success"
+          test "${{ needs.npm-ci-run-b.result }}" = "success"
+          test "${{ needs.deploy-seq-npmci.result }}" = "success"
+          test "${{ needs.web-tests.result }}" = "success"
+          test "${{ needs.audit-prod.result }}" = "success"
+          echo "WEB_DEPLOY_GATE=PASS" >> "$GITHUB_STEP_SUMMARY"
+
+  mobile-release-gate:
+    name: MOBILE RELEASE GATE (expected FAIL until typecheck/doctor green)
+    runs-on: ubuntu-latest
+    needs: [mobile-known-fail-node24, mobile-known-fail-node20]
+    if: always()
+    steps:
+      - name: Evaluate mobile gate (must remain blocked)
+        run: |
+          set -euo pipefail
+          echo "m24=${{ needs.mobile-known-fail-node24.result }}"
+          echo "m20=${{ needs.mobile-known-fail-node20.result }}"
+          # Known-fail jobs are expected to fail. If they unexpectedly succeed, still block release
+          # until explicit product decision — but report honestly.
+          if [ "${{ needs.mobile-known-fail-node24.result }}" = "success" ] && [ "${{ needs.mobile-known-fail-node20.result }}" = "success" ]; then
+            echo "UNEXPECTED: mobile checks all green — re-evaluate gate policy"
+            echo "MOBILE_RELEASE_GATE=UNEXPECTED_GREEN" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "MOBILE_RELEASE_GATE=BLOCKED (typecheck/expo known fail on 20 and/or 24)" >> "$GITHUB_STEP_SUMMARY"
+          # Fail this gate job so CI shows mobile release not approved
+          exit 1

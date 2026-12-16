@@ -117,7 +117,7 @@ ssh "$SERVER" bash -se <<REMOTE
   fi
   git --no-pager log --oneline -1
   ( cd contract && npm ci )
-  ( cd packages/shared-lib && npm install --ignore-scripts && npx tsc -p tsconfig.json )
+  ( cd packages/shared-lib && npm ci --no-workspaces )
   ( cd server && npm ci --ignore-scripts && npm rebuild bcrypt && npm run migrate:apply )
   # Заливки файлов с ПК сбивают владельца каталога на виндовый UID
   # (197610:197121), и сервис под www-data перестаёт писать в uploads: любая
