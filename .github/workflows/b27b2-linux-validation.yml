@@ -139,22 +139,11 @@ jobs:
           npm run test:shared-lib-metro-resolve
 
   web-e2e:
-    name: web e2e (Playwright + ephemeral mongo)
+    name: web e2e (Playwright + memory mongo, no Docker Hub)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     needs: [npm-ci-run-a]
-    services:
-      mongodb:
-        image: mongo:7.0.14
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --eval 'db.runCommand({ ping: 1 })'"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
     env:
-      MONGO_URI: mongodb://127.0.0.1:27017/molha_b27b2_e2e
       JWT_SECRET: b27b2-ci-jwt-secret-minimum-32-characters-long
       FRONTEND_URL: http://127.0.0.1:5173
       NODE_ENV: development
@@ -174,13 +163,37 @@ jobs:
       - name: server npm ci
         working-directory: server
         run: npm ci --ignore-scripts && npm rebuild bcrypt
+      - name: Start mongodb-memory-server (background)
+        working-directory: server
+        run: |
+          set -euo pipefail
+          rm -f /tmp/b27b2-mongo-ready /tmp/b27b2-mongo-uri.txt
+          nohup node scripts/startMemoryMongoForE2e.mjs >/tmp/b27b2-mongo.log 2>&1 &
+          echo $! >/tmp/b27b2-mongo.pid
+          for i in $(seq 1 60); do
+            if [ -f /tmp/b27b2-mongo-ready ]; then
+              echo "mongo_ready"
+              cat /tmp/b27b2-mongo-uri.txt
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "mongo_start_timeout"
+          cat /tmp/b27b2-mongo.log || true
+          exit 1
       - name: Migrate + Playwright e2e
         working-directory: client
+        env:
+          MONGO_URI: mongodb://127.0.0.1:27017/molha_b27b2_e2e
         run: |
           set -euo pipefail
           npx playwright install --with-deps chromium
           ( cd ../server && npm run migrate:apply )
           npm run test:e2e
+      - name: Stop memory mongo
+        if: always()
+        run: |
+          if [ -f /tmp/b27b2-mongo.pid ]; then kill "$(cat /tmp/b27b2-mongo.pid)" || true; fi
 
   mobile-known-fail-node24:
     name: mobile typecheck+expo KNOWN FAIL (Node 24)

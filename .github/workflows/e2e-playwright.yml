@@ -25,17 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
-    services:
-      mongodb:
-        image: mongo:7.0.14
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --eval 'db.runCommand({ ping: 1 })'"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
-
+    # B2.7B.2: Docker Hub mongo pull flaky on Actions — use mongodb-memory-server.
     env:
       MONGO_URI: mongodb://127.0.0.1:27017/molha_e2e_ci
       JWT_SECRET: e2e-ci-jwt-secret-minimum-32-characters-long
@@ -57,7 +47,6 @@ jobs:
       # postinstall («patch-package: not found»). Корневая установка заодно
       # связывает shared-lib и разрешает file:-зависимости на contract.
       - name: Install workspace dependencies
-        # Реестр npm иногда рвёт соединение (exit 239) — даём три попытки.
         run: npm ci
 
       - name: Install contract dependencies
@@ -72,7 +61,24 @@ jobs:
 
       - name: Install server dependencies
         working-directory: server
-        run: npm ci
+        run: npm ci --ignore-scripts && npm rebuild bcrypt
+
+      - name: Start mongodb-memory-server
+        working-directory: server
+        run: |
+          set -euo pipefail
+          rm -f /tmp/b27b2-mongo-ready /tmp/b27b2-mongo-uri.txt
+          nohup node scripts/startMemoryMongoForE2e.mjs >/tmp/b27b2-mongo.log 2>&1 &
+          echo $! >/tmp/b27b2-mongo.pid
+          for i in $(seq 1 60); do
+            if [ -f /tmp/b27b2-mongo-ready ]; then
+              cat /tmp/b27b2-mongo-uri.txt
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/b27b2-mongo.log || true
+          exit 1
 
       - name: Apply migrations
         working-directory: server
@@ -85,6 +91,11 @@ jobs:
       - name: Run E2E
         working-directory: client
         run: npm run test:e2e
+
+      - name: Stop memory mongo
+        if: always()
+        run: |
+          if [ -f /tmp/b27b2-mongo.pid ]; then kill "$(cat /tmp/b27b2-mongo.pid)" || true; fi
 
       - name: Upload Playwright report
         if: failure()
