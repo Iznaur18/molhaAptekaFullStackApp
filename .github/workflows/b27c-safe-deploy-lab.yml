@@ -1,0 +1,128 @@
+# B2.7C — safe deploy / rollback LAB (no production, no main merge).
+name: B2.7C safe-deploy lab
+
+on:
+  push:
+    branches:
+      - "lab/b2.7c-safe-deploy"
+      - "lab/b2.7c-*"
+  workflow_dispatch:
+
+concurrency:
+  group: b27c-lab-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "24.24.0"
+  APPROVED_SHA: "ba2d0d3ad61cf800caca05f79e95e7e1cc24fb0e"
+
+jobs:
+  security-spot:
+    name: security spot (root overrides + server audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: npm ci + audit root omit=dev
+        run: |
+          set -euo pipefail
+          npm ci
+          set +e
+          npm audit --omit=dev --json > /tmp/audit-root.json
+          code=$?
+          set -e
+          node -e "const j=require('/tmp/audit-root.json'); console.log(j.metadata.vulnerabilities); const c=['cross-spawn','shell-quote','tar']; for (const n of c) console.log(n, j.vulnerabilities[n]?j.vulnerabilities[n].severity:'CLEARED');"
+          echo "audit_root_exit=$code" >> "$GITHUB_STEP_SUMMARY"
+      - name: server audit omit=dev
+        working-directory: server
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          set +e
+          npm audit --omit=dev --json > /tmp/audit-server.json
+          code=$?
+          set -e
+          node -e "const j=require('/tmp/audit-server.json'); console.log(j.metadata.vulnerabilities);"
+          echo "audit_server_exit=$code" >> "$GITHUB_STEP_SUMMARY"
+          # Expect 0 critical on server (B2.7B.2 baseline)
+          node -e "const j=require('/tmp/audit-server.json'); if ((j.metadata.vulnerabilities.critical||0)!==0) process.exit(1);"
+
+  harness-matrix:
+    name: lab harness failure matrix
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario:
+          - happy
+          - backup_window
+          - lock_conflict
+          - bad_artifact
+          - bad_node
+          - bad_sha
+          - disk_full
+          - npm_ci_fail
+          - migrate_fail
+          - api2_down
+          - api1_down
+          - worker_down
+          - frontend_switch_fail
+          - rollback_success
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Run scenario ${{ matrix.scenario }}
+        env:
+          LAB_ROOT: /tmp/gitorg-b27c-${{ matrix.scenario }}
+          APPROVED_SHA: ${{ env.APPROVED_SHA }}
+          # bad_node scenario asserts major 99
+          SKIP_BACKUP_WINDOW_CHECK: "0"
+        run: |
+          set -euo pipefail
+          chmod +x scripts/lab/safe-deploy-harness.sh scripts/lib/deploy-guards.sh
+          if [ "${{ matrix.scenario }}" = "bad_node" ]; then
+            # Harness calls assert_node_runtime 99 inside scenario; outer check uses 24.
+            bash scripts/lab/safe-deploy-harness.sh bad_node
+          else
+            bash scripts/lab/safe-deploy-harness.sh "${{ matrix.scenario }}"
+          fi
+          cat /tmp/gitorg-b27c-${{ matrix.scenario }}/last-run.txt || cat "$LAB_ROOT/last-run.txt"
+          grep -q 'RESULT=PASS' /tmp/gitorg-b27c-${{ matrix.scenario }}/last-run.txt \
+            || grep -q 'RESULT=PASS' "$LAB_ROOT/last-run.txt"
+
+  deploy-script-syntax:
+    name: deploy-prod.sh syntax + guard source
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: bash -n
+        run: |
+          set -euo pipefail
+          bash -n scripts/deploy-prod.sh
+          bash -n scripts/lib/deploy-guards.sh
+          bash -n scripts/lab/safe-deploy-harness.sh
+          grep -q 'ALLOW_PUSH_MAIN' scripts/deploy-prod.sh
+          grep -q 'API2_REQUIRED' scripts/deploy-prod.sh
+          grep -q 'assert_outside_backup_window' scripts/deploy-prod.sh
+          grep -q 'acquire_deploy_lock' scripts/deploy-prod.sh
+
+  web-gate:
+    name: B2.7C WEB LAB GATE
+    runs-on: ubuntu-latest
+    needs: [security-spot, harness-matrix, deploy-script-syntax]
+    if: always()
+    steps:
+      - name: Evaluate
+        run: |
+          set -euo pipefail
+          test "${{ needs.security-spot.result }}" = "success"
+          test "${{ needs.harness-matrix.result }}" = "success"
+          test "${{ needs.deploy-script-syntax.result }}" = "success"
+          echo "B2_7C_WEB_LAB_GATE=PASS" >> "$GITHUB_STEP_SUMMARY"

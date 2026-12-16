@@ -27,15 +27,37 @@ REMOTE_DIR="/var/www/gitorg"
 HEALTH_URL="https://gitorg.ru/health"
 REMOTE_BUNDLE="/tmp/gitorg-deploy.bundle"
 DEPLOY_REF="${DEPLOY_REF:-main}"
+# B2.7C: API2 обязателен по умолчанию — не отключаем ради ложного PASS.
+API2_REQUIRED="${API2_REQUIRED:-1}"
+# B2.7C: push в main только явно (R-09). Lab/CI дефолт — без push.
+ALLOW_PUSH_MAIN="${ALLOW_PUSH_MAIN:-0}"
 
 # Корень репо (скрипт лежит в scripts/), чтобы можно было звать откуда угодно.
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
+# shellcheck source=lib/deploy-guards.sh
+source "$REPO_ROOT/scripts/lib/deploy-guards.sh"
+
 LOCAL_SHA="$(git rev-parse "$DEPLOY_REF")"
+DEPLOY_LOCK_DIR="${DEPLOY_LOCK_DIR:-/tmp/gitorg-deploy.lock}"
+
+echo "==> [0/6] preflight guards"
+assert_outside_backup_window
+assert_no_backup_processes
+assert_clean_git_for_deploy
+assert_node_runtime 24
+assert_disk_space_mb "$REPO_ROOT" 2048
+acquire_deploy_lock "$DEPLOY_LOCK_DIR"
+trap 'release_deploy_lock "$DEPLOY_LOCK_DIR"' EXIT
 
 echo "==> [1/6] git push origin $DEPLOY_REF:main"
-git push origin "$DEPLOY_REF:main"
+if [ "$ALLOW_PUSH_MAIN" = "1" ]; then
+  git push origin "$DEPLOY_REF:main"
+else
+  echo "    ALLOW_PUSH_MAIN=0 — push в main ПРОПУЩЕН (B2.7C / R-09)."
+  echo "    Для боевого выката: ALLOW_PUSH_MAIN=1 bash scripts/deploy-prod.sh"
+fi
 
 echo "==> [2/6] сборка client локально"
 # Ставим из КОРНЯ, а не из client/. У client есть свой package-lock.json, и
@@ -236,14 +258,26 @@ UNIT
       exit 1
     fi
   else
-    # Второй инстанс не блокер выката: деплой обязан дойти до заливки
-    # client/dist, иначе фронтенд останется старым (09.09.2026 так и вышло).
-    disable_api2
-    systemctl restart gitorg-api
-    wait_api_health 4444
+    # B2.7C: по умолчанию API2 обязателен — не отключаем ради ложного PASS.
+    # Старое поведение (disable_api2 + продолжить): API2_REQUIRED=0.
+    if [ "${API2_REQUIRED:-1}" = "0" ]; then
+      echo "ВНИМАНИЕ: API2_REQUIRED=0 — отключаю api2 и продолжаю на одном инстансе" >&2
+      disable_api2
+      systemctl restart gitorg-api
+      wait_api_health 4444
+    else
+      echo "ОШИБКА: gitorg-api2 не поднялся. Деплой остановлен ДО смены frontend." >&2
+      echo "  (API2_REQUIRED=1). Откат кода/deps — по runbook B2.7C / SHPARGALKA." >&2
+      exit 1
+    fi
   fi
 
   systemctl restart gitorg-worker
+  # Worker: короткий smoke (процесс active). Полный health у worker нет.
+  if ! systemctl is-active --quiet gitorg-worker; then
+    echo "ОШИБКА: gitorg-worker не active после restart" >&2
+    exit 1
+  fi
 
   # Бэкапы Mongo этот скрипт НЕ трогает. Они настроены с 21.08.2026 отдельно и
   # работают: /etc/cron.d/gitorg-mongo-backup в 03:30 запускает

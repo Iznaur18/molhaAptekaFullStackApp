@@ -81,6 +81,22 @@
     "zod": "^3.25.76"
   },
   "overrides": {
-    "undici": "^7.30.5"
+    "undici": "^7.30.5",
+    "exceljs": {
+      "archiver": {
+        "archiver-utils": {
+          "glob": {
+            "minimatch": {
+              "brace-expansion": "1.1.22"
+            }
+          }
+        },
+        "readdir-glob": {
+          "minimatch": {
+            "brace-expansion": "2.1.8"
+          }
+        }
+      }
+    }
   }
 }
