@@ -27,9 +27,14 @@ jobs:
 
     services:
       mongodb:
-        image: mongo:7
+        image: mongo:7.0.14
         ports:
           - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
 
     env:
       MONGO_URI: mongodb://127.0.0.1:27017/molha_e2e_ci
