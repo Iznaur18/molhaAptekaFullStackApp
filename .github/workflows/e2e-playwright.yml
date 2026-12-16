@@ -44,8 +44,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          # Та же мажорная версия, что на боевом сервере (v20.20.2).
-          node-version: "20"
+          # B2.7B.1 target: Node 24.24.0 LTS (prod still 20 until maintenance GO).
+          node-version: "24.24.0"
 
       # Ставим ИЗ КОРНЯ. client — воркспейс, и `npm install` внутри него
       # выметает корневые devDependencies, после чего падает корневой
@@ -53,13 +53,7 @@ jobs:
       # связывает shared-lib и разрешает file:-зависимости на contract.
       - name: Install workspace dependencies
         # Реестр npm иногда рвёт соединение (exit 239) — даём три попытки.
-        run: |
-          for attempt in 1 2 3; do
-            npm install && exit 0
-            echo "npm install: попытка $attempt не удалась"
-            sleep 15
-          done
-          exit 1
+        run: npm ci
 
       - name: Install contract dependencies
         working-directory: contract

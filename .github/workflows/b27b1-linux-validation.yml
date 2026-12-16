@@ -269,7 +269,15 @@ jobs:
   gate:
     name: B2.7B.1 hard gate (ci + deploy-seq + core tests)
     runs-on: ubuntu-latest
-    needs: [npm-ci-run-a, npm-ci-run-b, deploy-seq-isolated, tests-node24, compare-node20, audit-prod]
+    needs:
+      [
+        npm-ci-run-a,
+        npm-ci-run-b,
+        deploy-seq-isolated,
+        tests-node24,
+        compare-node20,
+        audit-prod,
+      ]
     if: always()
     steps:
       - name: Evaluate

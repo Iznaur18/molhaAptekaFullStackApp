@@ -24,3 +24,8 @@ mobile/ngrok-tunnels.json
 mobile/expo-lan-qr-exp.png
 # Generated Leaflet bundle for offline WebView map
 mobile/entities/maps/ui/leafletInline.ts
+
+# B2.7B.1 runtime pins (no prettier parser)
+.nvmrc
+.node-version
+
