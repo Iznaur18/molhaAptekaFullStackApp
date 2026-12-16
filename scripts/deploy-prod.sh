@@ -1,26 +1,21 @@
 #!/usr/bin/env bash
 #
-# Деплой Gitorg на прод (https://gitorg.ru) одной командой.
+# Legacy wrapper. Канон B2.7C.1 — scripts/safe-deploy-prod.sh
+# (isolated-build, versioned release, server lock, fail-closed).
 #
-# Запускать НА ПК (Windows: Git Bash), из корня репозитория:
-#     bash scripts/deploy-prod.sh
-#
-# Что делает:
-#   1. git push <ветка>:main (код уезжает на GitHub)
-#   2. собирает client ЛОКАЛЬНО (VPS слабый по RAM — не собираем там)
-#   3. везёт код на сервер пакетом git bundle (с VPS GitHub недоступен)
-#   4. на сервере: ff-only merge на нужный SHA + deps (contract, shared-lib,
-#      server) + миграции + права на uploads + рестарт gitorg-api / gitorg-worker
-#   5. заливает готовый client/dist на сервер (старые ассеты сохраняются)
-#   6. проверяет https://gitorg.ru/health и что nginx знает все API-префиксы
-#
-# Катим main. Чтобы выкатить ветку, не переключаясь на неё:
-#     DEPLOY_REF=fix/моя-ветка bash scripts/deploy-prod.sh
-#
-# Требуется: рабочий SSH-доступ к серверу по ключу (root@VPS).
-# Подробности процесса — docs/deploy/SHPARGALKA-SERVER.md §4–§5.
+# По умолчанию делегирует в safe-deploy-prod.sh.
+# Старый in-place путь: LEGACY_DEPLOY=1 bash scripts/deploy-prod.sh
 #
 set -euo pipefail
+
+if [ "${LEGACY_DEPLOY:-0}" != "1" ]; then
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  APPROVED_SHA="${APPROVED_SHA:-$(git -C "$SCRIPT_DIR/.." rev-parse "${DEPLOY_REF:-HEAD}")}"
+  export APPROVED_SHA
+  exec bash "$SCRIPT_DIR/safe-deploy-prod.sh"
+fi
+
+# --- LEGACY_DEPLOY=1 below (B2.7C in-place; not for new prod cutover) ---
 
 SERVER="root@135.106.146.218"
 REMOTE_DIR="/var/www/gitorg"

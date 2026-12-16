@@ -1,240 +1,234 @@
 #!/usr/bin/env bash
-# B2.7C — isolated safe-deploy / rollback LAB harness (no VPS, no main push).
-# Simulates release dirs, locks, backup window, artifact integrity, failure modes.
+# B2.7C.1 — harness calls REAL entrypoints (safe-deploy-prod / safe-rollback / guards).
+# Adapters mock systemd/nginx/health only. No scenario is a bare PASS flag.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-# shellcheck source=../lib/deploy-guards.sh
-source "$REPO_ROOT/scripts/lib/deploy-guards.sh"
+# shellcheck source=../lib/safe-deploy-ops.sh
+source "$REPO_ROOT/scripts/lib/safe-deploy-ops.sh"
+safe_deploy_source_libs "$REPO_ROOT"
 
-LAB_ROOT="${LAB_ROOT:-/tmp/gitorg-b27c-lab}"
-APPROVED_SHA="${APPROVED_SHA:-ba2d0d3ad61cf800caca05f79e95e7e1cc24fb0e}"
-NODE_WANT="24.24.0"
+LAB_ROOT="${LAB_ROOT:-/tmp/gitorg-b27c1-lab}"
+APPROVED_SHA="${APPROVED_SHA:-$(git -C "$REPO_ROOT" rev-parse HEAD)}"
 SCENARIO="${1:-happy}"
+REPORT="$LAB_ROOT/last-run.txt"
+export APPROVED_SHA
+export GITORG_DEPLOY_MODE=lab
+export SAFE_DEPLOY_ADAPTER=lab
+export GITORG_ROOT="$LAB_ROOT/root"
+export LOCAL_LOCK_DIR="$LAB_ROOT/local.lock"
+export REMOTE_LOCK_DIR="$GITORG_ROOT/locks/deploy.lock"
+export BUILD_ROOT="$LAB_ROOT/build-$APPROVED_SHA"
+export CONTOUR=fixture
+export ALLOW_PUSH_MAIN=0
+export API2_REQUIRED=1
+export SKIP_SERVER_DEPS_IN_LAB=1
+export DEPLOY_REF="$APPROVED_SHA"
 
 mkdir -p "$LAB_ROOT"
-LIVE="$LAB_ROOT/live"
-NEXT="$LAB_ROOT/next"
-PREV="$LAB_ROOT/prev"
-LOCK="$LAB_ROOT/deploy.lock"
-ARTIFACTS="$LAB_ROOT/artifacts"
-REPORT="$LAB_ROOT/last-run.txt"
+log() { echo "[b27c1] $*"; }
+fail() { echo "[b27c1][FAIL] $*" >&2; echo "SCENARIO=$SCENARIO RESULT=FAIL REASON=$*" >"$REPORT"; exit 1; }
+pass() { echo "[b27c1][PASS] $*"; echo "SCENARIO=$SCENARIO RESULT=PASS $*" >"$REPORT"; }
 
-log() { echo "[b27c] $*"; }
-fail() { echo "[b27c][FAIL] $*" >&2; echo "SCENARIO=$SCENARIO RESULT=FAIL REASON=$*" >"$REPORT"; exit 1; }
-pass() { echo "[b27c][PASS] $*"; echo "SCENARIO=$SCENARIO RESULT=PASS $*" >"$REPORT"; }
-
-reset_lab_dirs() {
-  rm -rf "$LIVE" "$NEXT" "$PREV" "$LOCK" "$ARTIFACTS"
-  mkdir -p "$LIVE/app" "$LIVE/dist" "$ARTIFACTS"
-  echo "sha=seed node=20.20.2" >"$LIVE/RELEASE"
-  echo "seed-frontend" >"$LIVE/dist/index.html"
-  mkdir -p "$LIVE/app/server"
-  echo "ok" >"$LIVE/app/server/health.marker"
+reset_root() {
+  rm -rf "$GITORG_ROOT" "$LOCAL_LOCK_DIR" "$BUILD_ROOT"
+  mkdir -p "$GITORG_ROOT"
+  safe_release_init_root "$GITORG_ROOT"
+  echo ok >"$GITORG_ROOT/nginx.ok"
+  mkdir -p "$GITORG_ROOT/run"
 }
 
-build_next_from_sha() {
-  local build_dir="$LAB_ROOT/build-$APPROVED_SHA"
-  rm -rf "$build_dir"
-  mkdir -p "$build_dir"
-  # Clone only this lab repo content as "clean tree" via git archive of APPROVED_SHA
-  if ! git -C "$REPO_ROOT" cat-file -e "$APPROVED_SHA^{commit}" 2>/dev/null; then
-    fail "approved sha missing locally: $APPROVED_SHA"
+run_deploy() {
+  bash "$REPO_ROOT/scripts/safe-deploy-prod.sh"
+}
+
+run_rollback() {
+  bash "$REPO_ROOT/scripts/safe-rollback.sh"
+}
+
+assert_current_seed_or_sha() {
+  local cur
+  cur="$(readlink "$GITORG_ROOT/current")"
+  echo "current=$cur"
+}
+
+scenario_happy() {
+  reset_root
+  run_deploy || fail "deploy exit $?"
+  local sha
+  sha="$(safe_release_current_sha "$GITORG_ROOT")"
+  [ "$sha" = "$APPROVED_SHA" ] || fail "sha=$sha"
+  [ -f "$(safe_release_resolve "$GITORG_ROOT" current)/dist/index.html" ] || fail "no dist"
+  [ -d "$REMOTE_LOCK_DIR" ] && fail "lock should be released"
+  pass "happy sha=$sha"
+}
+
+scenario_backup_window() {
+  reset_root
+  # Force intersection by monkeypatching after source in subshell via env minutes + fake time fn
+  in_backup_window_hm() { return 0; }
+  deploy_intersects_backup_window() { return 0; }
+  assert_outside_backup_window && fail "should block" || pass "blocked_backup_window"
+}
+
+scenario_lock_conflict() {
+  reset_root
+  mkdir -p "$REMOTE_LOCK_DIR"
+  echo "token=foreign" >"$REMOTE_LOCK_DIR/token"
+  echo "token=foreign" >"$REMOTE_LOCK_DIR/owner"
+  # release must not delete foreign
+  release_deploy_lock "$REMOTE_LOCK_DIR" "mine" && fail "released foreign" || true
+  [ -d "$REMOTE_LOCK_DIR" ] || fail "foreign lock deleted"
+  run_deploy && fail "deploy should fail on lock" || pass "lock_conflict"
+}
+
+scenario_bad_artifact() {
+  reset_root
+  export SIM_BAD_ARTIFACT=1
+  if run_deploy; then fail "should fail checksum"; fi
+  local sha
+  sha="$(safe_release_current_sha "$GITORG_ROOT")"
+  [ "$sha" = "seed" ] || fail "current not seed after bad artifact (got $sha)"
+  pass "bad_artifact previous_intact"
+}
+
+scenario_bad_node() {
+  NODE_WANT_FULL=99.0.0 assert_node_npm_exact && fail "should reject" || pass "bad_node"
+}
+
+scenario_bad_sha() {
+  reset_root
+  APPROVED_SHA=deadbeefdeadbeefdeadbeefdeadbeefdeadbeef \
+    BUILD_ROOT="$LAB_ROOT/build-bad" \
+    bash "$REPO_ROOT/scripts/isolated-build.sh" \
+    && fail "should fail missing sha" || pass "bad_sha"
+}
+
+scenario_disk_full() {
+  assert_disk_space_mb "$LAB_ROOT" 999999999 && fail "should fail" || pass "disk_full"
+}
+
+scenario_npm_ci_fail() {
+  reset_root
+  export SIM_NPM_CI_FAIL=1
+  # Call real prepare function (entrypoint path uses it when flag set)
+  mkdir -p "$LAB_ROOT/fakeapp/contract" "$LAB_ROOT/fakeapp/packages/shared-lib" "$LAB_ROOT/fakeapp/server"
+  if safe_deploy_prepare_server_deps "$LAB_ROOT/fakeapp"; then
+    fail "npm ci should fail"
   fi
-  git -C "$REPO_ROOT" archive --format=tar "$APPROVED_SHA" | tar -xf - -C "$build_dir"
-  echo "$APPROVED_SHA" >"$build_dir/.deploy-sha"
-  echo "node=$NODE_WANT" >"$build_dir/.deploy-node"
-  # Integrity manifest of key files
-  (
-    cd "$build_dir"
-    find scripts package.json server/package.json contract/package.json -type f 2>/dev/null \
-      | sort | while read -r f; do
-        echo "$(sha256_file "$f")  $f"
-      done
-  ) >"$ARTIFACTS/manifest.sha256"
-  # Fake client dist artifact with checksum
-  mkdir -p "$build_dir/client/dist"
-  echo "frontend-$APPROVED_SHA" >"$build_dir/client/dist/index.html"
-  tar -czf "$ARTIFACTS/dist.tgz" -C "$build_dir/client/dist" .
-  sha256_file "$ARTIFACTS/dist.tgz" >"$ARTIFACTS/dist.tgz.sha256"
-  echo "$build_dir"
+  pass "npm_ci_fail"
 }
 
-verify_artifact() {
-  local tgz="$1" sumfile="$2"
-  local got expect
-  got="$(sha256_file "$tgz")"
-  expect="$(tr -d ' \r\n' <"$sumfile")"
-  if [ "$got" != "$expect" ]; then
-    echo "[b27c] checksum mismatch got=$got expect=$expect" >&2
-    return 1
+scenario_migrate_fail() {
+  reset_root
+  export SIM_MIGRATE_FAIL=1
+  mkdir -p "$LAB_ROOT/fakeapp/server"
+  if safe_deploy_run_migrations "$LAB_ROOT/fakeapp"; then
+    fail "migrate should fail"
   fi
-  return 0
+  if run_deploy; then fail "deploy should fail migrate"; fi
+  local sha
+  sha="$(safe_release_current_sha "$GITORG_ROOT")"
+  [ "$sha" = "seed" ] || fail "current changed (got $sha)"
+  pass "migrate_fail"
 }
 
-stage_next() {
-  local build_dir="$1"
-  rm -rf "$NEXT"
-  mkdir -p "$NEXT"
-  cp -a "$build_dir/." "$NEXT/app/"
-  mkdir -p "$NEXT/dist"
-  tar -xzf "$ARTIFACTS/dist.tgz" -C "$NEXT/dist"
-  cp "$ARTIFACTS/dist.tgz.sha256" "$NEXT/dist.sha256"
-  cat >"$NEXT/RELEASE" <<EOF
-sha=$APPROVED_SHA
-node=$NODE_WANT
-staged_at=$(date -u +%FT%TZ)
-EOF
+scenario_api2_down() {
+  reset_root
+  export SIM_API2_DOWN=1
+  if run_deploy; then fail "should fail api2"; fi
+  local sha
+  sha="$(safe_release_current_sha "$GITORG_ROOT")"
+  if [ "$sha" = "$APPROVED_SHA" ]; then
+    fail "api2 fail left new sha live"
+  fi
+  [ "$sha" = "seed" ] || fail "expected seed after api2 fail+rollback, got $sha"
+  pass "api2_down current=$sha"
 }
 
-switch_live() {
-  # Atomic-ish switch via rename
-  rm -rf "$PREV"
-  mv "$LIVE" "$PREV"
-  mv "$NEXT" "$LIVE"
+scenario_api1_down() {
+  reset_root
+  export SIM_API1_DOWN=1
+  if run_deploy; then fail "should fail api1"; fi
+  local sha
+  sha="$(safe_release_current_sha "$GITORG_ROOT")"
+  [ "$sha" = "seed" ] || fail "api1 fail expected seed got $sha"
+  pass "api1_down current=$sha"
 }
 
-rollback_live() {
-  [ -d "$PREV" ] || fail "no prev release to rollback"
-  rm -rf "$NEXT" "$LIVE"
-  mv "$PREV" "$LIVE"
-  log "rolled back to $(cat "$LIVE/RELEASE")"
+scenario_worker_down() {
+  reset_root
+  export SIM_WORKER_DOWN=1
+  if run_deploy; then fail "should fail worker"; fi
+  local sha
+  sha="$(safe_release_current_sha "$GITORG_ROOT")"
+  [ "$sha" = "seed" ] || fail "worker fail expected seed got $sha"
+  pass "worker_down current=$sha"
 }
 
-simulate_health() {
-  local which="$1" # api2|api1|worker|frontend
-  case "$which" in
-    api2) [ "${SIM_API2_DOWN:-0}" = "1" ] && return 1; return 0 ;;
-    api1) [ "${SIM_API1_DOWN:-0}" = "1" ] && return 1; return 0 ;;
-    worker) [ "${SIM_WORKER_DOWN:-0}" = "1" ] && return 1; return 0 ;;
-    frontend) [ -f "$LIVE/dist/index.html" ] || return 1; return 0 ;;
-    *) return 1 ;;
-  esac
+scenario_nginx_fail() {
+  reset_root
+  export SIM_NGINX_FAIL=1
+  if run_deploy; then fail "should fail nginx"; fi
+  local sha
+  sha="$(safe_release_current_sha "$GITORG_ROOT")"
+  [ "$sha" = "seed" ] || fail "nginx fail expected seed got $sha"
+  pass "nginx_fail current=$sha"
 }
 
-run_happy() {
-  assert_outside_backup_window || fail "backup window"
-  assert_disk_space_mb "$LAB_ROOT" 100 || fail "disk"
-  acquire_deploy_lock "$LOCK" || fail "lock busy"
-  local build
-  build="$(build_next_from_sha)"
-  verify_artifact "$ARTIFACTS/dist.tgz" "$ARTIFACTS/dist.tgz.sha256" || fail "artifact checksum"
-  stage_next "$build"
-  # Backend checks BEFORE frontend switch
-  simulate_health api2 || fail "api2 down before switch"
-  simulate_health api1 || fail "api1 down before switch"
-  simulate_health worker || fail "worker down before switch"
-  switch_live
-  simulate_health frontend || fail "frontend missing after switch"
-  release_deploy_lock "$LOCK"
-  pass "live=$(cat "$LIVE/RELEASE")"
+scenario_frontend_switch_fail() {
+  reset_root
+  export SIM_FRONTEND_SWITCH_FAIL=1
+  if run_deploy; then fail "should fail frontend"; fi
+  local sha
+  sha="$(safe_release_current_sha "$GITORG_ROOT")"
+  [ "$sha" = "seed" ] || fail "frontend fail changed current (got $sha)"
+  pass "frontend_switch_fail"
 }
 
-run_scenario() {
-  reset_lab_dirs
-  case "$SCENARIO" in
-    happy) run_happy ;;
-    backup_window)
-      # Force window by monkeypatching function
-      in_backup_window_utc() { return 0; }
-      assert_outside_backup_window && fail "should block" || pass "blocked_backup_window"
-      ;;
-    lock_conflict)
-      mkdir -p "$LOCK"
-      echo "other" >"$LOCK/owner"
-      acquire_deploy_lock "$LOCK" 10 && fail "should not acquire" || pass "lock_conflict"
-      ;;
-    bad_artifact)
-      acquire_deploy_lock "$LOCK" || fail "lock"
-      build_next_from_sha >/dev/null
-      echo "deadbeef" >"$ARTIFACTS/dist.tgz.sha256"
-      if verify_artifact "$ARTIFACTS/dist.tgz" "$ARTIFACTS/dist.tgz.sha256"; then
-        release_deploy_lock "$LOCK"
-        fail "should mismatch"
-      fi
-      release_deploy_lock "$LOCK"
-      pass "bad_artifact"
-      ;;
-    bad_node)
-      if assert_node_runtime 99; then fail "should reject"; fi
-      pass "bad_node"
-      ;;
-    bad_sha)
-      if git -C "$REPO_ROOT" cat-file -e "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef^{commit}" 2>/dev/null; then
-        fail "unexpected sha exists"
-      fi
-      pass "bad_sha"
-      ;;
-    disk_full)
-      assert_disk_space_mb "$LAB_ROOT" 999999999 && fail "should fail disk" || pass "disk_full"
-      ;;
-    npm_ci_fail)
-      # Simulate by requiring missing marker
-      [ -f "$LAB_ROOT/force-npm-ci-ok" ] && fail "unexpected" || pass "npm_ci_fail_simulated"
-      ;;
-    migrate_fail)
-      [ "${SIM_MIGRATE_FAIL:-1}" = "1" ] && pass "migrate_fail_simulated" || fail "migrate"
-      ;;
-    api2_down)
-      SIM_API2_DOWN=1
-      acquire_deploy_lock "$LOCK" || fail "lock"
-      build="$(build_next_from_sha)"
-      verify_artifact "$ARTIFACTS/dist.tgz" "$ARTIFACTS/dist.tgz.sha256" || fail "artifact"
-      stage_next "$build"
-      if simulate_health api2; then fail "api2 should be down"; fi
-      # Must NOT switch frontend
-      [ -f "$LIVE/dist/index.html" ] && grep -q seed-frontend "$LIVE/dist/index.html"
-      release_deploy_lock "$LOCK"
-      pass "api2_down_no_frontend_switch"
-      ;;
-    api1_down)
-      SIM_API1_DOWN=1
-      acquire_deploy_lock "$LOCK" || fail "lock"
-      build="$(build_next_from_sha)"
-      stage_next "$build"
-      simulate_health api2 || fail "api2"
-      simulate_health api1 && fail "api1 should down" || true
-      release_deploy_lock "$LOCK"
-      pass "api1_down_blocked"
-      ;;
-    worker_down)
-      SIM_WORKER_DOWN=1
-      acquire_deploy_lock "$LOCK" || fail "lock"
-      build="$(build_next_from_sha)"
-      stage_next "$build"
-      simulate_health worker && fail "worker should down" || true
-      release_deploy_lock "$LOCK"
-      pass "worker_down_blocked"
-      ;;
-    frontend_switch_fail)
-      acquire_deploy_lock "$LOCK" || fail "lock"
-      build="$(build_next_from_sha)"
-      stage_next "$build"
-      rm -rf "$NEXT/dist"
-      switch_live || true
-      simulate_health frontend && fail "frontend should miss" || true
-      rollback_live
-      simulate_health frontend || fail "rollback frontend"
-      release_deploy_lock "$LOCK"
-      pass "frontend_fail_rolled_back"
-      ;;
-    rollback_success)
-      run_happy
-      # Break live and rollback
-      echo "broken" >"$LIVE/dist/index.html"
-      rollback_live
-      grep -q "seed-frontend\|frontend-$APPROVED_SHA" "$LIVE/dist/index.html" \
-        || grep -q "sha=" "$LIVE/RELEASE"
-      # After happy, PREV has seed; after rollback LIVE is previous of previous...
-      # Re-init: happy leaves PREV=seed LIVE=new. rollback -> LIVE=seed.
-      grep -q "sha=seed\|sha=$APPROVED_SHA" "$LIVE/RELEASE"
-      pass "rollback_success live=$(cat "$LIVE/RELEASE")"
-      ;;
-    *)
-      fail "unknown scenario $SCENARIO"
-      ;;
-  esac
+scenario_rollback_success() {
+  reset_root
+  run_deploy || fail "deploy"
+  [ "$(safe_release_current_sha "$GITORG_ROOT")" = "$APPROVED_SHA" ] || fail "not on new"
+  run_rollback || fail "rollback"
+  [ "$(safe_release_current_sha "$GITORG_ROOT")" = "seed" ] || fail "not seed after rollback"
+  pass "rollback_success"
 }
 
-assert_node_runtime 24 || fail "lab host node major != 24 (use portable Node 24.24.0)"
-run_scenario
+scenario_bypass_denied() {
+  export GITORG_DEPLOY_MODE=production
+  SKIP_BACKUP_WINDOW_CHECK=1 assert_outside_backup_window && fail "bypass window" || true
+  ALLOW_DIRTY_DEPLOY=1 assert_clean_git_for_deploy && fail "bypass dirty" || true
+  SKIP_BACKUP_PROCESS_CHECK=1 assert_no_backup_processes && fail "bypass proc" || true
+  API2_REQUIRED=0 assert_api2_required_prod && fail "bypass api2" || true
+  SKIP_LOCAL_NPM_CI=1 assert_no_skip_local_npm_ci_prod && fail "bypass npmci" || true
+  export GITORG_DEPLOY_MODE=lab
+  pass "bypass_denied"
+}
+
+scenario_df_fail_closed() {
+  # unreachable path
+  assert_disk_space_mb "/nonexistent/gitorg/df/path/$$" 1 && fail "df should fail" || pass "df_fail_closed"
+}
+
+assert_node_npm_exact || fail "host node/npm pin"
+case "$SCENARIO" in
+  happy) scenario_happy ;;
+  backup_window) scenario_backup_window ;;
+  lock_conflict) scenario_lock_conflict ;;
+  bad_artifact) scenario_bad_artifact ;;
+  bad_node) scenario_bad_node ;;
+  bad_sha) scenario_bad_sha ;;
+  disk_full) scenario_disk_full ;;
+  npm_ci_fail) scenario_npm_ci_fail ;;
+  migrate_fail) scenario_migrate_fail ;;
+  api2_down) scenario_api2_down ;;
+  api1_down) scenario_api1_down ;;
+  worker_down) scenario_worker_down ;;
+  nginx_fail) scenario_nginx_fail ;;
+  frontend_switch_fail) scenario_frontend_switch_fail ;;
+  rollback_success) scenario_rollback_success ;;
+  bypass_denied) scenario_bypass_denied ;;
+  df_fail_closed) scenario_df_fail_closed ;;
+  *) fail "unknown scenario $SCENARIO" ;;
+esac
