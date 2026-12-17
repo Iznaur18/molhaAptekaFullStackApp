@@ -88,8 +88,11 @@ jobs:
           APPROVED_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
+          # Strip CR if scripts were checked out with CRLF on mixed trees
+          find scripts -name '*.sh' -print0 | xargs -0 sed -i 's/\r$//'
           chmod +x scripts/*.sh scripts/lib/*.sh scripts/lab/*.sh || true
           bash scripts/lab/safe-deploy-harness.sh "${{ matrix.scenario }}"
+          cat "$LAB_ROOT/last-run.txt" || true
           grep -q 'RESULT=PASS' "$LAB_ROOT/last-run.txt"
 
   isolated-build-linux:

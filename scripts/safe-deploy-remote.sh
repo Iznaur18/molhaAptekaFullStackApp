@@ -42,6 +42,11 @@ cmd_acquire() {
 }
 
 cmd_release_lock() {
+  if [ ! -d "$REMOTE_LOCK_DIR" ]; then
+    rm -f "$TOKEN_FILE"
+    echo "REMOTE_LOCK_RELEASED"
+    return 0
+  fi
   local token="${DEPLOY_LOCK_TOKEN:-}"
   if [ -z "$token" ] && [ -f "$TOKEN_FILE" ]; then
     token="$(tr -d '\r\n' <"$TOKEN_FILE")"
