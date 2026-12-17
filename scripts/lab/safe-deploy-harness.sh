@@ -26,6 +26,9 @@ export SKIP_SERVER_DEPS_IN_LAB=1
 export STAGING_IN="$GITORG_ROOT/incoming"
 export APPLY_SYSTEMD=0
 export MIGRATIONS_BACKWARD_COMPATIBLE=0
+# CI runners often have <3GB free on /tmp — prod default 3072 stays for real VPS
+export DISK_NEED_MB_REMOTE="${DISK_NEED_MB_REMOTE:-100}"
+export DISK_NEED_MB_LOCAL="${DISK_NEED_MB_LOCAL:-100}"
 
 mkdir -p "$LAB_ROOT"
 fail() { echo "[b27c2][FAIL] $*" >&2; echo "SCENARIO=$SCENARIO RESULT=FAIL REASON=$*" >"$REPORT"; exit 1; }

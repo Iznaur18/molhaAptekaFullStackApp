@@ -106,12 +106,19 @@ deliver_artifacts() {
   local code_tar="$incoming/code.tar"
   git -C "$REPO_ROOT" archive --format=tar "$APPROVED_SHA" >"$code_tar"
   sha256_file "$code_tar" >"$incoming/code.tar.sha256"
-  # Git bundle for VPS without GitHub (temp tag — portable across Git builds/CI).
+  # Git bundle for VPS without GitHub.
   local bundle="$incoming/bundle.git"
-  local tag="gitorg-deploy-bundle-$$"
-  git -C "$REPO_ROOT" tag -f "$tag" "$APPROVED_SHA"
-  git -C "$REPO_ROOT" bundle create "$bundle" "$tag"
-  git -C "$REPO_ROOT" tag -d "$tag" >/dev/null 2>&1 || true
+  local head
+  head="$(git -C "$REPO_ROOT" rev-parse HEAD)"
+  if [ "$head" = "$APPROVED_SHA" ]; then
+    git -C "$REPO_ROOT" bundle create "$bundle" HEAD
+  else
+    # Exact SHA via lightweight tag (no identity required)
+    local tag="gitorg-deploy-bundle-$$"
+    git -C "$REPO_ROOT" tag -f "$tag" "$APPROVED_SHA"
+    git -C "$REPO_ROOT" bundle create "$bundle" "$tag"
+    git -C "$REPO_ROOT" tag -d "$tag" >/dev/null 2>&1 || true
+  fi
   cp "$BUILD_ROOT/ARTIFACT.sha256" "$incoming/MANIFEST.sha256" 2>/dev/null || true
   # Receiver verify markers
   verify_sha256_file "$incoming/dist.tgz" "$incoming/dist.tgz.sha256"
