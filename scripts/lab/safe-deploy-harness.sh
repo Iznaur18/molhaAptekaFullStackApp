@@ -277,7 +277,10 @@ scenario_df_fail_closed() {
 scenario_uploads_oneshot() {
   reset_root
   export SIM_UPLOADS_ONESHOT_HELD=1
-  if run_deploy; then fail "x"; fi
+  local log="$LAB_ROOT/uploads_oneshot.log"
+  if run_deploy >"$log" 2>&1; then fail "deploy should stop on oneshot"; fi
+  grep -qi 'oneshot' "$log" || fail "no oneshot error in log"
+  [ "$(sha_now)" = "seed" ] || fail "sha changed"
   pass "uploads_oneshot_held"
 }
 

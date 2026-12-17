@@ -183,16 +183,16 @@ assert_uploads_oneshot_lock_free() {
     mkdir -p "$(dirname "$lock")"
     touch "$lock" 2>/dev/null || true
   fi
+  # Lab SIM / held marker — checked before flock (and on hosts without flock)
+  if [ -f "${lock}.held" ] || [ "${SIM_UPLOADS_ONESHOT_HELD:-0}" = "1" ]; then
+    echo "ОШИБКА: uploads oneshot held (lab marker/SIM)" >&2
+    return 1
+  fi
   if [ ! -e "$lock" ]; then
     return 0
   fi
   if ! command -v flock >/dev/null 2>&1; then
     if [ "${SAFE_DEPLOY_ADAPTER:-prod}" = "lab" ] || [ "${SAFE_DEPLOY_ADAPTER:-}" = "lab-remote" ]; then
-      # Windows lab without flock: honor SIM / held marker only
-      if [ -f "${lock}.held" ] || [ "${SIM_UPLOADS_ONESHOT_HELD:-0}" = "1" ]; then
-        echo "ОШИБКА: uploads oneshot held (lab marker)" >&2
-        return 1
-      fi
       return 0
     fi
     echo "ОШИБКА: flock недоступен для oneshot.lock (fail-closed)" >&2
