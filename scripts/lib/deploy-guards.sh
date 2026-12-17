@@ -153,6 +153,7 @@ force_clear_deploy_lock_lab_only() {
 }
 
 # pgrep exit: 0=found, 1=not found, other=STOP
+# [m]ongodump trick: pattern must not match pgrep's own argv on older procps.
 pgrep_backup_busy() {
   local rc
   if ! command -v pgrep >/dev/null 2>&1; then
@@ -160,7 +161,8 @@ pgrep_backup_busy() {
     return 2
   fi
   set +e
-  pgrep -f 'gitorg-mongo-backup|gitorg-backup-offsite|mongodump|rclone.*gitorg-backups' >/dev/null 2>&1
+  pgrep -f '[g]itorg-mongo-backup|[g]itorg-backup-offsite|[m]ongodump|[r]clone.*gitorg-backups' \
+    >/dev/null 2>&1
   rc=$?
   set -e
   if [ "$rc" -eq 0 ]; then
@@ -212,23 +214,10 @@ assert_no_backup_processes() {
   fi
   local root="${GITORG_ROOT:-/var/www/gitorg}"
   if [ "${SAFE_DEPLOY_ADAPTER:-prod}" = "lab" ] || [ "${SAFE_DEPLOY_ADAPTER:-}" = "lab-remote" ]; then
+    # Lab: fixture flag / SIM only. Real pgrep is production-side (no shared flock for Mongo).
     if [ -f "$root/locks/backup-running.flag" ] || [ "${SIM_BACKUP_PROCESS:-0}" = "1" ]; then
       echo "ОШИБКА: lab fixture — backup process/flag active" >&2
       return 1
-    fi
-    if command -v pgrep >/dev/null 2>&1; then
-      local rc
-      set +e
-      pgrep_backup_busy
-      rc=$?
-      set -e
-      if [ "$rc" -eq 0 ]; then
-        echo "ОШИБКА: обнаружен процесс бэкапа Mongo/offsite." >&2
-        return 1
-      fi
-      if [ "$rc" -eq 2 ]; then
-        return 1
-      fi
     fi
     return 0
   fi

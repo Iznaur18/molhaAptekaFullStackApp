@@ -166,7 +166,9 @@ scenario_disk_full_remote() {
 scenario_npm_ci_fail() {
   reset_root
   export SIM_NPM_CI_FAIL=1 SKIP_SERVER_DEPS_IN_LAB=0 SKIP_SERVER_DEPS=0
-  if run_deploy; then fail "x"; fi
+  local log="$LAB_ROOT/npm_ci_fail.log"
+  if run_deploy >"$log" 2>&1; then fail "x"; fi
+  grep -q 'simulated npm ci fail' "$log" || fail "did not reach npm ci gate"
   [ "$(sha_now)" = "seed" ] || fail "changed"
   pass "npm_ci_fail"
 }
@@ -194,7 +196,9 @@ scenario_pending_migrations_stop() {
 scenario_api2_down() {
   reset_root
   export SIM_API2_DOWN=1
-  if run_deploy; then fail "x"; fi
+  local log="$LAB_ROOT/api2_down.log"
+  if run_deploy >"$log" 2>&1; then fail "x"; fi
+  grep -qiE 'gitorg-api2|API :4445|health fail' "$log" || fail "did not reach api2 health"
   [ "$(sha_now)" = "seed" ] || fail "got $(sha_now)"
   pass "api2_down"
 }
@@ -280,18 +284,31 @@ scenario_uploads_oneshot() {
 scenario_ssh_disconnect() {
   reset_root
   # Simulate: acquire lock, then kill before release — lock remains; next deploy fails
-  REMOTE_TOKEN="$(
-    GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
-      SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
-      bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" acquire
-  )"
+  local acq_out acq_er
+  acq_out="$(mktemp)"
+  acq_err="$(mktemp)"
+  set +e
+  GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
+    SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
+    DISK_NEED_MB_REMOTE="${DISK_NEED_MB_REMOTE:-100}" \
+    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" acquire >"$acq_out" 2>"$acq_err"
+  local acq_rc=$?
+  set -e
+  if [ "$acq_rc" -ne 0 ]; then
+    cat "$acq_err" >&2 || true
+    fail "acquire for ssh_disconnect rc=$acq_rc"
+  fi
+  REMOTE_TOKEN="$(tr -d '\r\n' <"$acq_out" | tail -1)"
+  rm -f "$acq_out" "$acq_err"
+  [ -n "$REMOTE_TOKEN" ] || fail "empty token"
   [ -d "$REMOTE_LOCK_DIR" ] || fail "no lock"
-  # competing start
-  if run_deploy; then fail "should hit lock"; fi
+  local log="$LAB_ROOT/ssh_disconnect.log"
+  if run_deploy >"$log" 2>&1; then fail "should hit lock"; fi
+  grep -q 'деплой уже идёт\|lock' "$log" || fail "deploy did not hit lock"
   # controlled recovery with own token
   DEPLOY_LOCK_TOKEN="$REMOTE_TOKEN" \
     GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
-    SAFE_DEPLOY_ADAPTER=lab-remote \
+    SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
     bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" release-lock
   [ ! -d "$REMOTE_LOCK_DIR" ] || fail "lock remained"
   pass "ssh_disconnect_lock"
