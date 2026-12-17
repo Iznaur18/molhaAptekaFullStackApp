@@ -55,7 +55,8 @@ case "$CONTOUR" in
     # Real npm ci is job isolated-build-linux (CONTOUR=web|full).
     mkdir -p client/dist server
     printf 'frontend-%s\n' "$APPROVED_SHA" >client/dist/index.html
-    printf '{"ok":true,"sha":"%s"}\n' "$APPROVED_SHA" >server/health.json
+    printf '{"status":"ok","ok":true,"sha":"%s","version":"%s"}\n' \
+      "$APPROVED_SHA" "$APPROVED_SHA" >server/health.json
     ;;
   *)
     echo "unknown CONTOUR=$CONTOUR" >&2

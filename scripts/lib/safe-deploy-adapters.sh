@@ -1,32 +1,48 @@
 #!/usr/bin/env bash
-# B2.7C.1 — pluggable adapters for health/systemd/nginx.
-# Lab sets SAFE_DEPLOY_ADAPTER=lab; production uses SAFE_DEPLOY_ADAPTER=prod (default).
+# B2.7C.2 — adapters: lab | lab-remote | prod
+# Production systemd apply is real code; live /etc write gated by APPLY_SYSTEMD=1.
 
 SAFE_DEPLOY_ADAPTER="${SAFE_DEPLOY_ADAPTER:-prod}"
 
 adapter_health_api() {
   local port="${1:?}"
+  local expect_sha="${HEALTH_EXPECT_SHA:-}"
   local root="${GITORG_ROOT:-}"
   case "$SAFE_DEPLOY_ADAPTER" in
-    lab)
-      # Lab fixture: health.json in current release; SIM_* flags inject failures.
+    lab|lab-remote)
       if [ "$port" = "4445" ] && [ "${SIM_API2_DOWN:-0}" = "1" ]; then return 1; fi
       if [ "$port" = "4444" ] && [ "${SIM_API1_DOWN:-0}" = "1" ]; then return 1; fi
-      local abs f
-      abs="$(safe_release_resolve "$root" current)" || return 1
+      local abs f body
+      # Prefer backend.ref during rolling, else current
+      if abs="$(safe_release_resolve "$root" backend 2>/dev/null)"; then
+        :
+      else
+        abs="$(safe_release_resolve "$root" current)" || return 1
+      fi
       f="$abs/app/server/health.json"
       [ -f "$f" ] || return 1
-      grep -q '"ok"[[:space:]]*:[[:space:]]*true' "$f" || return 1
-      head -c 1 "$f" | grep -q '{' || return 1
+      body="$(cat "$f")"
+      printf '%s' "$body" | grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"' || \
+        printf '%s' "$body" | grep -Eq '"ok"[[:space:]]*:[[:space:]]*true' || return 1
+      if [ -n "$expect_sha" ]; then
+        printf '%s' "$body" | grep -Eq "\"(sha|version|appVersion)\"[[:space:]]*:[[:space:]]*\"$expect_sha\"" \
+          || return 1
+      fi
       return 0
       ;;
     *)
       local body
       body="$(curl -fsS -m 3 "http://127.0.0.1:${port}/health" 2>/dev/null)" || return 1
-      printf '%s' "$body" | grep -q '{' || {
-        echo "ОШИБКА: health:$port не JSON" >&2
+      printf '%s' "$body" | grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"' || {
+        echo "ОШИБКА: health:$port нет status=ok" >&2
         return 1
       }
+      if [ -n "$expect_sha" ]; then
+        printf '%s' "$body" | grep -Eq "\"(sha|version|appVersion)\"[[:space:]]*:[[:space:]]*\"$expect_sha\"" || {
+          echo "ОШИБКА: health:$port version/sha != $expect_sha" >&2
+          return 1
+        }
+      fi
       return 0
       ;;
   esac
@@ -35,7 +51,7 @@ adapter_health_api() {
 adapter_restart_unit() {
   local unit="${1:?}"
   case "$SAFE_DEPLOY_ADAPTER" in
-    lab)
+    lab|lab-remote)
       mkdir -p "${GITORG_ROOT}/run"
       if [ "$unit" = "gitorg-api2" ] && [ "${SIM_API2_DOWN:-0}" = "1" ]; then
         echo down >"${GITORG_ROOT}/run/${unit}.state"
@@ -53,7 +69,12 @@ adapter_restart_unit() {
       return 0
       ;;
     *)
-      systemctl restart "$unit"
+      if [ "$(uname -s 2>/dev/null || echo unknown)" = "Linux" ]; then
+        systemctl restart "$unit"
+      else
+        echo "ОШИБКА: systemctl на не-Linux запрещён (orchestrator Windows?)" >&2
+        return 1
+      fi
       ;;
   esac
 }
@@ -61,7 +82,7 @@ adapter_restart_unit() {
 adapter_unit_active() {
   local unit="${1:?}"
   case "$SAFE_DEPLOY_ADAPTER" in
-    lab)
+    lab|lab-remote)
       [ "$(cat "${GITORG_ROOT}/run/${unit}.state" 2>/dev/null || echo down)" = "active" ]
       ;;
     *)
@@ -72,33 +93,109 @@ adapter_unit_active() {
 
 adapter_nginx_check() {
   case "$SAFE_DEPLOY_ADAPTER" in
-    lab)
+    lab|lab-remote)
       if [ "${SIM_NGINX_FAIL:-0}" = "1" ]; then return 1; fi
       [ -f "${GITORG_ROOT}/nginx.ok" ] || echo ok >"${GITORG_ROOT}/nginx.ok"
       return 0
       ;;
     *)
+      if [ "$(uname -s 2>/dev/null || echo unknown)" != "Linux" ]; then
+        echo "ОШИБКА: nginx на не-Linux запрещён" >&2
+        return 1
+      fi
       nginx -t
       ;;
   esac
 }
 
+# Generate unit files for release. Live apply only if APPLY_SYSTEMD=1 (default 0).
+# Preserves Healthwatch drop-in awareness: we write drop-in override, not wipe unit.
 adapter_apply_units_to_release() {
-  # Point WorkingDirectory / ExecStart node at current release (prod writes units).
   local root="${1:?}"
   local node_bin="${2:?}"
+  local sha="${3:-}"
+  local abs workdir
+  if [ -n "$sha" ]; then
+    abs="$root/releases/$sha"
+  else
+    abs="$(safe_release_resolve "$root" backend 2>/dev/null || safe_release_resolve "$root" current)" || return 1
+  fi
+  workdir="$abs/app/server"
+  [ -d "$workdir" ] || {
+    echo "ОШИБКА: нет workdir $workdir" >&2
+    return 1
+  }
+  if [ "${SAFE_DEPLOY_ADAPTER}" != "lab" ] && [ "${SAFE_DEPLOY_ADAPTER}" != "lab-remote" ]; then
+    [ -x "$node_bin" ] || [ -f "$node_bin" ] || {
+      echo "ОШИБКА: node_bin не исполняемый: $node_bin" >&2
+      return 1
+    }
+  fi
+
+  local unit_dir="$abs/systemd"
+  mkdir -p "$unit_dir"
+  # Record intended ExecStart / WorkingDirectory for audit + future apply
+  cat >"$unit_dir/gitorg-api.service.d-override.conf" <<EOF
+# Generated by safe-deploy B2.7C.2 — Healthwatch drop-ins remain in
+# /etc/systemd/system/gitorg-api.service.d/ (not overwritten here).
+[Service]
+WorkingDirectory=$workdir
+EnvironmentFile=-$root/shared/env/server.env
+ExecStart=
+ExecStart=$node_bin index.js
+EOF
+  cat >"$unit_dir/gitorg-api2.service.d-override.conf" <<EOF
+[Service]
+WorkingDirectory=$workdir
+EnvironmentFile=-$root/shared/env/server.env
+Environment=CRON_LEADER=false
+ExecStart=
+ExecStart=/usr/bin/env PORT=4445 $node_bin index.js
+EOF
+  cat >"$unit_dir/gitorg-worker.service.d-override.conf" <<EOF
+[Service]
+WorkingDirectory=$workdir
+EnvironmentFile=-$root/shared/env/server.env
+ExecStart=
+ExecStart=$node_bin worker.js
+EOF
+  cat >"$unit_dir/EXPECTED" <<EOF
+node_bin=$node_bin
+workdir=$workdir
+sha=${sha:-unknown}
+healthwatch_dropins=PRESERVE
+apply_systemd=${APPLY_SYSTEMD:-0}
+EOF
+
   case "$SAFE_DEPLOY_ADAPTER" in
-    lab)
+    lab|lab-remote)
       mkdir -p "$root/run"
-      local abs
-      abs="$(safe_release_resolve "$root" current)"
-      echo "node_bin=$node_bin" >"$root/run/units.meta"
-      echo "workdir=$abs/app/server" >>"$root/run/units.meta"
-      return 0
-      ;;
-    *)
-      # Production unit rewrite is done by safe-deploy remote script; stub here.
+      cp "$unit_dir/EXPECTED" "$root/run/units.meta"
       return 0
       ;;
   esac
+
+  if [ "${APPLY_SYSTEMD:-0}" = "1" ]; then
+    if [ "$(uname -s)" != "Linux" ]; then
+      echo "ОШИБКА: APPLY_SYSTEMD=1 только на Linux VPS" >&2
+      return 1
+    fi
+    # Live write — NOT used in B2.7C.2 lab (default APPLY_SYSTEMD=0).
+    install -d /etc/systemd/system/gitorg-api.service.d
+    install -d /etc/systemd/system/gitorg-api2.service.d
+    install -d /etc/systemd/system/gitorg-worker.service.d
+    cp "$unit_dir/gitorg-api.service.d-override.conf" \
+      /etc/systemd/system/gitorg-api.service.d/90-gitorg-release.conf
+    cp "$unit_dir/gitorg-api2.service.d-override.conf" \
+      /etc/systemd/system/gitorg-api2.service.d/90-gitorg-release.conf
+    cp "$unit_dir/gitorg-worker.service.d-override.conf" \
+      /etc/systemd/system/gitorg-worker.service.d/90-gitorg-release.conf
+    systemctl daemon-reload
+  else
+    echo "    APPLY_SYSTEMD=0 — unit overrides записаны в $unit_dir (live /etc не тронут)"
+  fi
+  # Verify generated content
+  grep -q "WorkingDirectory=$workdir" "$unit_dir/gitorg-api.service.d-override.conf"
+  grep -q "ExecStart=$node_bin" "$unit_dir/gitorg-api.service.d-override.conf" \
+    || grep -q "$node_bin index.js" "$unit_dir/gitorg-api.service.d-override.conf"
 }

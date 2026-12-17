@@ -8,14 +8,18 @@
 #
 set -euo pipefail
 
-if [ "${LEGACY_DEPLOY:-0}" != "1" ]; then
-  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-  APPROVED_SHA="${APPROVED_SHA:-$(git -C "$SCRIPT_DIR/.." rev-parse "${DEPLOY_REF:-HEAD}")}"
-  export APPROVED_SHA
-  exec bash "$SCRIPT_DIR/safe-deploy-prod.sh"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ "${LEGACY_DEPLOY:-0}" = "1" ]; then
+  echo "ОШИБКА: LEGACY_DEPLOY запрещён (B2.7C.2). Обход новой процедуры закрыт." >&2
+  exit 1
 fi
+APPROVED_SHA="${APPROVED_SHA:-$(git -C "$SCRIPT_DIR/.." rev-parse "${DEPLOY_REF:-HEAD}")}"
+export APPROVED_SHA
+exec bash "$SCRIPT_DIR/safe-deploy-prod.sh"
 
-# --- LEGACY_DEPLOY=1 below (B2.7C in-place; not for new prod cutover) ---
+# --- dead code: legacy in-place removed as entry ---
+if false; then
+# --- LEGACY_DEPLOY=1 below (unreachable) ---
 
 SERVER="root@135.106.146.218"
 REMOTE_DIR="/var/www/gitorg"
@@ -355,4 +359,5 @@ else
   echo "    Образец: docs/deploy/nginx-izibuy.conf.example"
   echo "    На сервере: правь /etc/nginx/sites-available/gitorg (sites-enabled —"
   echo "    симлинк на него), бэкап делай cp -L, потом nginx -t && systemctl reload nginx."
+fi
 fi

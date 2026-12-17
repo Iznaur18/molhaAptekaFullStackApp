@@ -152,8 +152,58 @@ force_clear_deploy_lock_lab_only() {
   rm -rf "$lock_dir"
 }
 
+# pgrep exit: 0=found, 1=not found, other=STOP
+pgrep_backup_busy() {
+  local rc
+  if ! command -v pgrep >/dev/null 2>&1; then
+    echo "ОШИБКА: pgrep недоступен (fail-closed)." >&2
+    return 2
+  fi
+  set +e
+  pgrep -f 'gitorg-mongo-backup|gitorg-backup-offsite|mongodump|rclone.*gitorg-backups' >/dev/null 2>&1
+  rc=$?
+  set -e
+  if [ "$rc" -eq 0 ]; then
+    return 0 # busy
+  fi
+  if [ "$rc" -eq 1 ]; then
+    return 1 # free
+  fi
+  echo "ОШИБКА: pgrep exit=$rc (не 0/1) — STOP" >&2
+  return 2
+}
+
+# uploads oneshot: flock probe (file may exist while idle)
+assert_uploads_oneshot_lock_free() {
+  local lock="${UPLOADS_ONESHOT_LOCK:-/var/backups/gitorg-uploads-oneshot/oneshot.lock}"
+  if [ "${SAFE_DEPLOY_ADAPTER:-prod}" = "lab" ] || [ "${SAFE_DEPLOY_ADAPTER:-}" = "lab-remote" ]; then
+    lock="${GITORG_ROOT:-/tmp}/locks/uploads-oneshot.lock"
+    mkdir -p "$(dirname "$lock")"
+    touch "$lock" 2>/dev/null || true
+  fi
+  if [ ! -e "$lock" ]; then
+    return 0
+  fi
+  if ! command -v flock >/dev/null 2>&1; then
+    if [ "${SAFE_DEPLOY_ADAPTER:-prod}" = "lab" ] || [ "${SAFE_DEPLOY_ADAPTER:-}" = "lab-remote" ]; then
+      # Windows lab without flock: honor SIM / held marker only
+      if [ -f "${lock}.held" ] || [ "${SIM_UPLOADS_ONESHOT_HELD:-0}" = "1" ]; then
+        echo "ОШИБКА: uploads oneshot held (lab marker)" >&2
+        return 1
+      fi
+      return 0
+    fi
+    echo "ОШИБКА: flock недоступен для oneshot.lock (fail-closed)" >&2
+    return 1
+  fi
+  if ! flock -n "$lock" true; then
+    echo "ОШИБКА: uploads oneshot.lock занят (flock): $lock" >&2
+    return 1
+  fi
+}
+
 # Backup process check — fail-closed if pgrep unavailable in production.
-# Lab adapter: SAFE_DEPLOY_ADAPTER=lab may use fixture marker instead of pgrep (Windows).
+# Mongo: НЕТ общего flock — только окно + process checks (честно).
 assert_no_backup_processes() {
   if [ "${SKIP_BACKUP_PROCESS_CHECK:-}" = "1" ]; then
     deny_prod_bypass "SKIP_BACKUP_PROCESS_CHECK" || return 1
@@ -161,34 +211,37 @@ assert_no_backup_processes() {
     return 0
   fi
   local root="${GITORG_ROOT:-/var/www/gitorg}"
-  # oneshot.lock / known lock paths — presence blocks (if any)
-  local f
-  for f in /var/lock/gitorg-backup.lock /var/lock/gitorg-mongo-backup.oneshot.lock \
-    /run/gitorg-backup.lock "$root/locks/oneshot.lock"; do
-    if [ -e "$f" ]; then
-      echo "ОШИБКА: найден backup/oneshot lock: $f" >&2
-      return 1
-    fi
-  done
-  if [ "${SAFE_DEPLOY_ADAPTER:-prod}" = "lab" ]; then
+  if [ "${SAFE_DEPLOY_ADAPTER:-prod}" = "lab" ] || [ "${SAFE_DEPLOY_ADAPTER:-}" = "lab-remote" ]; then
     if [ -f "$root/locks/backup-running.flag" ] || [ "${SIM_BACKUP_PROCESS:-0}" = "1" ]; then
       echo "ОШИБКА: lab fixture — backup process/flag active" >&2
       return 1
     fi
     if command -v pgrep >/dev/null 2>&1; then
-      if pgrep -f 'gitorg-mongo-backup|gitorg-backup-offsite|mongodump|rclone.*gitorg-backups' >/dev/null 2>&1; then
+      local rc
+      set +e
+      pgrep_backup_busy
+      rc=$?
+      set -e
+      if [ "$rc" -eq 0 ]; then
         echo "ОШИБКА: обнаружен процесс бэкапа Mongo/offsite." >&2
+        return 1
+      fi
+      if [ "$rc" -eq 2 ]; then
         return 1
       fi
     fi
     return 0
   fi
-  if ! command -v pgrep >/dev/null 2>&1; then
-    echo "ОШИБКА: pgrep недоступен — не могу проверить backup-процессы (fail-closed)." >&2
+  local rc
+  set +e
+  pgrep_backup_busy
+  rc=$?
+  set -e
+  if [ "$rc" -eq 0 ]; then
+    echo "ОШИБКА: обнаружен процесс бэкапа Mongo/offsite." >&2
     return 1
   fi
-  if pgrep -f 'gitorg-mongo-backup|gitorg-backup-offsite|mongodump|rclone.*gitorg-backups' >/dev/null 2>&1; then
-    echo "ОШИБКА: обнаружен процесс бэкапа Mongo/offsite." >&2
+  if [ "$rc" -ne 1 ]; then
     return 1
   fi
 }
