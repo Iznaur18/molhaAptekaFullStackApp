@@ -137,7 +137,63 @@ release_deploy_lock() {
     echo "ОШИБКА: token lock не совпал — чужой lock не удаляю ($lock_dir)." >&2
     return 1
   fi
+  if remote_executor_alive "$lock_dir"; then
+    echo "ОШИБКА: remote executor ещё работает — lock не снимаю." >&2
+    return 1
+  fi
+  if [ -f "$lock_dir/KEEP_RECOVERY" ]; then
+    echo "ОШИБКА: KEEP_RECOVERY — lock и evidence сохраняю." >&2
+    return 1
+  fi
   rm -rf "$lock_dir"
+}
+
+proc_starttime() {
+  local pid="${1:?}"
+  if [ -r "/proc/$pid/stat" ]; then
+    awk '{print $22}' "/proc/$pid/stat"
+    return 0
+  fi
+  echo "nostat"
+}
+
+remote_executor_alive() {
+  local lock_dir="${1:?}"
+  local pid saved_start live_start
+  [ -f "$lock_dir/executor.pid" ] || return 1
+  pid="$(tr -d '\r\n' <"$lock_dir/executor.pid")"
+  [ -n "$pid" ] || return 1
+  kill -0 "$pid" 2>/dev/null || return 1
+  if [ -f "$lock_dir/executor.start" ]; then
+    saved_start="$(tr -d '\r\n' <"$lock_dir/executor.start")"
+    live_start="$(proc_starttime "$pid")"
+    if [ -n "$saved_start" ] && [ "$saved_start" != "nostat" ] \
+      && [ "$live_start" != "$saved_start" ]; then
+      echo "ОШИБКА: PID reuse executor pid=$pid — считаю процесс чужим" >&2
+      return 1
+    fi
+  fi
+  return 0
+}
+
+mark_remote_executor() {
+  local lock_dir="${1:?}"
+  local token="${2:?}"
+  printf '%s\n' "$$" >"$lock_dir/executor.pid"
+  printf '%s\n' "$token" >"$lock_dir/executor.token"
+  printf '%s\n' "$(proc_starttime $$)" >"$lock_dir/executor.start"
+}
+
+clear_remote_executor() {
+  local lock_dir="${1:?}"
+  rm -f "$lock_dir/executor.pid" "$lock_dir/executor.token" "$lock_dir/executor.start"
+}
+
+mark_keep_recovery() {
+  local lock_dir="${1:?}"
+  mkdir -p "$lock_dir"
+  printf 'keep=1\nreason=%s\nat=%s\n' "${2:-restore_failed}" "$(date -u +%FT%TZ)" \
+    >"$lock_dir/KEEP_RECOVERY"
 }
 
 force_clear_deploy_lock_lab_only() {
@@ -215,21 +271,63 @@ oneshot_holder_pidfile() {
   printf '%s' "$(uploads_oneshot_lock_path).holder.pid"
 }
 
+oneshot_holder_meta() {
+  printf '%s' "$(uploads_oneshot_lock_path).holder.meta"
+}
+
+holder_is_ours() {
+  local token="${1:?}"
+  local meta pid saved_start live_start cmd
+  meta="$(oneshot_holder_meta)"
+  [ -f "$meta" ] || return 1
+  grep -qx "token=$token" "$meta" || return 1
+  pid="$(awk -F= '/^pid=/{print $2}' "$meta" | tr -d '\r')"
+  [ -n "$pid" ] || return 1
+  if [ "$pid" = "lab" ]; then
+    return 0
+  fi
+  kill -0 "$pid" 2>/dev/null || return 1
+  saved_start="$(awk -F= '/^start=/{print $2}' "$meta" | tr -d '\r')"
+  live_start="$(proc_starttime "$pid")"
+  if [ -n "$saved_start" ] && [ "$saved_start" != "nostat" ] && [ "$live_start" != "$saved_start" ]; then
+    echo "ОШИБКА: PID reuse holder pid=$pid — не трогаю" >&2
+    return 1
+  fi
+  if [ -r "/proc/$pid/cmdline" ]; then
+    cmd="$(tr '\0' ' ' <"/proc/$pid/cmdline")"
+    echo "$cmd" | grep -q 'sleep 86400' || {
+      echo "ОШИБКА: holder pid=$pid не наш flock/sleep — не трогаю" >&2
+      return 1
+    }
+  fi
+  return 0
+}
+
 # Background holder survives SSH command boundaries. Compatible with oneshot flock.
 hold_uploads_oneshot_lock() {
-  local lock pidfile
+  local token="${1:-${DEPLOY_LOCK_TOKEN:-}}"
+  local lock pidfile meta
   lock="$(uploads_oneshot_lock_path)"
   pidfile="$(oneshot_holder_pidfile)"
+  meta="$(oneshot_holder_meta)"
+  [ -n "$token" ] || {
+    echo "ОШИБКА: hold oneshot без lock token" >&2
+    return 1
+  }
   if [ -f "${lock}.held" ] || [ "${SIM_UPLOADS_ONESHOT_HELD:-0}" = "1" ]; then
     echo "ОШИБКА: uploads oneshot held (lab marker/SIM)" >&2
     return 1
   fi
-  if [ -f "$pidfile" ]; then
-    local old
-    old="$(tr -d '\r\n' <"$pidfile")"
-    if [ -n "$old" ] && kill -0 "$old" 2>/dev/null; then
-      echo "    oneshot holder already running pid=$old" >&2
-      return 0
+  if holder_is_ours "$token"; then
+    echo "    oneshot holder already ours" >&2
+    return 0
+  fi
+  if [ -f "$meta" ]; then
+    local ftoken
+    ftoken="$(awk -F= '/^token=/{print $2}' "$meta" | tr -d '\r')"
+    if [ -n "$ftoken" ] && [ "$ftoken" != "$token" ]; then
+      echo "ОШИБКА: oneshot holder принадлежит другому deploy — не снимаю" >&2
+      return 1
     fi
   fi
   mkdir -p "$(dirname "$lock")"
@@ -241,21 +339,21 @@ hold_uploads_oneshot_lock() {
     if is_lab_adapter; then
       echo "held" >"${lock}.held-by-deploy"
       echo "lab" >"$pidfile"
+      printf 'token=%s\npid=lab\nstart=lab\n' "$token" >"$meta"
       return 0
     fi
     echo "ОШИБКА: flock недоступен для oneshot.lock (fail-closed)" >&2
     return 1
   fi
-  # nohup: holder must survive SSH command/session end (acquire returns immediately).
   nohup flock -n "$lock" -c "echo \$\$ >'$pidfile'; exec sleep 86400" \
     >/dev/null 2>&1 &
   disown || true
-  local i
+  local i hp
   for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
     if [ -f "$pidfile" ]; then
-      local hp
       hp="$(tr -d '\r\n' <"$pidfile")"
       if [ -n "$hp" ] && kill -0 "$hp" 2>/dev/null; then
+        printf 'token=%s\npid=%s\nstart=%s\n' "$token" "$hp" "$(proc_starttime "$hp")" >"$meta"
         echo "    oneshot flock holder pid=$hp" >&2
         return 0
       fi
@@ -267,18 +365,27 @@ hold_uploads_oneshot_lock() {
 }
 
 release_uploads_oneshot_lock() {
-  local lock pidfile pid
+  local token="${1:-${DEPLOY_LOCK_TOKEN:-}}"
+  local lock pidfile meta pid
   lock="$(uploads_oneshot_lock_path)"
   pidfile="$(oneshot_holder_pidfile)"
-  if [ -f "$pidfile" ]; then
-    pid="$(tr -d '\r\n' <"$pidfile")"
-    if [ -n "$pid" ] && [ "$pid" != "lab" ]; then
-      kill "$pid" 2>/dev/null || true
-      wait "$pid" 2>/dev/null || true
-    fi
-    rm -f "$pidfile"
+  meta="$(oneshot_holder_meta)"
+  [ -n "$token" ] || {
+    echo "ОШИБКА: release oneshot без token — чужой holder не трогаю" >&2
+    return 1
+  }
+  if [ ! -f "$meta" ] && [ ! -f "${lock}.held-by-deploy" ]; then
+    return 0
   fi
-  rm -f "${lock}.held-by-deploy"
+  if ! holder_is_ours "$token"; then
+    echo "ОШИБКА: oneshot holder не наш (token mismatch/PID reuse) — не снимаю" >&2
+    return 1
+  fi
+  pid="$(awk -F= '/^pid=/{print $2}' "$meta" | tr -d '\r')"
+  if [ -n "$pid" ] && [ "$pid" != "lab" ]; then
+    kill "$pid" 2>/dev/null || true
+  fi
+  rm -f "$pidfile" "$meta" "${lock}.held-by-deploy"
 }
 
 assert_path_under_root() {
@@ -437,19 +544,46 @@ compute_remote_disk_need_mb() {
   local root="${GITORG_ROOT:-/var/www/gitorg}"
   local incoming="${STAGING_IN:-$root/incoming}"
   local reserve="${DISK_RESERVE_MB:-1024}"
-  local in_mb rel_mb prev_mb nm_mb live_mb
+  local in_mb nm_mb dist_mb server_mb extra_in=0 extra_nm extra_stage extra_rel extra_fe extra_boot=0
   in_mb="$(dir_mb "$incoming")"
-  rel_mb="$(dir_mb "$root/releases")"
-  prev_mb="$(dir_mb "$root/client")"
   nm_mb="$(dir_mb "$root/server/node_modules")"
-  live_mb="$(dir_mb "$root/serve")"
+  dist_mb="$(dir_mb "$root/client/dist")"
+  server_mb="$(dir_mb "$root/server")"
   [ -n "$in_mb" ] || in_mb=0
-  [ -n "$rel_mb" ] || rel_mb=0
-  [ -n "$prev_mb" ] || prev_mb=0
   [ -n "$nm_mb" ] || nm_mb=0
-  [ -n "$live_mb" ] || live_mb=0
-  # incoming copy + new release + node_modules + previous/live + reserve
-  echo $((in_mb + rel_mb + prev_mb + nm_mb + live_mb + reserve + in_mb))
+  [ -n "$dist_mb" ] || dist_mb=0
+  [ -n "$server_mb" ] || server_mb=0
+  # Additional peak only: do not re-count already occupied trees.
+  if [ "$in_mb" -eq 0 ]; then
+    extra_in="${DISK_INCOMING_EST_MB:-400}"
+  fi
+  extra_nm="$nm_mb"
+  extra_stage=$((nm_mb + 200))
+  extra_rel=$((nm_mb + dist_mb + 200))
+  extra_fe="$dist_mb"
+  if [ ! -f "$root/current.ref" ]; then
+    extra_boot=$((server_mb + dist_mb))
+  fi
+  echo $((extra_in + extra_nm + extra_stage + extra_rel + extra_fe + extra_boot + reserve))
+}
+
+assert_disk_inodes() {
+  local path="${1:?}"
+  local need="${2:-10000}"
+  local out avail
+  if ! out="$(df -Pi "$path" 2>&1)"; then
+    echo "ОШИБКА: df inodes failed для $path (fail-closed): $out" >&2
+    return 1
+  fi
+  avail="$(printf '%s\n' "$out" | awk 'NR==2{print $4}')"
+  if [ -z "$avail" ] || ! [[ "$avail" =~ ^[0-9]+$ ]]; then
+    echo "ОШИБКА: не разобрал df inode output: $out" >&2
+    return 1
+  fi
+  if [ "$avail" -lt "$need" ]; then
+    echo "ОШИБКА: мало inode на $path: ${avail} < ${need}" >&2
+    return 1
+  fi
 }
 
 # Backup process check — fail-closed if pgrep unavailable in production.
@@ -619,11 +753,29 @@ verify_manifest() {
   fi
 }
 
+verify_git_bundle() {
+  local bundle="${1:?}"
+  local tmp
+  tmp="$(mktemp -d)"
+  if ! git init -q "$tmp"; then
+    echo "ОШИБКА: не удалось создать temp git для bundle verify" >&2
+    rm -rf "$tmp"
+    return 1
+  fi
+  if ! git -C "$tmp" bundle verify "$bundle"; then
+    echo "ОШИБКА: git bundle verify failed" >&2
+    rm -rf "$tmp"
+    return 1
+  fi
+  rm -rf "$tmp"
+}
+
 # Incoming code.tar must match git archive of APPROVED_SHA from delivered bundle.
 verify_code_matches_approved_bundle() {
   local incoming="${1:?}"
   local bundle="$incoming/bundle.git"
   local tmp heads
+  verify_git_bundle "$bundle" || return 1
   heads="$(git bundle list-heads "$bundle")" || {
     echo "ОШИБКА: git bundle list-heads failed" >&2
     return 1

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# B2.7C.3 — server executor. PLAN read-only; PREPARE stages; EXECUTE cutover.
+# B2.7C.3.1 — server executor. PLAN read-only; PREPARE stages; EXECUTE cutover.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -56,6 +56,19 @@ disk_need() {
   compute_remote_disk_need_mb
 }
 
+assert_cutover_preflight() {
+  assert_outside_backup_window || return 1
+  assert_no_backup_processes || return 1
+  local need
+  need="$(disk_need)"
+  if [ -d "$GITORG_ROOT" ]; then
+    assert_disk_space_mb "$GITORG_ROOT" "$need" || return 1
+    if ! is_lab_adapter; then
+      assert_disk_inodes "$GITORG_ROOT" 5000 || return 1
+    fi
+  fi
+}
+
 cmd_plan() {
   echo "PLAN_BEGIN root=$GITORG_ROOT"
   assert_production_no_lab_defaults
@@ -67,10 +80,9 @@ cmd_plan() {
   if [ -d "$GITORG_ROOT" ]; then
     assert_disk_space_mb "$GITORG_ROOT" "$need"
   fi
-  # PLAN must not create lock/oneshot files.
   echo "PLAN current=$(safe_release_get_ref "$GITORG_ROOT" current 2>/dev/null || echo none)"
   echo "PLAN previous=$(safe_release_get_ref "$GITORG_ROOT" previous 2>/dev/null || echo none)"
-  echo "PLAN frontend_root=$(adapter_served_frontend_root "$GITORG_ROOT")"
+  echo "PLAN frontend_live=$(live_frontend_dir "$GITORG_ROOT")"
   echo "PLAN uploads=$(canonical_uploads_dir "$GITORG_ROOT")"
   echo "PLAN mongo_backup_flock=NONE (window+pgrep only)"
   echo "PLAN_OK mutations=0"
@@ -78,22 +90,16 @@ cmd_plan() {
 
 cmd_acquire() {
   assert_production_no_lab_defaults
-  assert_outside_backup_window
-  assert_no_backup_processes
-  hold_uploads_oneshot_lock
-  local need
-  need="$(disk_need)"
-  if [ -d "$GITORG_ROOT" ]; then
-    assert_disk_space_mb "$GITORG_ROOT" "$need"
-  else
+  assert_cutover_preflight
+  if [ ! -d "$GITORG_ROOT" ]; then
     mkdir -p "$GITORG_ROOT"
-    assert_disk_space_mb "$GITORG_ROOT" "$need"
   fi
-  local token
-  token="$(acquire_deploy_lock "$REMOTE_LOCK_DIR")" || {
-    release_uploads_oneshot_lock
+  local token=""
+  token="$(acquire_deploy_lock "$REMOTE_LOCK_DIR")" || exit 1
+  if ! hold_uploads_oneshot_lock "$token"; then
+    release_deploy_lock "$REMOTE_LOCK_DIR" "$token" || true
     exit 1
-  }
+  fi
   printf '%s\n' "$token"
 }
 
@@ -104,9 +110,17 @@ cmd_release_lock() {
     exit 1
   }
   if [ -d "$REMOTE_LOCK_DIR" ]; then
-    release_deploy_lock "$REMOTE_LOCK_DIR" "$token"
+    if remote_executor_alive "$REMOTE_LOCK_DIR"; then
+      echo "ОШИБКА: executor жив — release-lock отказ" >&2
+      exit 1
+    fi
+    if [ -f "$REMOTE_LOCK_DIR/KEEP_RECOVERY" ]; then
+      echo "ОШИБКА: KEEP_RECOVERY — release-lock отказ" >&2
+      exit 1
+    fi
+    release_uploads_oneshot_lock "$token" || exit 1
+    release_deploy_lock "$REMOTE_LOCK_DIR" "$token" || exit 1
   fi
-  release_uploads_oneshot_lock
   echo "REMOTE_LOCK_RELEASED"
 }
 
@@ -132,11 +146,11 @@ verify_incoming() {
     echo "ОШИБКА: нет MANIFEST.sha256" >&2
     return 1
   }
-  verify_sha256_file "$incoming/dist.tgz" "$incoming/dist.tgz.sha256"
-  verify_sha256_file "$incoming/code.tar" "$incoming/code.tar.sha256"
-  verify_sha256_file "$incoming/bundle.git" "$incoming/bundle.git.sha256"
-  git bundle verify "$incoming/bundle.git"
-  verify_manifest "$incoming" "$incoming/MANIFEST.sha256"
+  verify_sha256_file "$incoming/dist.tgz" "$incoming/dist.tgz.sha256" || return 1
+  verify_sha256_file "$incoming/code.tar" "$incoming/code.tar.sha256" || return 1
+  verify_sha256_file "$incoming/bundle.git" "$incoming/bundle.git.sha256" || return 1
+  verify_git_bundle "$incoming/bundle.git" || return 1
+  verify_manifest "$incoming" "$incoming/MANIFEST.sha256" || return 1
   if [ -f "$incoming/APPROVED_SHA" ]; then
     local got
     got="$(tr -d '\r\n' <"$incoming/APPROVED_SHA")"
@@ -148,7 +162,63 @@ verify_incoming() {
     echo "ОШИБКА: нет incoming/APPROVED_SHA" >&2
     return 1
   fi
-  verify_code_matches_approved_bundle "$incoming"
+  verify_code_matches_approved_bundle "$incoming" || return 1
+}
+
+verify_prepared_release() {
+  local sha="${1:?}"
+  local rel="$GITORG_ROOT/releases/$sha"
+  local asset
+  local got
+  [ -d "$rel" ] || {
+    echo "ОШИБКА: нет prepared release $rel" >&2
+    return 1
+  }
+  [ -f "$rel/RELEASE" ] || return 1
+  grep -q "^sha=$sha" "$rel/RELEASE" || {
+    echo "ОШИБКА: RELEASE sha mismatch" >&2
+    return 1
+  }
+  [ -f "$rel/runtime" ] || return 1
+  [ -f "$rel/dist/index.html" ] || return 1
+  [ -d "$rel/app/server" ] || return 1
+  if [ -f "$rel/MANIFEST.sha256" ]; then
+    [ -s "$rel/MANIFEST.sha256" ] || {
+      echo "ОШИБКА: prepared MANIFEST пуст" >&2
+      return 1
+    }
+  else
+    echo "ОШИБКА: prepared release без MANIFEST.sha256" >&2
+    return 1
+  fi
+  [ -f "$rel/app/.deploy-sha" ] || {
+    echo "ОШИБКА: prepared release без app/.deploy-sha" >&2
+    return 1
+  }
+  got="$(tr -d '\r\n' <"$rel/app/.deploy-sha")"
+  [ "$got" = "$sha" ] || {
+    echo "ОШИБКА: prepared app sha=$got != $sha" >&2
+    return 1
+  }
+  [ -f "$rel/dist.sha256" ] || {
+    echo "ОШИБКА: prepared release без dist.sha256" >&2
+    return 1
+  }
+  [ -s "$rel/dist.sha256" ] || {
+    echo "ОШИБКА: prepared dist.sha256 пуст" >&2
+    return 1
+  }
+  while IFS= read -r asset; do
+    [ -z "$asset" ] && continue
+    [ -f "$rel/dist/$asset" ] || {
+      echo "ОШИБКА: prepared asset missing $asset" >&2
+      return 1
+    }
+  done < <(adapter_frontend_asset_list "$rel/dist/index.html")
+  if [ ! -L "$rel/app/server/uploads" ] && [ ! -d "$rel/app/server/uploads" ]; then
+    echo "ОШИБКА: prepared release без uploads link" >&2
+    return 1
+  fi
 }
 
 unpack_code() {
@@ -165,19 +235,24 @@ unpack_code() {
 
 prepare_release() {
   local incoming="$STAGING_IN/$APPROVED_SHA"
-  verify_incoming "$incoming"
+  local need
+  need="$(disk_need)" || return 1
+  if [ -d "$GITORG_ROOT" ]; then
+    assert_disk_space_mb "$GITORG_ROOT" "$need" || return 1
+  fi
+  verify_incoming "$incoming" || return 1
 
   if [ ! -f "$GITORG_ROOT/current.ref" ]; then
     if is_production_deploy || [ "${BOOTSTRAP_ON_PREPARE:-0}" = "1" ] \
       || [ -f "$(live_frontend_dir "$GITORG_ROOT")/index.html" ]; then
-      safe_release_bootstrap_from_existing "$GITORG_ROOT"
+      safe_release_bootstrap_from_existing "$GITORG_ROOT" || return 1
     else
-      safe_release_init_root "$GITORG_ROOT"
+      safe_release_init_root "$GITORG_ROOT" || return 1
     fi
   fi
 
   if [ -d "$GITORG_ROOT/releases/$APPROVED_SHA" ]; then
-    local cu
+    local cur
     cur="$(safe_release_current_sha "$GITORG_ROOT" || true)"
     if [ "$cur" = "$APPROVED_SHA" ]; then
       echo "SAME_SHA_ALREADY_CURRENT sha=$APPROVED_SHA"
@@ -186,35 +261,25 @@ prepare_release() {
   fi
 
   local node_bin
-  node_bin="$(resolve_deploy_node_bin)"
-  assert_node_bin_and_npm "$node_bin"
+  node_bin="$(resolve_deploy_node_bin)" || return 1
+  assert_node_bin_and_npm "$node_bin" || return 1
 
   local stage_app="$GITORG_ROOT/releases/.staging-app-$APPROVED_SHA"
-  safe_rm_rf_under "$GITORG_ROOT" "$stage_app"
-  unpack_code "$incoming" "$stage_app"
+  safe_rm_rf_under "$GITORG_ROOT" "$stage_app" || return 1
+  unpack_code "$incoming" "$stage_app" || return 1
 
   if [ "${SIM_NPM_CI_FAIL:-0}" = "1" ]; then
     echo "ОШИБКА: simulated npm ci fail" >&2
     return 1
   fi
   if [ "${SKIP_SERVER_DEPS:-0}" != "1" ]; then
-    safe_deploy_prepare_server_deps "$stage_app" "$node_bin"
+    safe_deploy_prepare_server_deps "$stage_app" "$node_bin" || return 1
   elif is_production_deploy; then
     echo "ОШИБКА: пропуск server deps в production запрещён" >&2
     return 1
   fi
 
-  local phase apply_m=0
-  phase="$(resolve_deploy_phase)"
-  if [ "$phase" = "execute" ]; then
-    apply_m=0
-    # B2.7C.3: never apply migrations on production in this stage.
-    # Lab execute still runs the gate; apply stamp is lab-only.
-    if is_lab_adapter; then
-      apply_m=1
-    fi
-  fi
-  safe_deploy_migrations_gate "$stage_app" "$MIGRATIONS_BACKWARD_COMPATIBLE" "$apply_m"
+  safe_deploy_migrations_gate "$stage_app" 0 0 || return 1
 
   local rel
   rel="$(
@@ -226,71 +291,138 @@ prepare_release() {
       "$incoming/dist.tgz.sha256" \
       "$node_bin" \
       "$incoming/MANIFEST.sha256"
-  )"
-  safe_rm_rf_under "$GITORG_ROOT" "$stage_app"
+  )" || return 1
+  safe_rm_rf_under "$GITORG_ROOT" "$stage_app" || return 1
   echo "    staged $rel"
-  safe_release_link_shared "$GITORG_ROOT" "$APPROVED_SHA"
-  adapter_apply_units_to_release "$GITORG_ROOT" "$node_bin" "$APPROVED_SHA"
-  echo "PREPARE_OK sha=$APPROVED_SHA phase=$phase"
+  safe_release_link_shared "$GITORG_ROOT" "$APPROVED_SHA" || return 1
+  adapter_apply_units_to_release "$GITORG_ROOT" "$node_bin" "$APPROVED_SHA" || return 1
+  echo "PREPARE_OK sha=$APPROVED_SHA"
+}
+
+with_executor() {
+  local token
+  token="$(require_lock_token)"
+  mark_remote_executor "$REMOTE_LOCK_DIR" "$token"
+  if ! hold_uploads_oneshot_lock "$token"; then
+    clear_remote_executor "$REMOTE_LOCK_DIR"
+    return 1
+  fi
 }
 
 cmd_prepare() {
-  require_lock_token >/dev/null
+  with_executor || exit 1
   APPROVED_SHA="${APPROVED_SHA:?APPROVED_SHA required}"
   assert_api2_required_prod
-  prepare_release
+  local rc=0
+  prepare_release || rc=$?
+  clear_remote_executor "$REMOTE_LOCK_DIR"
+  return "$rc"
 }
 
 cmd_deploy() {
-  require_lock_token >/dev/null
+  with_executor || exit 1
   APPROVED_SHA="${APPROVED_SHA:?APPROVED_SHA required}"
   assert_api2_required_prod
-  assert_execute_cutover_allowed
-
-  verify_incoming "$STAGING_IN/$APPROVED_SHA"
-  if [ ! -d "$GITORG_ROOT/releases/$APPROVED_SHA" ]; then
-    prepare_release
+  if ! assert_execute_cutover_allowed; then
+    clear_remote_executor "$REMOTE_LOCK_DIR"
+    exit 1
+  fi
+  if ! assert_cutover_preflight; then
+    clear_remote_executor "$REMOTE_LOCK_DIR"
+    exit 1
   fi
 
-  local cu
+  if [ "${SIM_SLEEP_DURING_DEPLOY:-0}" != "0" ]; then
+    sleep "${SIM_SLEEP_DURING_DEPLOY}"
+  fi
+
+  if ! verify_incoming "$STAGING_IN/$APPROVED_SHA"; then
+    clear_remote_executor "$REMOTE_LOCK_DIR"
+    exit 1
+  fi
+  if [ ! -d "$GITORG_ROOT/releases/$APPROVED_SHA" ]; then
+    if ! prepare_release; then
+      clear_remote_executor "$REMOTE_LOCK_DIR"
+      exit 1
+    fi
+  fi
+  if ! verify_prepared_release "$APPROVED_SHA"; then
+    clear_remote_executor "$REMOTE_LOCK_DIR"
+    exit 1
+  fi
+
+  local cur
   cur="$(safe_release_current_sha "$GITORG_ROOT" || true)"
   if [ "$cur" = "$APPROVED_SHA" ]; then
     echo "SAME_SHA_ALREADY_CURRENT sha=$APPROVED_SHA"
+    clear_remote_executor "$REMOTE_LOCK_DIR"
     return 0
   fi
 
   local node_bin
   node_bin="$(tr -d '\r\n' <"$GITORG_ROOT/releases/$APPROVED_SHA/runtime")"
-  assert_node_bin_and_npm "$node_bin" || return 1
-
-  safe_release_snapshot_live "$GITORG_ROOT"
-
-  local switch_started=0
-  if ! safe_deploy_switch_backend_then_frontend "$GITORG_ROOT" "$APPROVED_SHA" "$node_bin"; then
-    echo "ОШИБКА: switch failed" >&2
-    if [ "${SWITCH_STARTED:-0}" = "1" ] || [ "$switch_started" = "1" ]; then
-      if ! safe_deploy_emergency_restore "$GITORG_ROOT"; then
-        echo "ОШИБКА: emergency restore failed — lock сохраняю" >&2
-        exit 1
-      fi
-    else
-      echo "    switch not started — snapshot restore не нужен"
-    fi
+  if ! assert_node_bin_and_npm "$node_bin"; then
+    clear_remote_executor "$REMOTE_LOCK_DIR"
+    exit 1
+  fi
+  if ! safe_deploy_migrations_gate "$GITORG_ROOT/releases/$APPROVED_SHA/app" 0 0; then
+    clear_remote_executor "$REMOTE_LOCK_DIR"
     exit 1
   fi
 
+  if ! safe_release_snapshot_live "$GITORG_ROOT"; then
+    clear_remote_executor "$REMOTE_LOCK_DIR"
+    exit 1
+  fi
+
+  printf 'SWITCH_STARTED=1\nsha=%s\nat=%s\n' "$APPROVED_SHA" "$(date -u +%FT%TZ)" \
+    >"$GITORG_ROOT/locks/recovery.state" || {
+    clear_remote_executor "$REMOTE_LOCK_DIR"
+    exit 1
+  }
+  export SWITCH_STARTED=1
+
+  if ! safe_deploy_switch_backend_then_frontend "$GITORG_ROOT" "$APPROVED_SHA" "$node_bin"; then
+    echo "ОШИБКА: switch failed" >&2
+    if ! safe_deploy_emergency_restore "$GITORG_ROOT"; then
+      echo "ОШИБКА: emergency restore failed — lock сохраняю" >&2
+      mark_keep_recovery "$REMOTE_LOCK_DIR" "emergency_restore_failed"
+      clear_remote_executor "$REMOTE_LOCK_DIR"
+      exit 1
+    fi
+    rm -f "$GITORG_ROOT/locks/recovery.state"
+    clear_remote_executor "$REMOTE_LOCK_DIR"
+    exit 1
+  fi
+
+  rm -f "$GITORG_ROOT/locks/recovery.state"
   echo "REMOTE_DEPLOY_OK sha=$APPROVED_SHA current=$(safe_release_get_ref "$GITORG_ROOT" current)"
+  clear_remote_executor "$REMOTE_LOCK_DIR"
 }
 
 cmd_rollback() {
-  require_lock_token >/dev/null
-  safe_deploy_rollback_release "$GITORG_ROOT"
+  with_executor || exit 1
+  if is_production_deploy; then
+    if ! assert_execute_cutover_allowed; then
+      clear_remote_executor "$REMOTE_LOCK_DIR"
+      exit 1
+    fi
+  fi
+  if ! safe_deploy_rollback_release "$GITORG_ROOT"; then
+    mark_keep_recovery "$REMOTE_LOCK_DIR" "rollback_failed"
+    clear_remote_executor "$REMOTE_LOCK_DIR"
+    exit 1
+  fi
   echo "REMOTE_ROLLBACK_OK current=$(safe_release_get_ref "$GITORG_ROOT" current)"
+  clear_remote_executor "$REMOTE_LOCK_DIR"
 }
 
 cmd_bootstrap() {
-  require_lock_token >/dev/null
-  safe_release_bootstrap_from_existing "$GITORG_ROOT"
+  with_executor || exit 1
+  local rc=0
+  safe_release_bootstrap_from_existing "$GITORG_ROOT" || rc=$?
+  clear_remote_executor "$REMOTE_LOCK_DIR"
+  [ "$rc" -eq 0 ] || return "$rc"
   echo "BOOTSTRAP_OK current=$(safe_release_get_ref "$GITORG_ROOT" current)"
 }
 

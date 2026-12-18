@@ -29,17 +29,19 @@ safe_release_init_root() {
   mkdir -p "$root/releases" "$root/locks" "$root/incoming"
   if [ ! -f "$root/current.ref" ]; then
     if is_lab_adapter; then
-      mkdir -p "$root/releases/seed/app/server" "$root/releases/seed/dist" \
-        "$root/server/uploads/private" "$root/client/dist"
-      printf 'sha=seed\nnode=20.20.2\n' >"$root/releases/seed/RELEASE"
-      echo "seed-frontend" >"$root/releases/seed/dist/index.html"
-      echo "seed-asset" >"$root/releases/seed/dist/app.js"
+      mkdir -p "$root/releases/seed/app/server" "$root/releases/seed/dist/assets" \
+        "$root/server/uploads/private" "$root/client/dist/assets"
+      printf 'sha=seed\nnode=20.20.2\nbootstrapped=1\n' >"$root/releases/seed/RELEASE"
+      printf 'seed-live-frontend\n<script src="/assets/seed.js"></script>\n' \
+        >"$root/releases/seed/dist/index.html"
+      echo "seed-live-asset" >"$root/releases/seed/dist/assets/seed.js"
       printf '{"status":"ok"}\n' >"$root/releases/seed/app/server/health.json"
       printf '/usr/bin/node\n' >"$root/releases/seed/runtime"
       echo "upload-keep" >"$root/server/uploads/keep.bin"
       echo "private-keep" >"$root/server/uploads/private/secret.bin"
-      echo "seed-live-frontend" >"$root/client/dist/index.html"
-      echo "seed-live-asset" >"$root/client/dist/app.js"
+      printf 'seed-live-frontend\n<script src="/assets/seed.js"></script>\n' \
+        >"$root/client/dist/index.html"
+      echo "seed-live-asset" >"$root/client/dist/assets/seed.js"
       safe_release_link_shared "$root" seed
       safe_release_set_ref "$root" current "releases/seed"
       safe_release_set_ref "$root" backend "releases/seed"
@@ -103,12 +105,21 @@ safe_release_bootstrap_from_existing() {
   printf '%s' "$node_bin" >"$rel/runtime"
   printf '{"status":"ok"}\n' >"$rel/app/server/health.json"
 
-  safe_release_link_shared "$root" "$sha"
-  safe_release_set_ref "$root" current "releases/$sha"
-  safe_release_set_ref "$root" backend "releases/$sha"
-  safe_release_set_ref "$root" frontend "releases/$sha"
-  printf '%s\n' "$live_dist" >"$root/nginx.frontend_root"
-  echo "BOOTSTRAP_RELEASE=$rel node=$node_bin"
+  safe_release_link_shared "$root" "$sha" || return 1
+  safe_release_set_ref "$root" current "releases/$sha" || return 1
+  safe_release_set_ref "$root" backend "releases/$sha" || return 1
+  safe_release_set_ref "$root" frontend "releases/$sha" || return 1
+  printf '%s\n' "$live_dist" >"$root/nginx.frontend_root" || return 1
+  printf 'legacy=1\nlive_server=%s\nlive_dist=%s\nnode=%s\n' \
+    "$live_server" "$live_dist" "$node_bin" >"$root/legacy.live" || return 1
+  adapter_snapshot_units "$root" "$root/legacy.units" || return 1
+  echo "BOOTSTRAP_RELEASE=$rel node=$node_bin live_kept=$live_server"
+}
+
+safe_release_is_legacy_target() {
+  local root="${1:?}" sha="${2:?}"
+  [ "$sha" = "existing" ] || [ "$sha" = "seed" ] && return 0
+  [ -f "$root/releases/$sha/RELEASE" ] && grep -q 'bootstrapped=1' "$root/releases/$sha/RELEASE"
 }
 
 safe_release_link_shared() {
@@ -295,16 +306,37 @@ safe_release_restore_snapshot() {
   for name in current previous backend frontend; do
     if [ -f "$snap/${name}.ref" ]; then
       safe_release_set_ref "$root" "$name" "$(tr -d '\r\n' <"$snap/${name}.ref")" || return 1
+    else
+      rm -f "$root/${name}.ref"
+      if [ -L "$root/$name" ]; then
+        rm -f "$root/$name"
+      fi
     fi
   done
   if [ -f "$snap/client-dist.tgz" ]; then
-    local live_fe
+    local live_fe incoming
     live_fe="$(live_frontend_dir "$root")"
-    mkdir -p "$live_fe"
-    tar -xzf "$snap/client-dist.tgz" -C "$live_fe"
+    incoming="$root/client/dist.restore-$$"
+    safe_rm_rf_under "$root" "$incoming" || return 1
+    mkdir -p "$incoming"
+    tar -xzf "$snap/client-dist.tgz" -C "$incoming" || return 1
+    if [ -d "$live_fe" ]; then
+      local prev="$root/client/dist.prev-restore"
+      safe_rm_rf_under "$root" "$prev" || return 1
+      mv "$live_fe" "$prev" || return 1
+      if ! mv "$incoming" "$live_fe"; then
+        mv "$prev" "$live_fe" || true
+        echo "ОШИБКА: restore frontend mv failed, старый dist возвращён" >&2
+        return 1
+      fi
+    else
+      mv "$incoming" "$live_fe" || return 1
+    fi
   fi
   if [ -f "$snap/nginx.frontend_root" ]; then
-    cp "$snap/nginx.frontend_root" "$root/nginx.frontend_root"
+    cp "$snap/nginx.frontend_root" "$root/nginx.frontend_root" || return 1
+  else
+    rm -f "$root/nginx.frontend_root"
   fi
   adapter_restore_units "$root" "$snap" || return 1
 }
@@ -316,7 +348,7 @@ safe_release_switch_backend() {
   [ -d "$rel" ] && [ -f "$rel/RELEASE" ] || return 1
   SWITCH_STARTED=1
   export SWITCH_STARTED
-  safe_release_set_ref "$root" backend "releases/$new_sha"
+  safe_release_set_ref "$root" backend "releases/$new_sha" || return 1
 }
 
 safe_release_switch_frontend() {
@@ -383,6 +415,7 @@ safe_release_rollback() {
   if [ -n "$failed" ]; then
     safe_release_set_ref "$root" previous "$failed" || return 1
   fi
+  return 0
 }
 
 safe_release_current_sha() {

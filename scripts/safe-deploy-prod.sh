@@ -91,6 +91,9 @@ export_remote_env() {
   export SIM_REF_WRITE_FAIL="${SIM_REF_WRITE_FAIL:-}"
   export SIM_UPLOADS_ONESHOT_HELD="${SIM_UPLOADS_ONESHOT_HELD:-}"
   export SIM_BACKUP_PROCESS="${SIM_BACKUP_PROCESS:-}"
+  export SIM_FRONTEND_MV_FAIL="${SIM_FRONTEND_MV_FAIL:-}"
+  export SIM_SLEEP_DURING_DEPLOY="${SIM_SLEEP_DURING_DEPLOY:-0}"
+  export SIM_EMERGENCY_RESTORE_FAIL="${SIM_EMERGENCY_RESTORE_FAIL:-}"
   export SKIP_SERVER_DEPS="${SKIP_SERVER_DEPS:-${SKIP_SERVER_DEPS_IN_LAB:-0}}"
   export DISK_NEED_MB_REMOTE="${DISK_NEED_MB_REMOTE:-}"
   export REMOTE_SCRIPTS_ROOT="${REMOTE_SCRIPTS_ROOT:-$REPO_ROOT}"
@@ -121,7 +124,7 @@ invoke_remote() {
          SAFE_DEPLOY_ADAPTER=prod GITORG_DEPLOY_MODE=production API2_REQUIRED='$API2_REQUIRED' \
          REMOTE_SCRIPTS_ROOT='${REMOTE_SCRIPTS_ROOT}' DISK_NEED_MB_REMOTE='${DISK_NEED_MB_REMOTE:-}' \
          DEPLOY_ESTIMATED_MINUTES='${DEPLOY_ESTIMATED_MINUTES:-45}' CONTOUR='$CONTOUR' \
-         SKIP_SERVER_DEPS=0; \
+         SKIP_SERVER_DEPS=0 SIM_SLEEP_DURING_DEPLOY='${SIM_SLEEP_DURING_DEPLOY:-0}'; \
          bash '${REMOTE_SCRIPTS_ROOT}/scripts/safe-deploy-remote.sh' '$cmd'" "$@"
       ;;
   esac
@@ -157,10 +160,35 @@ ship_remote_scripts() {
     export REMOTE_SCRIPTS_ROOT
     return 0
   fi
-  REMOTE_SCRIPTS_ROOT="/tmp/gitorg-safe-deploy-${APPROVED_SHA}"
+  REMOTE_SCRIPTS_ROOT="$(ssh "$SERVER" "mktemp -d /tmp/gitorg-safe-deploy-${APPROVED_SHA}.XXXXXX")"
+  REMOTE_SCRIPTS_ROOT="$(printf '%s' "$REMOTE_SCRIPTS_ROOT" | tr -d '\r\n')"
   export REMOTE_SCRIPTS_ROOT
-  ssh "$SERVER" "mkdir -p '$REMOTE_SCRIPTS_ROOT'"
-  scp -r "$REPO_ROOT/scripts" "$SERVER:$REMOTE_SCRIPTS_ROOT/"
+  ssh "$SERVER" "chmod 700 '$REMOTE_SCRIPTS_ROOT'"
+  git -C "$REPO_ROOT" archive --format=tar "$APPROVED_SHA" scripts \
+    | ssh "$SERVER" "tar -xf - -C '$REMOTE_SCRIPTS_ROOT'"
+}
+
+stream_remote_plan() {
+  if [ "$SAFE_DEPLOY_ADAPTER" != "prod" ]; then
+    invoke_remote plan
+    return $?
+  fi
+  {
+    echo "set -euo pipefail"
+    echo "export GITORG_ROOT='$GITORG_ROOT' DEPLOY_PHASE=plan SAFE_DEPLOY_ADAPTER=prod"
+    echo "export GITORG_DEPLOY_MODE=production APPROVED_SHA='$APPROVED_SHA'"
+    echo "export DISK_NEED_MB_REMOTE='${DISK_NEED_MB_REMOTE:-}' API2_REQUIRED='$API2_REQUIRED'"
+    cat "$REPO_ROOT/scripts/lib/deploy-guards.sh"
+    cat "$REPO_ROOT/scripts/lib/safe-release.sh"
+    cat "$REPO_ROOT/scripts/lib/safe-deploy-adapters.sh"
+    echo "assert_production_no_lab_defaults"
+    echo "assert_outside_backup_window"
+    echo "assert_no_backup_processes"
+    echo "assert_uploads_oneshot_lock_free"
+    echo "need=\$(compute_remote_disk_need_mb)"
+    echo "if [ -d \"\$GITORG_ROOT\" ]; then assert_disk_space_mb \"\$GITORG_ROOT\" \"\$need\"; fi"
+    echo "echo PLAN_OK mutations=0"
+  } | ssh "$SERVER" "bash -s"
 }
 
 deliver_artifacts() {
@@ -192,11 +220,31 @@ deliver_artifacts() {
   verify_sha256_file "$incoming/dist.tgz" "$incoming/dist.tgz.sha256"
   verify_sha256_file "$incoming/code.tar" "$incoming/code.tar.sha256"
   verify_manifest "$incoming" "$incoming/MANIFEST.sha256"
-  git bundle verify "$bundle" >/dev/null
-  verify_code_matches_approved_bundle "$incoming"
+  verify_git_bundle "$bundle" || return 1
+  verify_code_matches_approved_bundle "$incoming" || return 1
 
   if [ "$SAFE_DEPLOY_ADAPTER" = "prod" ]; then
     local remote_in="${STAGING_IN:-$GITORG_ROOT/incoming}"
+    local avail need_mb
+    need_mb="$(
+      ssh "$SERVER" \
+        "export GITORG_ROOT='$GITORG_ROOT' STAGING_IN='$remote_in' SAFE_DEPLOY_ADAPTER=prod; \
+         source '$REMOTE_SCRIPTS_ROOT/scripts/lib/deploy-guards.sh'; \
+         compute_remote_disk_need_mb"
+    )"
+    need_mb="$(printf '%s' "$need_mb" | tr -d '\r\n')"
+    if [ -n "${DISK_NEED_MB_REMOTE:-}" ]; then
+      need_mb="$DISK_NEED_MB_REMOTE"
+    fi
+    if [ -z "$need_mb" ] || ! [[ "$need_mb" =~ ^[0-9]+$ ]]; then
+      echo "ОШИБКА: не вычислил remote disk need до SCP" >&2
+      return 1
+    fi
+    avail="$(ssh "$SERVER" "df -Pm '$GITORG_ROOT' | awk 'NR==2{print \$4}'" | tr -d '\r')"
+    if [ -z "$avail" ] || [ "$avail" -lt "$need_mb" ]; then
+      echo "ОШИБКА: remote disk до SCP: avail=${avail:-?} need=${need_mb}" >&2
+      return 1
+    fi
     ssh "$SERVER" "mkdir -p '$remote_in'"
     scp -r "$incoming" "$SERVER:$remote_in/"
   fi
@@ -216,6 +264,13 @@ if is_production_deploy; then
   fi
 fi
 
+if [ "$DEPLOY_PHASE" = "plan" ]; then
+  echo "==> [1] PLAN (read-only: no script copy, no lock, no mkdir)"
+  stream_remote_plan
+  echo "SAFE_DEPLOY_PLAN_OK sha=$APPROVED_SHA"
+  exit 0
+fi
+
 LOCAL_TOKEN="$(acquire_deploy_lock "$LOCAL_LOCK")" || exit 1
 
 echo "==> [1] push policy"
@@ -226,13 +281,6 @@ else
 fi
 
 ship_remote_scripts
-
-if [ "$DEPLOY_PHASE" = "plan" ]; then
-  echo "==> [2] PLAN (read-only, no acquire/cutover)"
-  invoke_remote plan
-  echo "SAFE_DEPLOY_PLAN_OK sha=$APPROVED_SHA"
-  exit 0
-fi
 
 echo "==> [2] isolated-build (clean dir) contour=$CONTOUR"
 APPROVED_SHA="$APPROVED_SHA" BUILD_ROOT="$BUILD_ROOT" CONTOUR="$CONTOUR" \

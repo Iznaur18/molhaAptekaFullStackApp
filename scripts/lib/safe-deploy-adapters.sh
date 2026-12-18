@@ -211,7 +211,7 @@ adapter_nginx_check() {
         echo "ОШИБКА: nginx на не-Linux запрещён" >&2
         return 1
       fi
-      nginx -t
+      nginx -t || return 1
       ;;
   esac
 }
@@ -225,64 +225,132 @@ adapter_served_frontend_root() {
   printf '%s' "$(live_frontend_dir "$root")"
 }
 
+adapter_frontend_asset_list() {
+  local index="${1:?}"
+  grep -oE '(src|href)="[^"]+"' "$index" \
+    | sed -E 's/^(src|href)="//; s/"$//' \
+    | grep -E '\.(js|css)(\?|$)' \
+    | sed 's#^\./##' \
+    | sed 's#^/##'
+}
+
 adapter_switch_frontend_live() {
   local root="${1:?}" sha="${2:?}"
   local src="$root/releases/$sha/dist"
-  local live
+  local live prev incoming
   live="$(live_frontend_dir "$root")"
   [ -f "$src/index.html" ] || {
     echo "ОШИБКА: нет $src/index.html" >&2
     return 1
   }
   mkdir -p "$root/client"
-  local incoming="$root/client/dist.incoming-$sha"
+  incoming="$root/client/dist.incoming-$sha"
+  prev="$root/client/dist.prev-$sha"
   safe_rm_rf_under "$root" "$incoming" || return 1
-  mkdir -p "$incoming"
-  cp -a "$src"/. "$incoming/"
-  if [ -d "$live" ]; then
-    local prev="$root/client/dist.prev-$sha"
-    safe_rm_rf_under "$root" "$prev" || return 1
-    mv "$live" "$prev"
+  mkdir -p "$incoming" || return 1
+  cp -a "$src"/. "$incoming/" || return 1
+  if [ "${SIM_FRONTEND_MV_FAIL:-0}" = "1" ] && [ "${RESTORE_IN_PROGRESS:-0}" != "1" ]; then
+    echo "ОШИБКА: simulated frontend mv fail" >&2
+    return 1
   fi
-  mv "$incoming" "$live"
-  printf '%s\n' "$live" >"$root/nginx.frontend_root"
+  if [ -d "$live" ]; then
+    safe_rm_rf_under "$root" "$prev" || return 1
+    mv "$live" "$prev" || return 1
+    if ! mv "$incoming" "$live"; then
+      mv "$prev" "$live" || {
+        echo "ОШИБКА: frontend mv failed и restore prev failed" >&2
+        return 1
+      }
+      echo "ОШИБКА: frontend switch mv failed, старый dist возвращён" >&2
+      return 1
+    fi
+  else
+    mv "$incoming" "$live" || return 1
+  fi
   [ -f "$live/index.html" ] || {
     echo "ОШИБКА: live frontend index missing после switch" >&2
+    if [ -d "$prev" ]; then
+      safe_rm_rf_under "$root" "$live" || true
+      mv "$prev" "$live" || true
+    fi
     return 1
   }
 }
 
 adapter_verify_frontend_served() {
   local root="${1:?}" sha="${2:?}"
-  local live served
+  local live rel_index asset rel_asset body
   live="$(live_frontend_dir "$root")"
-  served="$(adapter_served_frontend_root "$root")"
-  if [ "$served" != "$live" ]; then
-    echo "ОШИБКА: nginx frontend target=$served expected=$live" >&2
-    return 1
-  fi
   [ -f "$live/index.html" ] || {
     echo "ОШИБКА: публичный frontend index отсутствует" >&2
     return 1
   }
-  local rel_index="$root/releases/$sha/dist/index.html"
+  rel_index="$root/releases/$sha/dist/index.html"
   if [ -f "$rel_index" ]; then
     if ! cmp -s "$live/index.html" "$rel_index"; then
       echo "ОШИБКА: live frontend не совпадает с releases/$sha/dist" >&2
       return 1
     fi
   fi
-  local rel_asset="$root/releases/$sha/dist/app.js"
-  if [ -f "$rel_asset" ]; then
-    [ -f "$live/app.js" ] || {
-      echo "ОШИБКА: публичный frontend asset app.js отсутствует" >&2
+  while IFS= read -r asset; do
+    [ -z "$asset" ] && continue
+    rel_asset="$root/releases/$sha/dist/$asset"
+    [ -f "$live/$asset" ] || {
+      echo "ОШИБКА: live asset missing $asset" >&2
       return 1
     }
-    if ! cmp -s "$live/app.js" "$rel_asset"; then
-      echo "ОШИБКА: live frontend asset не совпадает с releases/$sha/dist" >&2
+    if [ -f "$rel_asset" ] && ! cmp -s "$live/$asset" "$rel_asset"; then
+      echo "ОШИБКА: live asset mismatch $asset" >&2
       return 1
     fi
-  fi
+  done < <(adapter_frontend_asset_list "$live/index.html")
+
+  case "$SAFE_DEPLOY_ADAPTER" in
+    lab|lab-remote)
+      return 0
+      ;;
+    *)
+      adapter_fetch_nginx_frontend() {
+        local path="${1:?}"
+        local out code
+        out="$(mktemp)"
+        code="$(curl -sSk -m 8 -o "$out" -w '%{http_code}' \
+          -H 'Host: gitorg.ru' "https://127.0.0.1/${path#/}" 2>/dev/null || echo 000)"
+        if [ "$code" != "200" ]; then
+          code="$(curl -sS -m 8 -o "$out" -w '%{http_code}' -L \
+            -H 'Host: gitorg.ru' "http://127.0.0.1/${path#/}" 2>/dev/null || echo 000)"
+        fi
+        if [ "$code" != "200" ]; then
+          rm -f "$out"
+          echo "ОШИБКА: nginx $path http=$code" >&2
+          return 1
+        fi
+        cat "$out"
+        rm -f "$out"
+      }
+      body="$(adapter_fetch_nginx_frontend /)" || return 1
+      [ -n "$body" ] || {
+        echo "ОШИБКА: nginx HTTP frontend пуст" >&2
+        return 1
+      }
+      printf '%s' "$body" | grep -q '301 Moved Permanently' && {
+        echo "ОШИБКА: nginx вернул redirect вместо frontend index" >&2
+        return 1
+      }
+      while IFS= read -r asset; do
+        [ -z "$asset" ] && continue
+        printf '%s' "$body" | grep -Fq "$asset" || {
+          echo "ОШИБКА: nginx HTTP index не содержит $asset" >&2
+          return 1
+        }
+        adapter_fetch_nginx_frontend "/$asset" >/dev/null || {
+          echo "ОШИБКА: nginx не отдал asset $asset" >&2
+          return 1
+        }
+      done < <(adapter_frontend_asset_list "$live/index.html")
+      unset -f adapter_fetch_nginx_frontend
+      ;;
+  esac
 }
 
 adapter_snapshot_units() {
@@ -312,6 +380,9 @@ adapter_snapshot_units() {
         if [ -d "/etc/systemd/system/${u}.service.d" ]; then
           mkdir -p "$snap/systemd/${u}.service.d"
           cp -a "/etc/systemd/system/${u}.service.d/." "$snap/systemd/${u}.service.d/"
+          echo present >"$snap/systemd/${u}.dropin_dir"
+        else
+          echo absent >"$snap/systemd/${u}.dropin_dir"
         fi
       done
       return 0
@@ -339,17 +410,65 @@ adapter_restore_units() {
       if [ "${APPLY_SYSTEMD:-0}" != "1" ]; then
         return 0
       fi
-      local u
+      local u live_d
       for u in gitorg-api gitorg-api2 gitorg-worker; do
-        if [ -d "$snap/systemd/${u}.service.d" ]; then
-          install -d "/etc/systemd/system/${u}.service.d"
-          cp -a "$snap/systemd/${u}.service.d/." "/etc/systemd/system/${u}.service.d/"
+        live_d="/etc/systemd/system/${u}.service.d"
+        if [ -f "$snap/systemd/${u}.dropin_dir" ] && grep -qx absent "$snap/systemd/${u}.dropin_dir"; then
+          rm -f "$live_d/90-gitorg-release.conf"
+        elif [ -d "$snap/systemd/${u}.service.d" ]; then
+          install -d "$live_d" || return 1
+          rm -f "$live_d/90-gitorg-release.conf"
+          cp -a "$snap/systemd/${u}.service.d/." "$live_d/" || return 1
+        else
+          rm -f "$live_d/90-gitorg-release.conf"
         fi
       done
-      systemctl daemon-reload
+      systemctl daemon-reload || return 1
       return 0
       ;;
   esac
+}
+
+adapter_restore_legacy_units() {
+  local root="${1:?}"
+  if [ ! -d "$root/legacy.units" ]; then
+    if is_lab_adapter; then
+      return 0
+    fi
+    echo "ОШИБКА: нет legacy.units snapshot" >&2
+    return 1
+  fi
+  adapter_restore_units "$root" "$root/legacy.units"
+}
+
+adapter_install_saved_release_units() {
+  local root="${1:?}" sha="${2:?}"
+  local unit_dir="$root/releases/$sha/systemd"
+  [ -f "$unit_dir/gitorg-api.service.d-override.conf" ] || {
+    echo "ОШИБКА: нет сохранённых unit overrides $unit_dir" >&2
+    return 1
+  }
+  case "$SAFE_DEPLOY_ADAPTER" in
+    lab|lab-remote)
+      mkdir -p "$root/run"
+      cp "$unit_dir/EXPECTED" "$root/run/units.meta"
+      return 0
+      ;;
+  esac
+  if [ "${APPLY_SYSTEMD:-0}" != "1" ]; then
+    echo "ОШИБКА: rollback production требует APPLY_SYSTEMD=1" >&2
+    return 1
+  fi
+  install -d /etc/systemd/system/gitorg-api.service.d || return 1
+  install -d /etc/systemd/system/gitorg-api2.service.d || return 1
+  install -d /etc/systemd/system/gitorg-worker.service.d || return 1
+  cp "$unit_dir/gitorg-api.service.d-override.conf" \
+    /etc/systemd/system/gitorg-api.service.d/90-gitorg-release.conf || return 1
+  cp "$unit_dir/gitorg-api2.service.d-override.conf" \
+    /etc/systemd/system/gitorg-api2.service.d/90-gitorg-release.conf || return 1
+  cp "$unit_dir/gitorg-worker.service.d-override.conf" \
+    /etc/systemd/system/gitorg-worker.service.d/90-gitorg-release.conf || return 1
+  systemctl daemon-reload || return 1
 }
 
 adapter_apply_units_to_release() {
@@ -376,7 +495,7 @@ adapter_apply_units_to_release() {
 
   local unit_dir="$abs/systemd"
   mkdir -p "$unit_dir"
-  cat >"$unit_dir/gitorg-api.service.d-override.conf" <<EOF
+  cat >"$unit_dir/gitorg-api.service.d-override.conf" <<EOF || return 1
 # Generated by safe-deploy B2.7C.3 — Healthwatch drop-ins remain in
 # /etc/systemd/system/gitorg-api.service.d/ (not overwritten here).
 [Service]
@@ -385,7 +504,7 @@ EnvironmentFile=-$(canonical_env_file "$root")
 ExecStart=
 ExecStart=$node_bin index.js
 EOF
-  cat >"$unit_dir/gitorg-api2.service.d-override.conf" <<EOF
+  cat >"$unit_dir/gitorg-api2.service.d-override.conf" <<EOF || return 1
 [Service]
 WorkingDirectory=$workdir
 EnvironmentFile=-$(canonical_env_file "$root")
@@ -393,14 +512,14 @@ Environment=CRON_LEADER=false
 ExecStart=
 ExecStart=/usr/bin/env PORT=4445 $node_bin index.js
 EOF
-  cat >"$unit_dir/gitorg-worker.service.d-override.conf" <<EOF
+  cat >"$unit_dir/gitorg-worker.service.d-override.conf" <<EOF || return 1
 [Service]
 WorkingDirectory=$workdir
 EnvironmentFile=-$(canonical_env_file "$root")
 ExecStart=
 ExecStart=$node_bin worker.js
 EOF
-  cat >"$unit_dir/EXPECTED" <<EOF
+  cat >"$unit_dir/EXPECTED" <<EOF || return 1
 node_bin=$node_bin
 workdir=$workdir
 sha=${sha:-unknown}
@@ -427,15 +546,16 @@ EOF
     echo "ОШИБКА: APPLY_SYSTEMD=1 только на Linux VPS" >&2
     return 1
   fi
-  install -d /etc/systemd/system/gitorg-api.service.d
-  install -d /etc/systemd/system/gitorg-api2.service.d
-  install -d /etc/systemd/system/gitorg-worker.service.d
+  install -d /etc/systemd/system/gitorg-api.service.d || return 1
+  install -d /etc/systemd/system/gitorg-api2.service.d || return 1
+  install -d /etc/systemd/system/gitorg-worker.service.d || return 1
   cp "$unit_dir/gitorg-api.service.d-override.conf" \
-    /etc/systemd/system/gitorg-api.service.d/90-gitorg-release.conf
+    /etc/systemd/system/gitorg-api.service.d/90-gitorg-release.conf || return 1
   cp "$unit_dir/gitorg-api2.service.d-override.conf" \
-    /etc/systemd/system/gitorg-api2.service.d/90-gitorg-release.conf
+    /etc/systemd/system/gitorg-api2.service.d/90-gitorg-release.conf || return 1
   cp "$unit_dir/gitorg-worker.service.d-override.conf" \
-    /etc/systemd/system/gitorg-worker.service.d/90-gitorg-release.conf
-  systemctl daemon-reload
-  grep -q "WorkingDirectory=$workdir" "$unit_dir/gitorg-api.service.d-override.conf"
+    /etc/systemd/system/gitorg-worker.service.d/90-gitorg-release.conf || return 1
+  systemctl daemon-reload || return 1
+  grep -q "WorkingDirectory=$workdir" "$unit_dir/gitorg-api.service.d-override.conf" \
+    || return 1
 }

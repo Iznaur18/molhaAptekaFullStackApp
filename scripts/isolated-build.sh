@@ -56,9 +56,11 @@ case "$CONTOUR" in
       exit 1
     fi
     # Lab/CI matrix only: exact SHA archive + synthetic dist (no npm ci).
-    mkdir -p client/dist serve
-    printf 'frontend-%s\n' "$APPROVED_SHA" >client/dist/index.html
-    printf 'asset-%s\n' "$APPROVED_SHA" >client/dist/app.js
+    mkdir -p client/dist/assets serve
+    printf 'frontend-%s\n<script type="module" src="/assets/index-%s.js"></script>\n<link rel="stylesheet" href="/assets/index-%s.css">\n' \
+      "$APPROVED_SHA" "$APPROVED_SHA" "$APPROVED_SHA" >client/dist/index.html
+    printf 'asset-js-%s\n' "$APPROVED_SHA" >"client/dist/assets/index-${APPROVED_SHA}.js"
+    printf 'asset-css-%s\n' "$APPROVED_SHA" >"client/dist/assets/index-${APPROVED_SHA}.css"
     printf '{"status":"ok"}\n' >server/health.json
     ;;
   *)

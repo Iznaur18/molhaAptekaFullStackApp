@@ -6,6 +6,7 @@ on:
     branches:
       - "lab/b2.7c3-prod-correctness"
       - "lab/b2.7c3-*"
+      - "lab/b2.7c3.1-*"
   workflow_dispatch:
 
 concurrency:
@@ -45,6 +46,9 @@ jobs:
           grep -q 'verify_code_matches_approved_bundle' scripts/safe-deploy-remote.sh
           grep -q 'PATH fallback запрещён' scripts/lib/deploy-guards.sh
           grep -q 'nohup flock' scripts/lib/deploy-guards.sh
+          grep -q 'verify_git_bundle' scripts/lib/deploy-guards.sh
+          grep -q 'KEEP_RECOVERY' scripts/safe-deploy-remote.sh
+          grep -q 'pending>0' scripts/lib/safe-deploy-ops.sh
 
   harness-matrix:
     runs-on: ubuntu-latest
@@ -91,6 +95,10 @@ jobs:
           - health_status_only
           - apply_systemd_zero_blocks
           - empty_manifest
+          - second_acquire_keeps_flock
+          - restore_fail_keeps_lock
+          - bundle_verify_outside_repo
+          - frontend_mv_fail_keeps_dist
     steps:
       - uses: actions/checkout@v4
         with:
@@ -168,23 +176,13 @@ jobs:
           cat ~/.ssh/id_ed25519.pub >> ~/.ssh/authorized_keys
           chmod 600 ~/.ssh/authorized_keys
           ssh -o StrictHostKeyChecking=no localhost 'echo SSH_OK'
-      - name: localhost SSH plan + prepare
+      - name: localhost SSH PLAN/PREPARE/EXECUTE/rollback + disconnect
         env:
           APPROVED_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           find scripts -name '*.sh' -print0 | xargs -0 sed -i 's/\r$//'
-          ROOT=/tmp/gitorg-c3-ssh
-          rm -rf "$ROOT"
-          mkdir -p "$ROOT"
-          # Ship scripts over SSH into isolated remote root (no VPS).
-          ssh -o StrictHostKeyChecking=no localhost "mkdir -p $ROOT/scripts"
-          scp -o StrictHostKeyChecking=no -r scripts localhost:$ROOT/
-          ssh -o StrictHostKeyChecking=no localhost \
-            "export GITORG_ROOT=$ROOT GITORG_DEPLOY_MODE=lab SAFE_DEPLOY_ADAPTER=lab-remote \
-             APPROVED_SHA=$APPROVED_SHA REMOTE_SCRIPTS_ROOT=$ROOT DISK_NEED_MB_REMOTE=100 \
-             DEPLOY_PHASE=plan; bash $ROOT/scripts/safe-deploy-remote.sh plan"
-          echo SSH_LOCALHOST_PLAN_OK
+          bash scripts/lab/ssh-localhost-c31.sh /tmp/gitorg-c31-ssh "${{ github.sha }}"
 
   gate:
     runs-on: ubuntu-latest

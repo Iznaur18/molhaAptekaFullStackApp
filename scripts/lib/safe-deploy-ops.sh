@@ -18,17 +18,32 @@ safe_deploy_prepare_server_deps() {
     echo "ОШИБКА: simulated npm ci fail" >&2
     return 1
   fi
-  local bindi
-  bindir="$(dirname "$node_bin")"
+  local bindir
+  bindir="$(dirname "$node_bin")" || return 1
   (
     export PATH="$bindir:$PATH"
     (cd "$app_dir/contract" && npm ci) || exit 1
     (cd "$app_dir/packages/shared-lib" && npm ci --no-workspaces) || exit 1
     (cd "$app_dir/server" && npm ci --ignore-scripts && npm rebuild bcrypt) || exit 1
-  )
+  ) || return 1
+}
+
+link_canonical_env_for_migrate() {
+  local app_dir="${1:?}"
+  local envf
+  envf="$(canonical_env_file "${GITORG_ROOT:-/var/www/gitorg}")"
+  if [ ! -f "$envf" ]; then
+    echo "ОШИБКА: нет .env для migrate dry-run" >&2
+    return 1
+  fi
+  ln -sfn "$envf" "$app_dir/server/.env" || {
+    echo "ОШИБКА: не удалось связать .env для migrate" >&2
+    return 1
+  }
 }
 
 # Pending migrations via real runner dry-run. Marker files are NOT proof.
+# First production transition: pending>0 is STOP even if compat flag is set.
 safe_deploy_migrations_gate() {
   local app_dir="${1:?}"
   local compat_flag="${2:-0}"
@@ -49,24 +64,17 @@ safe_deploy_migrations_gate() {
       pending_count=0
     fi
   else
-    local envf
-    envf="$(canonical_env_file "${GITORG_ROOT:-/var/www/gitorg}")"
-    if [ ! -f "$envf" ]; then
-      echo "ОШИБКА: нет .env для migrate dry-run ($envf)" >&2
-      return 1
-    fi
-    local log
+    local node_bin log
+    node_bin="$(resolve_deploy_node_bin)" || return 1
+    assert_node_bin_and_npm "$node_bin" || return 1
+    link_canonical_env_for_migrate "$app_dir" || return 1
     log="$(mktemp)"
     if ! (
       cd "$app_dir/server" || exit 1
-      set -a
-      # shellcheck disable=SC1090
-      . "$envf"
-      set +a
-      npm run migrate
+      "$node_bin" scripts/runMigrations.js
     ) >"$log" 2>&1; then
       echo "ОШИБКА: migrate dry-run failed" >&2
-      cat "$log" >&2 || true
+      grep -E '^\[migrate\]' "$log" >&2 || echo "  migrate log redacted" >&2
       rm -f "$log"
       return 1
     fi
@@ -77,30 +85,16 @@ safe_deploy_migrations_gate() {
 
   if [ "$pending_count" -gt 0 ]; then
     echo "PENDING_MIGRATIONS=$pending_count" >&2
-    if [ "$compat_flag" != "1" ]; then
-      echo "ОШИБКА: есть pending migrations без MIGRATIONS_BACKWARD_COMPATIBLE=1 — STOP" >&2
-      echo "  auto_mongo_restore=FORBIDDEN" >&2
-      return 1
-    fi
-    echo "    MIGRATIONS_BACKWARD_COMPATIBLE=1 — продолжаю"
+    echo "ОШИБКА: pending>0 — cutover STOP (первый переход требует pending=0)" >&2
+    echo "  compat_flag=$compat_flag apply=$apply_now auto_mongo_restore=FORBIDDEN" >&2
+    return 1
   fi
 
-  if [ "$apply_now" != "1" ]; then
-    echo "    migrations apply skipped (phase not execute)"
-    return 0
-  fi
-
-  if is_lab_adapter; then
+  if [ "$apply_now" = "1" ] && is_lab_adapter; then
     echo "lab-migrate-ok" >"$app_dir/server/.lab-migrate-stamp"
-    return 0
   fi
-  if [ "$pending_count" -eq 0 ]; then
-    echo "    pending=0 — migrate:apply не нужен"
-    return 0
-  fi
-  echo "ОШИБКА: production migrate:apply в этом этапе запрещён (B2.7C.3 STOP)" >&2
-  echo "  pending=$pending_count auto_mongo_restore=FORBIDDEN" >&2
-  return 1
+  echo "    pending=0 — migrate:apply не нужен"
+  return 0
 }
 
 wait_api_health_ports() {
@@ -164,16 +158,17 @@ safe_deploy_rolling_backend() {
 
 safe_deploy_switch_backend_then_frontend() {
   local root="${1:?}" sha="${2:?}" node_bin="${3:?}"
-  export SWITCH_STARTED=0
+  mkdir -p "$root/locks" || return 1
+  export SWITCH_STARTED=1
+  printf 'SWITCH_STARTED=1\nsha=%s\n' "$sha" >"$root/locks/recovery.state" || return 1
 
   adapter_apply_units_to_release "$root" "$node_bin" "$sha" || return 1
   safe_release_switch_backend "$root" "$sha" || return 1
-  export SWITCH_STARTED=1
 
   local abs
   abs="$root/releases/$sha"
   if [ -d "$abs/app/server" ]; then
-    printf '{"status":"ok"}\n' >"$abs/app/server/health.json"
+    printf '{"status":"ok"}\n' >"$abs/app/server/health.json" || return 1
   fi
 
   safe_deploy_rolling_backend "$root" "$sha" "$node_bin" || return 1
@@ -195,6 +190,10 @@ safe_deploy_switch_release() {
 safe_deploy_emergency_restore() {
   local root="${1:?}"
   export RESTORE_IN_PROGRESS=1
+  if [ "${SIM_EMERGENCY_RESTORE_FAIL:-0}" = "1" ]; then
+    echo "ОШИБКА: simulated emergency restore fail" >&2
+    return 1
+  fi
   safe_release_restore_snapshot "$root" || return 1
   local abs rt sha
   abs="$(safe_release_resolve "$root" current)" || return 1
@@ -204,9 +203,8 @@ safe_deploy_emergency_restore() {
     return 1
   }
   sha="$(safe_release_current_sha "$root")"
-  adapter_apply_units_to_release "$root" "$rt" "$sha" || return 1
   if [ -d "$abs/app/server" ]; then
-    printf '{"status":"ok"}\n' >"$abs/app/server/health.json"
+    printf '{"status":"ok"}\n' >"$abs/app/server/health.json" || return 1
   fi
   safe_deploy_rolling_backend "$root" "$sha" "$rt" || return 1
   adapter_verify_frontend_served "$root" "$sha" || return 1
@@ -216,6 +214,9 @@ safe_deploy_emergency_restore() {
 
 safe_deploy_rollback_release() {
   local root="${1:?}"
+  mkdir -p "$root/locks" || return 1
+  printf 'SWITCH_STARTED=1\nrollback=1\nat=%s\n' "$(date -u +%FT%TZ)" \
+    >"$root/locks/recovery.state" || return 1
   safe_release_snapshot_live "$root" || return 1
   if ! safe_release_rollback "$root"; then
     echo "ОШИБКА: rollback ref switch failed" >&2
@@ -236,9 +237,16 @@ safe_deploy_rollback_release() {
     return 1
   }
   sha="$(safe_release_current_sha "$root")"
-  if ! adapter_apply_units_to_release "$root" "$rt" "$sha"; then
-    safe_deploy_emergency_restore "$root"
-    return 1
+  if safe_release_is_legacy_target "$root" "$sha"; then
+    if ! adapter_restore_legacy_units "$root"; then
+      safe_deploy_emergency_restore "$root"
+      return 1
+    fi
+  else
+    if ! adapter_install_saved_release_units "$root" "$sha"; then
+      safe_deploy_emergency_restore "$root"
+      return 1
+    fi
   fi
   if [ "${SIM_ROLLBACK_FAIL:-0}" = "1" ]; then
     echo "ОШИБКА: simulated rollback fail" >&2
@@ -248,7 +256,10 @@ safe_deploy_rollback_release() {
     return 1
   fi
   if [ -d "$abs/app/server" ]; then
-    printf '{"status":"ok"}\n' >"$abs/app/server/health.json"
+    printf '{"status":"ok"}\n' >"$abs/app/server/health.json" || {
+      safe_deploy_emergency_restore "$root"
+      return 1
+    }
   fi
   if ! safe_deploy_rolling_backend "$root" "$sha" "$rt"; then
     safe_deploy_emergency_restore "$root"
@@ -258,5 +269,6 @@ safe_deploy_rollback_release() {
     safe_deploy_emergency_restore "$root"
     return 1
   fi
+  rm -f "$root/locks/recovery.state"
   echo "ROLLBACK_OK current=$(safe_release_get_ref "$root" current) runtime=$rt"
 }

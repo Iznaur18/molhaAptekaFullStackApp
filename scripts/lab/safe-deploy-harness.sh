@@ -41,7 +41,8 @@ reset_root() {
   unset SIM_API2_DOWN SIM_API1_DOWN SIM_WORKER_DOWN SIM_NGINX_FAIL \
     SIM_FRONTEND_SWITCH_FAIL SIM_BAD_ARTIFACT SIM_NPM_CI_FAIL SIM_MIGRATE_FAIL \
     SIM_ROLLBACK_FAIL SIM_REF_WRITE_FAIL SIM_BACKUP_PROCESS SIM_UPLOADS_ONESHOT_HELD \
-    SIM_BAD_MANIFEST
+    SIM_BAD_MANIFEST SIM_FRONTEND_MV_FAIL SIM_SLEEP_DURING_DEPLOY \
+    SIM_EMERGENCY_RESTORE_FAIL
   export DEPLOY_PHASE=execute
   safe_release_init_root "$GITORG_ROOT"
   echo ok >"$GITORG_ROOT/nginx.ok"
@@ -237,6 +238,10 @@ scenario_multi_release_rollback() {
   echo "fe2" >"$GITORG_ROOT/releases/$s2/dist/index.html"
   echo "fe2a" >"$GITORG_ROOT/releases/$s2/dist/app.js"
   printf '/usr/local/lib/nodejs/node-v24.24.0-linux-x64/bin/node' >"$GITORG_ROOT/releases/$s2/runtime"
+  mkdir -p "$GITORG_ROOT/releases/$s2/systemd"
+  echo "node_bin=/usr/local/lib/nodejs/node-v24.24.0-linux-x64/bin/node" \
+    >"$GITORG_ROOT/releases/$s2/systemd/EXPECTED"
+  echo "[Service]" >"$GITORG_ROOT/releases/$s2/systemd/gitorg-api.service.d-override.conf"
   printf '/usr/bin/node' >"$GITORG_ROOT/releases/$APPROVED_SHA/runtime"
   safe_release_set_ref "$GITORG_ROOT" previous "releases/$APPROVED_SHA"
   safe_release_set_ref "$GITORG_ROOT" current "releases/$s2"
@@ -250,6 +255,10 @@ scenario_multi_release_rollback() {
   echo "fe3" >"$GITORG_ROOT/releases/$s3/dist/index.html"
   echo "fe3a" >"$GITORG_ROOT/releases/$s3/dist/app.js"
   printf '/usr/local/lib/nodejs/node-v24.24.0-linux-x64/bin/node' >"$GITORG_ROOT/releases/$s3/runtime"
+  mkdir -p "$GITORG_ROOT/releases/$s3/systemd"
+  echo "node_bin=/usr/local/lib/nodejs/node-v24.24.0-linux-x64/bin/node" \
+    >"$GITORG_ROOT/releases/$s3/systemd/EXPECTED"
+  echo "[Service]" >"$GITORG_ROOT/releases/$s3/systemd/gitorg-api.service.d-override.conf"
   safe_release_set_ref "$GITORG_ROOT" previous "releases/$s2"
   safe_release_set_ref "$GITORG_ROOT" current "releases/$s3"
   safe_release_set_ref "$GITORG_ROOT" backend "releases/$s3"
@@ -337,7 +346,9 @@ scenario_pending_migrations_stop() {
   mkdir -p "$LAB_ROOT/app/server/scripts/migrations"
   echo "m1" >"$LAB_ROOT/app/server/scripts/migrations/.lab-pending"
   if safe_deploy_migrations_gate "$LAB_ROOT/app" 0 0; then fail "should stop"; fi
-  safe_deploy_migrations_gate "$LAB_ROOT/app" 1 0 || fail "compat should allow"
+  if safe_deploy_migrations_gate "$LAB_ROOT/app" 1 0; then
+    fail "compat must not allow pending>0"
+  fi
   pass "pending_migrations_gate"
 }
 
@@ -433,37 +444,46 @@ scenario_uploads_oneshot() {
 
 scenario_ssh_disconnect() {
   reset_root
-  local acq_out acq_er
+  DEPLOY_PHASE=prepare run_deploy || fail "prepare"
+  local acq_out
   acq_out="$(mktemp)"
-  acq_err="$(mktemp)"
-  set +e
   GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
     SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
-    DISK_NEED_MB_REMOTE="${DISK_NEED_MB_REMOTE:-100}" \
-    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" acquire >"$acq_out" 2>"$acq_err"
-  local acq_rc=$?
-  set -e
-  if [ "$acq_rc" -ne 0 ]; then
-    cat "$acq_err" >&2 || true
-    fail "acquire for ssh_disconnect rc=$acq_rc"
-  fi
-  REMOTE_TOKEN="$(parse_lock_token_from_file "$acq_out")"
-  rm -f "$acq_out" "$acq_err"
-  [ -n "$REMOTE_TOKEN" ] || fail "empty token"
-  [ -d "$REMOTE_LOCK_DIR" ] || fail "no lock"
-  local oneshot
-  oneshot="$(uploads_oneshot_lock_path)"
-  [ -f "${oneshot}.held-by-deploy" ] || [ -f "${oneshot}.holder.pid" ] \
-    || fail "oneshot not held after acquire"
-  local log="$LAB_ROOT/ssh_disconnect.log"
-  if run_deploy >"$log" 2>&1; then fail "should hit lock"; fi
-  grep -q 'деплой уже идёт\|lock' "$log" || fail "deploy did not hit lock"
-  DEPLOY_LOCK_TOKEN="$REMOTE_TOKEN" \
+    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" acquire >"$acq_out"
+  local token
+  token="$(parse_lock_token_from_file "$acq_out")"
+  rm -f "$acq_out"
+  [ -n "$token" ] || fail "empty token"
+  SIM_SLEEP_DURING_DEPLOY=8 DEPLOY_LOCK_TOKEN="$token" APPROVED_SHA="$APPROVED_SHA" \
     GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
+    SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab DEPLOY_PHASE=execute \
+    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" deploy &
+  local exec_pid=$!
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    [ -f "$REMOTE_LOCK_DIR/executor.pid" ] && break
+    sleep 0.2
+  done
+  [ -f "$REMOTE_LOCK_DIR/executor.pid" ] || fail "executor.pid missing during deploy"
+  if DEPLOY_LOCK_TOKEN="$token" GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
     SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
-    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" release-lock
-  [ ! -d "$REMOTE_LOCK_DIR" ] || fail "lock remained"
-  pass "ssh_disconnect_lock"
+    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" release-lock; then
+    fail "release-lock succeeded while executor running"
+  fi
+  [ -d "$REMOTE_LOCK_DIR" ] || fail "lock released while executor running"
+  kill "$exec_pid" 2>/dev/null || true
+  wait "$exec_pid" 2>/dev/null || true
+  sleep 0.2
+  # After kill, executor pid may linger stale; operator release only if process dead.
+  if kill -0 "$(tr -d '\r\n' <"$REMOTE_LOCK_DIR/executor.pid" 2>/dev/null || echo 0)" 2>/dev/null; then
+    fail "executor still alive after kill"
+  fi
+  rm -f "$REMOTE_LOCK_DIR/executor.pid" "$REMOTE_LOCK_DIR/executor.token" \
+    "$REMOTE_LOCK_DIR/executor.start"
+  DEPLOY_LOCK_TOKEN="$token" GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
+    SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
+    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" release-lock || fail "release after death"
+  pass "ssh_disconnect_executor_holds_lock"
 }
 
 scenario_units_generated() {
@@ -513,6 +533,69 @@ scenario_empty_manifest() {
     SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
     bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" release-lock
   pass "empty_manifest"
+}
+
+scenario_second_acquire_keeps_flock() {
+  reset_root
+  local acq_out token1
+  acq_out="$(mktemp)"
+  GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
+    SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
+    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" acquire >"$acq_out"
+  token1="$(parse_lock_token_from_file "$acq_out")"
+  rm -f "$acq_out"
+  [ -d "$REMOTE_LOCK_DIR" ] || fail "first lock missing"
+  local oneshot meta
+  oneshot="$(uploads_oneshot_lock_path)"
+  meta="${oneshot}.holder.meta"
+  [ -f "$meta" ] || [ -f "${oneshot}.held-by-deploy" ] || fail "flock not held"
+  if GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
+    SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
+    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" acquire; then
+    fail "second acquire should fail"
+  fi
+  [ -d "$REMOTE_LOCK_DIR" ] || fail "first lock dir gone"
+  grep -qx "$token1" "$REMOTE_LOCK_DIR/token" || fail "first token lost"
+  [ -f "$meta" ] || [ -f "${oneshot}.held-by-deploy" ] || fail "first flock released"
+  grep -q "token=$token1" "$meta" 2>/dev/null || [ -f "${oneshot}.held-by-deploy" ] \
+    || fail "holder token mismatch"
+  DEPLOY_LOCK_TOKEN="$token1" GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
+    SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
+    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" release-lock || fail "owner release"
+  pass "second_acquire_keeps_flock"
+}
+
+scenario_restore_fail_keeps_lock() {
+  reset_root
+  export SIM_API2_DOWN=1 SIM_EMERGENCY_RESTORE_FAIL=1
+  if run_deploy; then fail "deploy should fail"; fi
+  [ -d "$REMOTE_LOCK_DIR" ] || fail "lock released after restore fail"
+  [ -f "$REMOTE_LOCK_DIR/KEEP_RECOVERY" ] || fail "no KEEP_RECOVERY"
+  pass "restore_fail_keeps_lock"
+}
+
+scenario_bundle_verify_outside_repo() {
+  reset_root
+  DEPLOY_PHASE=prepare run_deploy || fail "prepare"
+  local bundle="$GITORG_ROOT/incoming/$APPROVED_SHA/bundle.git"
+  [ -f "$bundle" ] || fail "no bundle"
+  (
+    cd /tmp
+    verify_git_bundle "$bundle"
+  ) || fail "bundle verify outside repo"
+  pass "bundle_verify_outside_repo"
+}
+
+scenario_frontend_mv_fail_keeps_dist() {
+  reset_root
+  export SIM_FRONTEND_MV_FAIL=1
+  if run_deploy; then fail "should fail"; fi
+  grep -q seed-live-frontend "$GITORG_ROOT/client/dist/index.html" || fail "live dist lost"
+  [ -f "$GITORG_ROOT/client/dist/assets/seed.js" ] || fail "live asset lost"
+  [ "$(sha_now)" = "seed" ] || fail "sha changed after mv fail"
+  [ ! -d "$REMOTE_LOCK_DIR" ] || fail "lock kept after successful restore"
+  [ ! -f "$REMOTE_LOCK_DIR/KEEP_RECOVERY" ] || fail "KEEP_RECOVERY after restored mv fail"
+  pass "frontend_mv_fail_keeps_dist"
 }
 
 scenario_health_status_only() {
@@ -566,5 +649,9 @@ case "$SCENARIO" in
   health_status_only) scenario_health_status_only ;;
   apply_systemd_zero_blocks) scenario_apply_systemd_zero_blocks ;;
   empty_manifest) scenario_empty_manifest ;;
+  second_acquire_keeps_flock) scenario_second_acquire_keeps_flock ;;
+  restore_fail_keeps_lock) scenario_restore_fail_keeps_lock ;;
+  bundle_verify_outside_repo) scenario_bundle_verify_outside_repo ;;
+  frontend_mv_fail_keeps_dist) scenario_frontend_mv_fail_keeps_dist ;;
   *) fail "unknown $SCENARIO" ;;
 esac
