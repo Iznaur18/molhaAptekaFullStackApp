@@ -243,7 +243,7 @@ pgrep_backup_busy() {
   pgrep -f '[g]itorg-mongo-backup|[g]itorg-backup-offsite|[m]ongodump|[r]clone.*gitorg-backups' \
     >/dev/null 2>&1
   rc=$?
-  set -e
+  # Не возвращать set -e до return: return 1 (свободно) при errexit обрывает caller.
   if [ "$rc" -eq 0 ]; then
     return 0 # busy
   fi
@@ -638,6 +638,7 @@ assert_no_backup_processes() {
   if [ "$rc" -ne 1 ]; then
     return 1
   fi
+  return 0
 }
 
 assert_clean_git_for_deploy() {
