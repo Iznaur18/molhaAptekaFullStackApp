@@ -200,11 +200,12 @@ scenario_bad_manifest() {
   [ -f "$man" ] || fail "no manifest"
   echo "deadbeef  dist.tgz" >"$man"
   local token
-  token="$(
-    GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
-      SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
-      bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" acquire | tail -1
-  )"
+  acq_out="$(mktemp)"
+  GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
+    SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
+    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" acquire >"$acq_out"
+  token="$(parse_lock_token_from_file "$acq_out")"
+  rm -f "$acq_out"
   if DEPLOY_LOCK_TOKEN="$token" APPROVED_SHA="$APPROVED_SHA" \
     GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
     SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab DEPLOY_PHASE=execute \
@@ -446,7 +447,7 @@ scenario_ssh_disconnect() {
     cat "$acq_err" >&2 || true
     fail "acquire for ssh_disconnect rc=$acq_rc"
   fi
-  REMOTE_TOKEN="$(tr -d '\r\n' <"$acq_out" | tail -1)"
+  REMOTE_TOKEN="$(parse_lock_token_from_file "$acq_out")"
   rm -f "$acq_out" "$acq_err"
   [ -n "$REMOTE_TOKEN" ] || fail "empty token"
   [ -d "$REMOTE_LOCK_DIR" ] || fail "no lock"
@@ -495,12 +496,13 @@ scenario_empty_manifest() {
   local man="$GITORG_ROOT/incoming/$APPROVED_SHA/MANIFEST.sha256"
   [ -f "$man" ] || fail "no manifest"
   : >"$man"
-  local token
-  token="$(
-    GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
-      SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
-      bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" acquire | tail -1
-  )"
+  local token acq_out
+  acq_out="$(mktemp)"
+  GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
+    SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
+    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" acquire >"$acq_out"
+  token="$(parse_lock_token_from_file "$acq_out")"
+  rm -f "$acq_out"
   if DEPLOY_LOCK_TOKEN="$token" APPROVED_SHA="$APPROVED_SHA" \
     GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
     SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab DEPLOY_PHASE=execute \

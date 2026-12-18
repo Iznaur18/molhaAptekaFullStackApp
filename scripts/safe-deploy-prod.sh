@@ -142,7 +142,7 @@ acquire_remote_token() {
     rm -f "$out" "$err"
     return "$rc"
   fi
-  REMOTE_TOKEN="$(tr -d '\r\n' <"$out" | tail -1)"
+  REMOTE_TOKEN="$(parse_lock_token_from_file "$out")"
   rm -f "$out" "$err"
   if [ -z "$REMOTE_TOKEN" ]; then
     echo "ОШИБКА: пустой remote lock token после acquire" >&2

@@ -228,7 +228,7 @@ hold_uploads_oneshot_lock() {
     local old
     old="$(tr -d '\r\n' <"$pidfile")"
     if [ -n "$old" ] && kill -0 "$old" 2>/dev/null; then
-      echo "    oneshot holder already running pid=$old"
+      echo "    oneshot holder already running pid=$old" >&2
       return 0
     fi
   fi
@@ -256,7 +256,7 @@ hold_uploads_oneshot_lock() {
       local hp
       hp="$(tr -d '\r\n' <"$pidfile")"
       if [ -n "$hp" ] && kill -0 "$hp" 2>/dev/null; then
-        echo "    oneshot flock holder pid=$hp"
+        echo "    oneshot flock holder pid=$hp" >&2
         return 0
       fi
     fi
@@ -665,4 +665,16 @@ assert_no_skip_local_npm_ci_prod() {
   if [ "${SKIP_LOCAL_NPM_CI:-}" = "1" ]; then
     deny_prod_bypass "SKIP_LOCAL_NPM_CI" || return 1
   fi
+}
+
+# Last non-empty line is the lock token. Never strip newlines before tail
+# (stdout may contain diagnostics).
+parse_lock_token_from_file() {
+  local f="${1:?}"
+  local line
+  line="$(grep -E '^[0-9]+-[0-9]+-[0-9]+$' "$f" | tail -1 | tr -d '\r')"
+  if [ -z "$line" ]; then
+    line="$(awk 'NF{last=$0} END{print last}' "$f" | tr -d '\r')"
+  fi
+  printf '%s' "$line"
 }

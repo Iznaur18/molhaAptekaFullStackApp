@@ -84,7 +84,7 @@ if [ "$_acq_rc" -ne 0 ]; then
   rm -f "$_acq_out" "$_acq_err"
   exit "$_acq_rc"
 fi
-REMOTE_TOKEN="$(tr -d '\r\n' <"$_acq_out" | tail -1)"
+REMOTE_TOKEN="$(parse_lock_token_from_file "$_acq_out")"
 rm -f "$_acq_out" "$_acq_err"
 [ -n "$REMOTE_TOKEN" ] || {
   echo "ОШИБКА: пустой remote lock token" >&2
