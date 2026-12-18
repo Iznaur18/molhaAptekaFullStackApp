@@ -28,6 +28,47 @@ safe_deploy_prepare_server_deps() {
   ) || return 1
 }
 
+# Read-only pending list: app_migrations vs approved IDs. Never calls migration.up.
+safe_deploy_list_pending_migrations() {
+  local app_dir="${1:?}"
+  local node_bin="${2:?}"
+  local server="$app_dir/server"
+  [ -f "$server/scripts/migrations/index.js" ] || {
+    echo "ОШИБКА: нет migrations/index.js" >&2
+    return 1
+  }
+  (
+    cd "$server" || exit 1
+    "$node_bin" --input-type=module -e '
+import { createRequire } from "module";
+import { pathToFileURL } from "url";
+const require = createRequire(process.cwd() + "/package.json");
+const dotenv = require("dotenv");
+dotenv.config({ path: process.cwd() + "/.env" });
+if (!process.env.MONGO_URI) {
+  console.error("PENDING_CHECK=FAIL");
+  process.exit(2);
+}
+const mongoose = require("mongoose");
+const { MIGRATIONS } = await import(pathToFileURL(process.cwd() + "/scripts/migrations/index.js").href);
+await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 8000 });
+try {
+  const applied = await mongoose.connection.db.collection("app_migrations")
+    .find({}, { projection: { _id: 1 } }).toArray();
+  const appliedSet = new Set(applied.map((d) => String(d._id)));
+  const ids = MIGRATIONS.map((m) => m.id);
+  const pending = ids.filter((id) => !appliedSet.has(id));
+  console.log("APPROVED_MIGRATION_COUNT=" + ids.length);
+  console.log("APPLIED_MIGRATION_COUNT=" + appliedSet.size);
+  console.log("PENDING_COUNT=" + pending.length);
+  for (const id of pending) console.log("PENDING_ID=" + id);
+} finally {
+  await mongoose.disconnect();
+}
+'
+  )
+}
+
 link_canonical_env_for_migrate() {
   local app_dir="${1:?}"
   local envf
@@ -56,10 +97,12 @@ safe_deploy_migrations_gate() {
 
   local pending_count=0
   local pending_file="$app_dir/server/scripts/migrations/.lab-pending"
+  local pending_ids=""
 
   if is_lab_adapter; then
     if [ -f "$pending_file" ]; then
       pending_count="$(grep -c . "$pending_file" || true)"
+      pending_ids="$(tr '\n' ',' <"$pending_file" | sed 's/,$//')"
     else
       pending_count=0
     fi
@@ -69,22 +112,25 @@ safe_deploy_migrations_gate() {
     assert_node_bin_and_npm "$node_bin" || return 1
     link_canonical_env_for_migrate "$app_dir" || return 1
     log="$(mktemp)"
-    if ! (
-      cd "$app_dir/server" || exit 1
-      "$node_bin" scripts/runMigrations.js
-    ) >"$log" 2>&1; then
-      echo "ОШИБКА: migrate dry-run failed" >&2
-      grep -E '^\[migrate\]' "$log" >&2 || echo "  migrate log redacted" >&2
+    if ! safe_deploy_list_pending_migrations "$app_dir" "$node_bin" >"$log" 2>&1; then
+      echo "ОШИБКА: pending check failed" >&2
+      grep -E '^PENDING_|^APPROVED_|^APPLIED_' "$log" >&2 || echo "  pending log redacted" >&2
       rm -f "$log"
       return 1
     fi
-    pending_count="$(grep -c '\[migrate\] START ' "$log" || true)"
-    echo "    migrate dry-run pending=$pending_count"
+    pending_count="$(awk -F= '/^PENDING_COUNT=/{print $2}' "$log" | tr -d '\r')"
+    pending_ids="$(awk -F= '/^PENDING_ID=/{print $2}' "$log" | tr '\n' ',' | sed 's/,$//')"
+    echo "    pending-check count=${pending_count:-?}"
     rm -f "$log"
+    [ -n "$pending_count" ] || {
+      echo "ОШИБКА: pending count не разобран" >&2
+      return 1
+    }
   fi
 
   if [ "$pending_count" -gt 0 ]; then
     echo "PENDING_MIGRATIONS=$pending_count" >&2
+    [ -n "$pending_ids" ] && echo "PENDING_IDS=$pending_ids" >&2
     echo "ОШИБКА: pending>0 — cutover STOP (первый переход требует pending=0)" >&2
     echo "  compat_flag=$compat_flag apply=$apply_now auto_mongo_restore=FORBIDDEN" >&2
     return 1
@@ -109,9 +155,30 @@ wait_api_health_ports() {
   return 1
 }
 
+safe_deploy_expected_backend_workdir() {
+  local root="${1:?}" sha="${2:?}"
+  local live=""
+  if safe_release_is_legacy_target "$root" "$sha"; then
+    if [ -f "$root/legacy.live" ]; then
+      live="$(awk -F= '/^live_server=/{print $2}' "$root/legacy.live" | tr -d '\r')"
+    fi
+    if [ -z "$live" ] && [ -f "$root/legacy.units/systemd/gitorg-api.show" ]; then
+      live="$(awk -F= '/^WorkingDirectory=/{print $2}' \
+        "$root/legacy.units/systemd/gitorg-api.show" | tr -d '\r')"
+    fi
+    if [ -z "$live" ]; then
+      live="$root/server"
+    fi
+    printf '%s' "$live"
+    return 0
+  fi
+  printf '%s' "$root/releases/$sha/app/server"
+}
+
 safe_deploy_verify_backend_runtime() {
   local root="${1:?}" sha="${2:?}" node_bin="${3:?}"
-  local wd="$root/releases/$sha/app/server"
+  local wd
+  wd="$(safe_deploy_expected_backend_workdir "$root" "$sha")"
   adapter_verify_unit_runtime gitorg-api2 "$wd" "$node_bin" || return 1
   adapter_verify_unit_runtime gitorg-api "$wd" "$node_bin" || return 1
   adapter_verify_unit_runtime gitorg-worker "$wd" "$node_bin" || return 1
@@ -215,9 +282,16 @@ safe_deploy_emergency_restore() {
 safe_deploy_rollback_release() {
   local root="${1:?}"
   mkdir -p "$root/locks" || return 1
-  printf 'SWITCH_STARTED=1\nrollback=1\nat=%s\n' "$(date -u +%FT%TZ)" \
-    >"$root/locks/recovery.state" || return 1
-  safe_release_snapshot_live "$root" || return 1
+  if [ -f "$root/locks/recovery.state" ]; then
+    [ -d "$root/locks/cutover.snapshot" ] || {
+      echo "ОШИБКА: recovery.state без snapshot — rollback STOP" >&2
+      return 1
+    }
+  else
+    safe_release_snapshot_live "$root" || return 1
+    printf 'SWITCH_STARTED=1\nrollback=1\nat=%s\n' "$(date -u +%FT%TZ)" \
+      >"$root/locks/recovery.state" || return 1
+  fi
   if ! safe_release_rollback "$root"; then
     echo "ОШИБКА: rollback ref switch failed" >&2
     if ! safe_deploy_emergency_restore "$root"; then

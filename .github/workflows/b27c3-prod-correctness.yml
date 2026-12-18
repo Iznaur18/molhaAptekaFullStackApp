@@ -7,6 +7,7 @@ on:
       - "lab/b2.7c3-prod-correctness"
       - "lab/b2.7c3-*"
       - "lab/b2.7c3.1-*"
+      - "lab/b2.7c4a-*"
   workflow_dispatch:
 
 concurrency:
@@ -99,6 +100,9 @@ jobs:
           - restore_fail_keeps_lock
           - bundle_verify_outside_repo
           - frontend_mv_fail_keeps_dist
+          - unresolved_recovery_blocks_release
+          - prepared_source_tamper
+          - legacy_rollback_live_cwd
     steps:
       - uses: actions/checkout@v4
         with:

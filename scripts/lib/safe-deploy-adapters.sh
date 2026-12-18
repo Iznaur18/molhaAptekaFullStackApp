@@ -159,10 +159,11 @@ adapter_restart_unit() {
         fi
       fi
       echo active >"${GITORG_ROOT}/run/${unit}.state"
-      local abs node wd role
+      local abs node wd role sha
       abs="$(safe_release_resolve "${GITORG_ROOT}" backend 2>/dev/null \
         || safe_release_resolve "${GITORG_ROOT}" current)"
-      wd="$abs/app/server"
+      sha="$(basename "$abs")"
+      wd="$(safe_deploy_expected_backend_workdir "${GITORG_ROOT}" "$sha")"
       node="$(tr -d '\r\n' <"$abs/runtime")"
       case "$unit" in
         gitorg-api) role=api ;;

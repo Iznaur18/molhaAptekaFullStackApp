@@ -42,7 +42,7 @@ reset_root() {
     SIM_FRONTEND_SWITCH_FAIL SIM_BAD_ARTIFACT SIM_NPM_CI_FAIL SIM_MIGRATE_FAIL \
     SIM_ROLLBACK_FAIL SIM_REF_WRITE_FAIL SIM_BACKUP_PROCESS SIM_UPLOADS_ONESHOT_HELD \
     SIM_BAD_MANIFEST SIM_FRONTEND_MV_FAIL SIM_SLEEP_DURING_DEPLOY \
-    SIM_EMERGENCY_RESTORE_FAIL
+    SIM_EMERGENCY_RESTORE_FAIL SIM_CRASH_AFTER_SWITCH
   export DEPLOY_PHASE=execute
   safe_release_init_root "$GITORG_ROOT"
   echo ok >"$GITORG_ROOT/nginx.ok"
@@ -586,6 +586,73 @@ scenario_bundle_verify_outside_repo() {
   pass "bundle_verify_outside_repo"
 }
 
+scenario_unresolved_recovery_blocks_release() {
+  reset_root
+  export SIM_CRASH_AFTER_SWITCH=1
+  if run_deploy; then fail "crash deploy should fail"; fi
+  [ -f "$GITORG_ROOT/locks/recovery.state" ] || fail "recovery.state missing after crash"
+  [ -d "$REMOTE_LOCK_DIR" ] || fail "lock released after crash"
+  local token
+  token="$(tr -d '\r\n' <"$REMOTE_LOCK_DIR/token")"
+  if DEPLOY_LOCK_TOKEN="$token" GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
+    SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
+    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" release-lock; then
+    fail "release-lock allowed with recovery.state"
+  fi
+  [ -d "$REMOTE_LOCK_DIR" ] || fail "lock removed despite recovery"
+  [ -f "$GITORG_ROOT/locks/recovery.state" ] || fail "recovery.state lost"
+  if GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
+    SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
+    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" acquire; then
+    fail "acquire allowed with recovery.state"
+  fi
+  if safe_release_snapshot_live "$GITORG_ROOT"; then
+    fail "snapshot overwrite allowed with recovery.state"
+  fi
+  pass "unresolved_recovery_blocks_release"
+}
+
+scenario_prepared_source_tamper() {
+  reset_root
+  DEPLOY_PHASE=prepare run_deploy || fail "prepare"
+  echo "tamper" >>"$GITORG_ROOT/releases/$APPROVED_SHA/app/server/package.json"
+  local token acq_out
+  acq_out="$(mktemp)"
+  GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
+    SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
+    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" acquire >"$acq_out"
+  token="$(parse_lock_token_from_file "$acq_out")"
+  rm -f "$acq_out"
+  if DEPLOY_LOCK_TOKEN="$token" APPROVED_SHA="$APPROVED_SHA" \
+    GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
+    SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab DEPLOY_PHASE=execute \
+    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" deploy; then
+    fail "tampered prepared release accepted"
+  fi
+  pass "prepared_source_tamper"
+}
+
+scenario_legacy_rollback_live_cwd() {
+  reset_root
+  rm -f "$GITORG_ROOT/current.ref" "$GITORG_ROOT/backend.ref" "$GITORG_ROOT/frontend.ref"
+  mkdir -p "$GITORG_ROOT/server/node_modules/leftpad"
+  echo "legacy-mod" >"$GITORG_ROOT/server/node_modules/leftpad/index.js"
+  echo "module.exports=1" >"$GITORG_ROOT/server/index.js"
+  echo "legacy-fe" >"$GITORG_ROOT/client/dist/index.html"
+  echo "legacy-asset" >"$GITORG_ROOT/client/dist/app.js"
+  BOOTSTRAP_ON_PREPARE=1
+  export BOOTSTRAP_ON_PREPARE
+  DEPLOY_PHASE=prepare run_deploy || fail "prepare bootstrap"
+  unset BOOTSTRAP_ON_PREPARE
+  DEPLOY_PHASE=execute run_deploy || fail "cutover"
+  run_rollback || fail "rollback"
+  grep -q "workdir=$GITORG_ROOT/server" "$GITORG_ROOT/run/gitorg-api.runtime" \
+    || fail "legacy rollback cwd is not live server"
+  grep -q "releases/existing/app/server" "$GITORG_ROOT/run/gitorg-api.runtime" \
+    && fail "legacy rollback cwd still releases/existing"
+  pass "legacy_rollback_live_cwd"
+}
+
 scenario_frontend_mv_fail_keeps_dist() {
   reset_root
   export SIM_FRONTEND_MV_FAIL=1
@@ -653,5 +720,8 @@ case "$SCENARIO" in
   restore_fail_keeps_lock) scenario_restore_fail_keeps_lock ;;
   bundle_verify_outside_repo) scenario_bundle_verify_outside_repo ;;
   frontend_mv_fail_keeps_dist) scenario_frontend_mv_fail_keeps_dist ;;
+  unresolved_recovery_blocks_release) scenario_unresolved_recovery_blocks_release ;;
+  prepared_source_tamper) scenario_prepared_source_tamper ;;
+  legacy_rollback_live_cwd) scenario_legacy_rollback_live_cwd ;;
   *) fail "unknown $SCENARIO" ;;
 esac

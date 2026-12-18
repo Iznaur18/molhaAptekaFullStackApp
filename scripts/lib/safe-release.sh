@@ -275,6 +275,10 @@ safe_release_stage() {
 safe_release_snapshot_live() {
   local root="${1:?}"
   local snap="$root/locks/cutover.snapshot"
+  if [ -f "$root/locks/recovery.state" ]; then
+    echo "ОШИБКА: recovery.state — snapshot не перезаписываю" >&2
+    return 1
+  fi
   safe_rm_rf_under "$root" "$snap" || return 1
   mkdir -p "$snap"
   local name

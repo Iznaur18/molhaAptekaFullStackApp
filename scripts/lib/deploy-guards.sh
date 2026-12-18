@@ -95,6 +95,21 @@ assert_outside_backup_window() {
 
 # Exclusive deploy lock via mkdir. NO age-based steal.
 # Owner token required to release. Foreign lock is never deleted by automation.
+recovery_state_file() {
+  printf '%s' "${GITORG_ROOT:-/var/www/gitorg}/locks/recovery.state"
+}
+
+unresolved_recovery_present() {
+  [ -f "$(recovery_state_file)" ]
+}
+
+assert_no_unresolved_recovery() {
+  if unresolved_recovery_present; then
+    echo "ОШИБКА: незавершённый recovery.state — acquire/release/snapshot запрещены." >&2
+    return 1
+  fi
+}
+
 acquire_deploy_lock() {
   local lock_dir="${1:?lock dir}"
   local token="${2:-}"
@@ -145,6 +160,14 @@ release_deploy_lock() {
     echo "ОШИБКА: KEEP_RECOVERY — lock и evidence сохраняю." >&2
     return 1
   fi
+  case "$lock_dir" in
+    "${GITORG_ROOT:-/var/www/gitorg}/locks/"*)
+      if unresolved_recovery_present; then
+        echo "ОШИБКА: recovery.state не закрыт — lock не снимаю." >&2
+        return 1
+      fi
+      ;;
+  esac
   rm -rf "$lock_dir"
 }
 

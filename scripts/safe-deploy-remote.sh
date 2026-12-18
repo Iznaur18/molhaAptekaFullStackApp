@@ -85,11 +85,24 @@ cmd_plan() {
   echo "PLAN frontend_live=$(live_frontend_dir "$GITORG_ROOT")"
   echo "PLAN uploads=$(canonical_uploads_dir "$GITORG_ROOT")"
   echo "PLAN mongo_backup_flock=NONE (window+pgrep only)"
+  if is_production_deploy && [ -f "$GITORG_ROOT/server/scripts/migrations/index.js" ]; then
+    local pending_log
+    pending_log="$(mktemp)"
+    if ! safe_deploy_list_pending_migrations "$GITORG_ROOT" "/usr/bin/node" >"$pending_log"; then
+      echo "PLAN pending_check=FAIL"
+      grep -E '^PENDING_|^APPROVED_|^APPLIED_' "$pending_log" >&2 || true
+      rm -f "$pending_log"
+      return 1
+    fi
+    grep -E '^PENDING_COUNT=|^PENDING_ID=' "$pending_log" | sed 's/^/PLAN /'
+    rm -f "$pending_log"
+  fi
   echo "PLAN_OK mutations=0"
 }
 
 cmd_acquire() {
   assert_production_no_lab_defaults
+  assert_no_unresolved_recovery || exit 1
   assert_cutover_preflight
   if [ ! -d "$GITORG_ROOT" ]; then
     mkdir -p "$GITORG_ROOT"
@@ -116,6 +129,10 @@ cmd_release_lock() {
     fi
     if [ -f "$REMOTE_LOCK_DIR/KEEP_RECOVERY" ]; then
       echo "ОШИБКА: KEEP_RECOVERY — release-lock отказ" >&2
+      exit 1
+    fi
+    if unresolved_recovery_present; then
+      echo "ОШИБКА: recovery.state — release-lock отказ" >&2
       exit 1
     fi
     release_uploads_oneshot_lock "$token" || exit 1
@@ -208,6 +225,19 @@ verify_prepared_release() {
     echo "ОШИБКА: prepared dist.sha256 пуст" >&2
     return 1
   }
+  local runtime
+  runtime="$(tr -d '\r\n' <"$rel/runtime")"
+  [ -n "$runtime" ] || {
+    echo "ОШИБКА: prepared runtime пуст" >&2
+    return 1
+  }
+  if ! is_lab_adapter; then
+    [ -e "$runtime" ] || {
+      echo "ОШИБКА: prepared runtime binary missing $runtime" >&2
+      return 1
+    }
+    assert_node_bin_and_npm "$runtime" || return 1
+  fi
   while IFS= read -r asset; do
     [ -z "$asset" ] && continue
     [ -f "$rel/dist/$asset" ] || {
@@ -215,10 +245,80 @@ verify_prepared_release() {
       return 1
     }
   done < <(adapter_frontend_asset_list "$rel/dist/index.html")
-  if [ ! -L "$rel/app/server/uploads" ] && [ ! -d "$rel/app/server/uploads" ]; then
-    echo "ОШИБКА: prepared release без uploads link" >&2
+  local uploads envf up_target env_target
+  uploads="$(canonical_uploads_dir "$GITORG_ROOT")"
+  envf="$(canonical_env_file "$GITORG_ROOT")"
+  if [ -L "$rel/app/server/uploads" ]; then
+    up_target="$(readlink "$rel/app/server/uploads" | tr -d '\r')"
+    [ "$up_target" = "$uploads" ] || {
+      echo "ОШИБКА: prepared uploads -> $up_target expected $uploads" >&2
+      return 1
+    }
+  elif is_production_deploy || [ ! -d "$rel/app/server/uploads" ]; then
+    echo "ОШИБКА: prepared uploads не канонический symlink" >&2
     return 1
   fi
+  if [ -f "$envf" ]; then
+    if [ -L "$rel/app/server/.env" ]; then
+      env_target="$(readlink "$rel/app/server/.env" | tr -d '\r')"
+      [ "$env_target" = "$envf" ] || {
+        echo "ОШИБКА: prepared .env -> $env_target expected $envf" >&2
+        return 1
+      }
+    elif is_production_deploy || [ ! -f "$rel/app/server/.env" ]; then
+      echo "ОШИБКА: prepared .env не канонический symlink" >&2
+      return 1
+    fi
+  fi
+  local incoming="$STAGING_IN/$sha"
+  [ -f "$incoming/code.tar" ] && [ -f "$incoming/dist.tgz" ] || {
+    echo "ОШИБКА: incoming для сверки prepared отсутствует" >&2
+    return 1
+  }
+  local tmp
+  tmp="$(mktemp -d)"
+  mkdir -p "$tmp/code" "$tmp/dist"
+  tar -xf "$incoming/code.tar" -C "$tmp/code" || {
+    rm -rf "$tmp"
+    return 1
+  }
+  tar -xzf "$incoming/dist.tgz" -C "$tmp/dist" || {
+    rm -rf "$tmp"
+    return 1
+  }
+  if ! diff -rq "$tmp/dist" "$rel/dist" >/dev/null; then
+    echo "ОШИБКА: prepared dist не совпадает с incoming dist.tgz" >&2
+    rm -rf "$tmp"
+    return 1
+  fi
+  local relpath
+  while IFS= read -r relpath; do
+    [ -z "$relpath" ] && continue
+    case "$relpath" in
+      */node_modules|*/node_modules/*|server/uploads|server/uploads/*|server/.env|*.env)
+        continue
+        ;;
+    esac
+    if [ -d "$tmp/code/$relpath" ]; then
+      [ -d "$rel/app/$relpath" ] || {
+        echo "ОШИБКА: prepared source dir missing $relpath" >&2
+        rm -rf "$tmp"
+        return 1
+      }
+      continue
+    fi
+    if [ ! -f "$rel/app/$relpath" ]; then
+      echo "ОШИБКА: prepared source missing $relpath" >&2
+      rm -rf "$tmp"
+      return 1
+    fi
+    if ! cmp -s "$tmp/code/$relpath" "$rel/app/$relpath"; then
+      echo "ОШИБКА: prepared source mismatch $relpath" >&2
+      rm -rf "$tmp"
+      return 1
+    fi
+  done < <(cd "$tmp/code" && find . -print | sed 's#^\./##' | grep -v '^\.$')
+  rm -rf "$tmp"
 }
 
 unpack_code() {
@@ -370,6 +470,11 @@ cmd_deploy() {
     exit 1
   fi
 
+  if unresolved_recovery_present; then
+    echo "ОШИБКА: recovery.state уже есть — EXECUTE STOP" >&2
+    clear_remote_executor "$REMOTE_LOCK_DIR"
+    exit 1
+  fi
   if ! safe_release_snapshot_live "$GITORG_ROOT"; then
     clear_remote_executor "$REMOTE_LOCK_DIR"
     exit 1
@@ -381,6 +486,13 @@ cmd_deploy() {
     exit 1
   }
   export SWITCH_STARTED=1
+
+  if [ "${SIM_CRASH_AFTER_SWITCH:-0}" = "1" ]; then
+    echo "ОШИБКА: simulated crash after live mutation start" >&2
+    safe_release_switch_backend "$GITORG_ROOT" "$APPROVED_SHA" || true
+    clear_remote_executor "$REMOTE_LOCK_DIR"
+    exit 1
+  fi
 
   if ! safe_deploy_switch_backend_then_frontend "$GITORG_ROOT" "$APPROVED_SHA" "$node_bin"; then
     echo "ОШИБКА: switch failed" >&2
