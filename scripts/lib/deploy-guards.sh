@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# B2.7C.1 — fail-closed deploy guards (sourced by safe-deploy / rollback / lab).
+# B2.7C.3 — fail-closed deploy guards (sourced by safe-deploy / rollback / lab).
 # Safe to source multiple times.
 
 NODE_WANT_FULL="${NODE_WANT_FULL:-24.24.0}"
@@ -175,15 +175,22 @@ pgrep_backup_busy() {
   return 2
 }
 
-# uploads oneshot: flock probe (file may exist while idle)
-assert_uploads_oneshot_lock_free() {
+uploads_oneshot_lock_path() {
   local lock="${UPLOADS_ONESHOT_LOCK:-/var/backups/gitorg-uploads-oneshot/oneshot.lock}"
   if [ "${SAFE_DEPLOY_ADAPTER:-prod}" = "lab" ] || [ "${SAFE_DEPLOY_ADAPTER:-}" = "lab-remote" ]; then
     lock="${GITORG_ROOT:-/tmp}/locks/uploads-oneshot.lock"
-    mkdir -p "$(dirname "$lock")"
-    touch "$lock" 2>/dev/null || true
+    if [ "$(resolve_deploy_phase 2>/dev/null || echo execute)" != "plan" ]; then
+      mkdir -p "$(dirname "$lock")"
+      touch "$lock" 2>/dev/null || true
+    fi
   fi
-  # Lab SIM / held marker — checked before flock (and on hosts without flock)
+  printf '%s' "$lock"
+}
+
+# Probe only — PLAN. EXECUTE/PREPARE must hold via hold_uploads_oneshot_lock.
+assert_uploads_oneshot_lock_free() {
+  local lock
+  lock="$(uploads_oneshot_lock_path)"
   if [ -f "${lock}.held" ] || [ "${SIM_UPLOADS_ONESHOT_HELD:-0}" = "1" ]; then
     echo "ОШИБКА: uploads oneshot held (lab marker/SIM)" >&2
     return 1
@@ -202,6 +209,247 @@ assert_uploads_oneshot_lock_free() {
     echo "ОШИБКА: uploads oneshot.lock занят (flock): $lock" >&2
     return 1
   fi
+}
+
+oneshot_holder_pidfile() {
+  printf '%s' "$(uploads_oneshot_lock_path).holder.pid"
+}
+
+# Background holder survives SSH command boundaries. Compatible with oneshot flock.
+hold_uploads_oneshot_lock() {
+  local lock pidfile
+  lock="$(uploads_oneshot_lock_path)"
+  pidfile="$(oneshot_holder_pidfile)"
+  if [ -f "${lock}.held" ] || [ "${SIM_UPLOADS_ONESHOT_HELD:-0}" = "1" ]; then
+    echo "ОШИБКА: uploads oneshot held (lab marker/SIM)" >&2
+    return 1
+  fi
+  if [ -f "$pidfile" ]; then
+    local old
+    old="$(tr -d '\r\n' <"$pidfile")"
+    if [ -n "$old" ] && kill -0 "$old" 2>/dev/null; then
+      echo "    oneshot holder already running pid=$old"
+      return 0
+    fi
+  fi
+  mkdir -p "$(dirname "$lock")"
+  touch "$lock" 2>/dev/null || {
+    echo "ОШИБКА: не удалось создать oneshot.lock $lock" >&2
+    return 1
+  }
+  if ! command -v flock >/dev/null 2>&1; then
+    if is_lab_adapter; then
+      echo "held" >"${lock}.held-by-deploy"
+      echo "lab" >"$pidfile"
+      return 0
+    fi
+    echo "ОШИБКА: flock недоступен для oneshot.lock (fail-closed)" >&2
+    return 1
+  fi
+  # nohup: holder must survive SSH command/session end (acquire returns immediately).
+  nohup flock -n "$lock" -c "echo \$\$ >'$pidfile'; exec sleep 86400" \
+    >/dev/null 2>&1 &
+  disown || true
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+    if [ -f "$pidfile" ]; then
+      local hp
+      hp="$(tr -d '\r\n' <"$pidfile")"
+      if [ -n "$hp" ] && kill -0 "$hp" 2>/dev/null; then
+        echo "    oneshot flock holder pid=$hp"
+        return 0
+      fi
+    fi
+    sleep 0.1
+  done
+  echo "ОШИБКА: не удалось удержать oneshot flock $lock" >&2
+  return 1
+}
+
+release_uploads_oneshot_lock() {
+  local lock pidfile pid
+  lock="$(uploads_oneshot_lock_path)"
+  pidfile="$(oneshot_holder_pidfile)"
+  if [ -f "$pidfile" ]; then
+    pid="$(tr -d '\r\n' <"$pidfile")"
+    if [ -n "$pid" ] && [ "$pid" != "lab" ]; then
+      kill "$pid" 2>/dev/null || true
+      wait "$pid" 2>/dev/null || true
+    fi
+    rm -f "$pidfile"
+  fi
+  rm -f "${lock}.held-by-deploy"
+}
+
+assert_path_under_root() {
+  local root="${1:?}"
+  local path="${2:?}"
+  local root_abs path_abs
+  root_abs="$(cd "$root" 2>/dev/null && pwd)" || {
+    echo "ОШИБКА: root не существует: $root" >&2
+    return 1
+  }
+  if [ -e "$path" ]; then
+    path_abs="$(cd "$path" 2>/dev/null && pwd || true)"
+    if [ -z "$path_abs" ]; then
+      path_abs="$(cd "$(dirname "$path")" && pwd)/$(basename "$path")"
+    fi
+  else
+    path_abs="$(cd "$(dirname "$path")" 2>/dev/null && pwd)/$(basename "$path")" || {
+      echo "ОШИБКА: путь вне проверки: $path" >&2
+      return 1
+    }
+  fi
+  case "$path_abs" in
+    "$root_abs"|"$root_abs"/*) return 0 ;;
+    *)
+      echo "ОШИБКА: отказ удалять/писать вне root ($path_abs не под $root_abs)" >&2
+      return 1
+      ;;
+  esac
+}
+
+safe_rm_rf_under() {
+  local root="${1:?}"
+  local path="${2:?}"
+  [ -e "$path" ] || return 0
+  assert_path_under_root "$root" "$path" || return 1
+  rm -rf "$path"
+}
+
+is_lab_adapter() {
+  [ "${SAFE_DEPLOY_ADAPTER:-prod}" = "lab" ] || [ "${SAFE_DEPLOY_ADAPTER:-}" = "lab-remote" ]
+}
+
+resolve_deploy_phase() {
+  local phase="${DEPLOY_PHASE:-}"
+  if [ -z "$phase" ]; then
+    if is_production_deploy; then
+      phase="plan"
+    else
+      phase="execute"
+    fi
+  fi
+  case "$phase" in
+    plan|prepare|execute) printf '%s' "$phase" ;;
+    *)
+      echo "ОШИБКА: DEPLOY_PHASE=$phase (нужно plan|prepare|execute)" >&2
+      return 1
+      ;;
+  esac
+}
+
+assert_production_no_lab_defaults() {
+  if ! is_production_deploy; then
+    return 0
+  fi
+  if [ "${CONTOUR:-}" = "fixture" ]; then
+    echo "ОШИБКА: CONTOUR=fixture запрещён в production" >&2
+    return 1
+  fi
+  if [ "${SKIP_SERVER_DEPS:-0}" = "1" ] || [ "${SKIP_SERVER_DEPS_IN_LAB:-0}" = "1" ]; then
+    echo "ОШИБКА: SKIP_SERVER_DEPS запрещён в production" >&2
+    return 1
+  fi
+  local sim
+  for sim in SIM_API2_DOWN SIM_API1_DOWN SIM_WORKER_DOWN SIM_NGINX_FAIL \
+    SIM_FRONTEND_SWITCH_FAIL SIM_BAD_ARTIFACT SIM_NPM_CI_FAIL SIM_MIGRATE_FAIL \
+    SIM_ROLLBACK_FAIL SIM_REF_WRITE_FAIL SIM_BACKUP_PROCESS SIM_UPLOADS_ONESHOT_HELD; do
+    if [ "${!sim:-0}" = "1" ]; then
+      echo "ОШИБКА: $sim запрещён в production" >&2
+      return 1
+    fi
+  done
+}
+
+assert_execute_cutover_allowed() {
+  local phase
+  phase="$(resolve_deploy_phase)" || return 1
+  if [ "$phase" != "execute" ]; then
+    echo "ОШИБКА: cutover только при DEPLOY_PHASE=execute (сейчас $phase)" >&2
+    return 1
+  fi
+  if is_production_deploy; then
+    if [ "${EXECUTE_LIVE:-0}" != "1" ]; then
+      echo "ОШИБКА: production cutover требует EXECUTE_LIVE=1" >&2
+      return 1
+    fi
+    if [ "${APPLY_SYSTEMD:-0}" != "1" ]; then
+      echo "ОШИБКА: APPLY_SYSTEMD=0 не разрешает production cutover" >&2
+      return 1
+    fi
+  fi
+}
+
+# Exact Node 24.24.0 binary. No PATH fallback in production.
+resolve_deploy_node_bin() {
+  local candidate="${NODE_BIN_TARGET:-}"
+  if [ -z "$candidate" ]; then
+    if is_lab_adapter; then
+      candidate="$(command -v node || true)"
+    else
+      candidate="/usr/local/lib/nodejs/node-v${NODE_WANT_FULL}-linux-x64/bin/node"
+    fi
+  fi
+  if [ -z "$candidate" ] || [ ! -e "$candidate" ]; then
+    echo "ОШИБКА: Node ${NODE_WANT_FULL} не найден ($candidate). PATH fallback запрещён." >&2
+    return 1
+  fi
+  local ve
+  ver="$("$candidate" -v 2>/dev/null | tr -d '\r' | sed 's/^v//')"
+  if [ "$ver" != "$NODE_WANT_FULL" ]; then
+    echo "ОШИБКА: нужен Node $NODE_WANT_FULL, $candidate даёт v${ver:-unknown}" >&2
+    return 1
+  fi
+  printf '%s' "$candidate"
+}
+
+assert_node_bin_and_npm() {
+  local node_bin="${1:?}"
+  local npm_bin="" npm_v dir
+  dir="$(dirname "$node_bin")"
+  if [ -f "$dir/npm" ]; then
+    npm_bin="$dir/npm"
+  elif [ -f "$dir/npm.cmd" ]; then
+    npm_bin="$dir/npm.cmd"
+  fi
+  if [ -z "$npm_bin" ]; then
+    echo "ОШИБКА: npm ${NPM_WANT_FULL} не найден рядом с $node_bin (PATH fallback запрещён)" >&2
+    return 1
+  fi
+  npm_v="$("$npm_bin" -v | tr -d '\r')"
+  if [ "$npm_v" != "$NPM_WANT_FULL" ]; then
+    echo "ОШИБКА: нужен npm $NPM_WANT_FULL, сейчас $npm_v" >&2
+    return 1
+  fi
+}
+
+dir_mb() {
+  local p="${1:?}"
+  if [ ! -e "$p" ]; then
+    echo 0
+    return 0
+  fi
+  du -sm "$p" 2>/dev/null | awk '{print $1}'
+}
+
+compute_remote_disk_need_mb() {
+  local root="${GITORG_ROOT:-/var/www/gitorg}"
+  local incoming="${STAGING_IN:-$root/incoming}"
+  local reserve="${DISK_RESERVE_MB:-1024}"
+  local in_mb rel_mb prev_mb nm_mb live_mb
+  in_mb="$(dir_mb "$incoming")"
+  rel_mb="$(dir_mb "$root/releases")"
+  prev_mb="$(dir_mb "$root/client")"
+  nm_mb="$(dir_mb "$root/server/node_modules")"
+  live_mb="$(dir_mb "$root/serve")"
+  [ -n "$in_mb" ] || in_mb=0
+  [ -n "$rel_mb" ] || rel_mb=0
+  [ -n "$prev_mb" ] || prev_mb=0
+  [ -n "$nm_mb" ] || nm_mb=0
+  [ -n "$live_mb" ] || live_mb=0
+  # incoming copy + new release + node_modules + previous/live + reserve
+  echo $((in_mb + rel_mb + prev_mb + nm_mb + live_mb + reserve + in_mb))
 }
 
 # Backup process check — fail-closed if pgrep unavailable in production.
@@ -329,16 +577,25 @@ verify_sha256_file() {
 verify_manifest() {
   local root="${1:?}"
   local manifest="${2:?}"
-  local line sum path got
+  local line sum path got n=0
+  local seen_dist=0 seen_code=0 seen_bundle=0 seen_sha=0
   [ -f "$manifest" ] || {
     echo "ОШИБКА: нет manifest $manifest" >&2
     return 1
   }
+  if [ ! -s "$manifest" ]; then
+    echo "ОШИБКА: пустой MANIFEST.sha256" >&2
+    return 1
+  fi
   while IFS= read -r line || [ -n "$line" ]; do
     [ -z "$line" ] && continue
     sum="${line%% *}"
     path="${line#*  }"
     path="${path# }"
+    if [ -z "$sum" ] || [ -z "$path" ] || [ "$sum" = "$line" ]; then
+      echo "ОШИБКА: битая строка manifest: $line" >&2
+      return 1
+    fi
     if [ ! -f "$root/$path" ]; then
       echo "ОШИБКА: manifest path missing: $root/$path" >&2
       return 1
@@ -348,7 +605,54 @@ verify_manifest() {
       echo "ОШИБКА: manifest mismatch $path got=$got expect=$sum" >&2
       return 1
     fi
+    n=$((n + 1))
+    case "$path" in
+      dist.tgz) seen_dist=1 ;;
+      code.tar) seen_code=1 ;;
+      bundle.git) seen_bundle=1 ;;
+      APPROVED_SHA) seen_sha=1 ;;
+    esac
   done <"$manifest"
+  if [ "$n" -lt 4 ] || [ "$seen_dist$seen_code$seen_bundle$seen_sha" != "1111" ]; then
+    echo "ОШИБКА: MANIFEST.sha256 неполный (нужны dist.tgz code.tar bundle.git APPROVED_SHA)" >&2
+    return 1
+  fi
+}
+
+# Incoming code.tar must match git archive of APPROVED_SHA from delivered bundle.
+verify_code_matches_approved_bundle() {
+  local incoming="${1:?}"
+  local bundle="$incoming/bundle.git"
+  local tmp heads
+  heads="$(git bundle list-heads "$bundle")" || {
+    echo "ОШИБКА: git bundle list-heads failed" >&2
+    return 1
+  }
+  echo "$heads" | awk '{print $1}' | grep -qx "$APPROVED_SHA" || {
+    echo "ОШИБКА: bundle heads не содержат APPROVED_SHA=$APPROVED_SHA" >&2
+    echo "$heads" >&2
+    return 1
+  }
+  tmp="$(mktemp -d)"
+  if ! git clone --bare --quiet "$bundle" "$tmp/repo.git"; then
+    echo "ОШИБКА: не удалось clone bundle для проверки SHA" >&2
+    rm -rf "$tmp"
+    return 1
+  fi
+  mkdir -p "$tmp/from-tar" "$tmp/from-bundle"
+  tar -xf "$incoming/code.tar" -C "$tmp/from-tar"
+  if ! git -C "$tmp/repo.git" archive --format=tar "$APPROVED_SHA" | tar -xf - -C "$tmp/from-bundle"; then
+    echo "ОШИБКА: git archive $APPROVED_SHA из bundle failed" >&2
+    rm -rf "$tmp"
+    return 1
+  fi
+  if ! diff -rq "$tmp/from-tar" "$tmp/from-bundle" >/dev/null; then
+    echo "ОШИБКА: code.tar не совпадает с approved commit $APPROVED_SHA" >&2
+    diff -rq "$tmp/from-tar" "$tmp/from-bundle" >&2 || true
+    rm -rf "$tmp"
+    return 1
+  fi
+  rm -rf "$tmp"
 }
 
 assert_api2_required_prod() {

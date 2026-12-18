@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# B2.7C.2 — harness calls orchestrator + remote executor (lab-remote).
+# B2.7C.3 — harness: real orchestrator + remote executor (lab-remote).
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -7,7 +7,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "$REPO_ROOT/scripts/lib/safe-deploy-ops.sh"
 safe_deploy_source_libs "$REPO_ROOT"
 
-LAB_ROOT="${LAB_ROOT:-/tmp/gitorg-b27c2-lab}"
+LAB_ROOT="${LAB_ROOT:-/tmp/gitorg-b27c3-lab}"
 APPROVED_SHA="${APPROVED_SHA:-$(git -C "$REPO_ROOT" rev-parse HEAD)}"
 SCENARIO="${1:-happy}"
 REPORT="$LAB_ROOT/last-run.txt"
@@ -25,27 +25,29 @@ export API2_REQUIRED=1
 export SKIP_SERVER_DEPS_IN_LAB=1
 export STAGING_IN="$GITORG_ROOT/incoming"
 export APPLY_SYSTEMD=0
+export EXECUTE_LIVE=0
+export DEPLOY_PHASE=execute
 export MIGRATIONS_BACKWARD_COMPATIBLE=0
-# CI runners often have <3GB free on /tmp — prod default 3072 stays for real VPS
 export DISK_NEED_MB_REMOTE="${DISK_NEED_MB_REMOTE:-100}"
 export DISK_NEED_MB_LOCAL="${DISK_NEED_MB_LOCAL:-100}"
 
 mkdir -p "$LAB_ROOT"
-fail() { echo "[b27c2][FAIL] $*" >&2; echo "SCENARIO=$SCENARIO RESULT=FAIL REASON=$*" >"$REPORT"; exit 1; }
-pass() { echo "[b27c2][PASS] $*"; echo "SCENARIO=$SCENARIO RESULT=PASS $*" >"$REPORT"; }
+fail() { echo "[b27c3][FAIL] $*" >&2; echo "SCENARIO=$SCENARIO RESULT=FAIL REASON=$*" >"$REPORT"; exit 1; }
+pass() { echo "[b27c3][PASS] $*"; echo "SCENARIO=$SCENARIO RESULT=PASS $*" >"$REPORT"; }
 
 reset_root() {
   rm -rf "$GITORG_ROOT" "$LOCAL_LOCK_DIR" "$BUILD_ROOT"
   mkdir -p "$GITORG_ROOT"
-  # unset SIM flags
   unset SIM_API2_DOWN SIM_API1_DOWN SIM_WORKER_DOWN SIM_NGINX_FAIL \
     SIM_FRONTEND_SWITCH_FAIL SIM_BAD_ARTIFACT SIM_NPM_CI_FAIL SIM_MIGRATE_FAIL \
-    SIM_ROLLBACK_FAIL SIM_REF_WRITE_FAIL SIM_BACKUP_PROCESS SIM_UPLOADS_ONESHOT_HELD
+    SIM_ROLLBACK_FAIL SIM_REF_WRITE_FAIL SIM_BACKUP_PROCESS SIM_UPLOADS_ONESHOT_HELD \
+    SIM_BAD_MANIFEST
+  export DEPLOY_PHASE=execute
   safe_release_init_root "$GITORG_ROOT"
   echo ok >"$GITORG_ROOT/nginx.ok"
-  # preserve uploads/secrets fixtures
-  echo "secret=do-not-ship" >"$GITORG_ROOT/shared/env/server.env"
-  echo "upload-keep" >"$GITORG_ROOT/shared/uploads/keep.bin"
+  echo "secret=do-not-ship" >"$GITORG_ROOT/server/.env"
+  echo "upload-keep" >"$GITORG_ROOT/server/uploads/keep.bin"
+  echo "private-keep" >"$GITORG_ROOT/server/uploads/private/secret.bin"
 }
 
 run_deploy() { bash "$REPO_ROOT/scripts/safe-deploy-prod.sh"; }
@@ -57,10 +59,13 @@ scenario_happy() {
   reset_root
   run_deploy || fail "deploy"
   [ "$(sha_now)" = "$APPROVED_SHA" ] || fail "sha"
-  [ -f "$GITORG_ROOT/shared/uploads/keep.bin" ] || fail "uploads lost"
-  [ -f "$GITORG_ROOT/shared/env/server.env" ] || fail "secrets lost"
-  grep -q 'secret=do-not-ship' "$GITORG_ROOT/shared/env/server.env"
+  [ -f "$GITORG_ROOT/server/uploads/keep.bin" ] || fail "uploads lost"
+  [ -f "$GITORG_ROOT/server/uploads/private/secret.bin" ] || fail "private lost"
+  grep -q 'secret=do-not-ship' "$GITORG_ROOT/server/.env" || fail "env lost"
   [ ! -d "$REMOTE_LOCK_DIR" ] || fail "lock not released"
+  adapter_verify_frontend_served "$GITORG_ROOT" "$APPROVED_SHA" || fail "frontend target"
+  grep -q '"status":"ok"' "$GITORG_ROOT/releases/$APPROVED_SHA/app/server/health.json" \
+    || fail "health status"
   pass "happy"
 }
 
@@ -72,42 +77,188 @@ scenario_same_sha_redeploy() {
   pass "same_sha_redeploy"
 }
 
+scenario_plan_readonly() {
+  reset_root
+  local before afte
+  before="$(find "$GITORG_ROOT" -type f | sort | sha256sum | awk '{print $1}')"
+  DEPLOY_PHASE=plan run_deploy || fail "plan"
+  after="$(find "$GITORG_ROOT" -type f | sort | sha256sum | awk '{print $1}')"
+  [ "$before" = "$after" ] || fail "PLAN mutated files"
+  [ "$(sha_now)" = "seed" ] || fail "plan changed sha"
+  pass "plan_readonly"
+}
+
+scenario_prepare_no_live() {
+  reset_root
+  DEPLOY_PHASE=prepare run_deploy || fail "prepare"
+  [ "$(sha_now)" = "seed" ] || fail "prepare switched live sha=$(sha_now)"
+  [ -d "$GITORG_ROOT/releases/$APPROVED_SHA" ] || fail "prepare did not stage"
+  grep -q seed-live-frontend "$GITORG_ROOT/client/dist/index.html" || fail "frontend changed"
+  pass "prepare_no_live"
+}
+
+scenario_prod_rejects_fixture() {
+  reset_root
+  local log="$LAB_ROOT/prod_fixture.log"
+  if GITORG_DEPLOY_MODE=production CONTOUR=fixture SAFE_DEPLOY_ADAPTER=lab-remote \
+    DEPLOY_PHASE=execute bash "$REPO_ROOT/scripts/safe-deploy-prod.sh" >"$log" 2>&1; then
+    fail "production accepted fixture"
+  fi
+  grep -qi fixture "$log" || fail "no fixture error"
+  pass "prod_rejects_fixture"
+}
+
+scenario_uploads_env_preserved() {
+  reset_root
+  run_deploy || fail "deploy"
+  grep -q upload-keep "$GITORG_ROOT/server/uploads/keep.bin" || fail "uploads"
+  grep -q private-keep "$GITORG_ROOT/server/uploads/private/secret.bin" || fail "private"
+  grep -q secret=do-not-ship "$GITORG_ROOT/server/.env" || fail "env"
+  [ -f "$GITORG_ROOT/releases/$APPROVED_SHA/app/server/uploads/keep.bin" ] \
+    || fail "release uploads not wired to canonical"
+  local link
+  link="$(readlink "$GITORG_ROOT/releases/$APPROVED_SHA/app/server/uploads" 2>/dev/null || true)"
+  if [ -n "$link" ]; then
+    echo "$link" | grep -q "server/uploads" || fail "uploads not canonical link=$link"
+  fi
+  pass "uploads_env_preserved"
+}
+
+scenario_bootstrap_legacy_node20() {
+  reset_root
+  rm -f "$GITORG_ROOT/current.ref" "$GITORG_ROOT/backend.ref" "$GITORG_ROOT/frontend.ref"
+  mkdir -p "$GITORG_ROOT/server/node_modules/leftpad" "$GITORG_ROOT/serve"
+  echo "legacy-mod" >"$GITORG_ROOT/server/node_modules/leftpad/index.js"
+  echo "module.exports=1" >"$GITORG_ROOT/server/index.js"
+  echo "legacy-fe" >"$GITORG_ROOT/client/dist/index.html"
+  echo "legacy-asset" >"$GITORG_ROOT/client/dist/app.js"
+  BOOTSTRAP_ON_PREPARE=1
+  export BOOTSTRAP_ON_PREPARE
+  DEPLOY_PHASE=prepare run_deploy || fail "prepare bootstrap"
+  [ -d "$GITORG_ROOT/releases/existing" ] || fail "no bootstrap release"
+  grep -q '/usr/bin/node' "$GITORG_ROOT/releases/existing/runtime" || fail "not node20 runtime"
+  [ -f "$GITORG_ROOT/releases/existing/app/server/node_modules/leftpad/index.js" ] \
+    || fail "bootstrap dropped node_modules"
+  [ ! -f "$GITORG_ROOT/releases/existing/dist/index.html" ] && fail "no dist"
+  grep -q legacy-fe "$GITORG_ROOT/releases/existing/dist/index.html" || fail "fake frontend?"
+  [ "$(sha_now)" = "existing" ] || fail "bootstrap current=$(sha_now)"
+  unset BOOTSTRAP_ON_PREPARE
+  DEPLOY_PHASE=execute run_deploy || fail "cutover from legacy"
+  [ "$(sha_now)" = "$APPROVED_SHA" ] || fail "cutover sha=$(sha_now)"
+  local new_rt
+  new_rt="$(tr -d '\r\n' <"$GITORG_ROOT/releases/$APPROVED_SHA/runtime")"
+  echo "$new_rt" | grep -q node || fail "new runtime missing"
+  run_rollback || fail "rollback to legacy"
+  [ "$(sha_now)" = "existing" ] || fail "rollback sha=$(sha_now) expected existing"
+  grep -q '/usr/bin/node' "$GITORG_ROOT/releases/existing/runtime" || fail "legacy runtime lost"
+  pass "bootstrap_legacy_node20"
+}
+
+scenario_abc_failed_c_restores_b() {
+  reset_root
+  local sha_a sha_b sha_c
+  sha_a="$(git -C "$REPO_ROOT" rev-parse HEAD~2)"
+  sha_b="$(git -C "$REPO_ROOT" rev-parse HEAD~1)"
+  sha_c="$(git -C "$REPO_ROOT" rev-parse HEAD)"
+  APPROVED_SHA="$sha_a" BUILD_ROOT="$LAB_ROOT/build-$sha_a" run_deploy || fail "A"
+  APPROVED_SHA="$sha_b" BUILD_ROOT="$LAB_ROOT/build-$sha_b" run_deploy || fail "B"
+  [ "$(sha_now)" = "$sha_b" ] || fail "expected B got $(sha_now)"
+  export SIM_API2_DOWN=1
+  APPROVED_SHA="$sha_c" BUILD_ROOT="$LAB_ROOT/build-$sha_c" run_deploy && fail "C should fail"
+  [ "$(sha_now)" = "$sha_b" ] || fail "failed C restored $(sha_now) not B"
+  pass "abc_failed_c_restores_b"
+}
+
+scenario_rollback_fail_no_false_ok() {
+  reset_root
+  run_deploy || fail "deploy"
+  export SIM_ROLLBACK_FAIL=1
+  local log="$LAB_ROOT/rb_fail.log"
+  if run_rollback >"$log" 2>&1; then fail "rollback should fail"; fi
+  grep -q 'ROLLBACK_OK' "$log" && fail "false ROLLBACK_OK"
+  grep -q 'SAFE_ROLLBACK_OK' "$log" && fail "false SAFE_ROLLBACK_OK"
+  pass "rollback_fail_no_false_ok"
+}
+
+scenario_wrong_node_before_npm() {
+  reset_root
+  local log="$LAB_ROOT/wrong_node.log"
+  if NODE_BIN_TARGET="/usr/bin/false" SKIP_SERVER_DEPS_IN_LAB=0 SKIP_SERVER_DEPS=0 \
+    run_deploy >"$log" 2>&1; then
+    fail "wrong node accepted"
+  fi
+  grep -qiE 'Node|node' "$log" || fail "no node error"
+  pass "wrong_node_before_npm"
+}
+
+scenario_bad_manifest() {
+  reset_root
+  # Deliver happens inside deploy; corrupt after prepare by invoking verify path:
+  # run prepare then mutate — use execute after writing bad manifest via env hook.
+  DEPLOY_PHASE=prepare run_deploy || fail "prepare"
+  local man="$GITORG_ROOT/incoming/$APPROVED_SHA/MANIFEST.sha256"
+  [ -f "$man" ] || fail "no manifest"
+  echo "deadbeef  dist.tgz" >"$man"
+  local token
+  token="$(
+    GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
+      SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
+      bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" acquire | tail -1
+  )"
+  if DEPLOY_LOCK_TOKEN="$token" APPROVED_SHA="$APPROVED_SHA" \
+    GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
+    SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab DEPLOY_PHASE=execute \
+    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" deploy; then
+    fail "bad manifest accepted"
+  fi
+  DEPLOY_LOCK_TOKEN="$token" GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
+    SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
+    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" release-lock || true
+  pass "bad_manifest"
+}
+
+scenario_first_incoming_mkdir() {
+  reset_root
+  rm -rf "$GITORG_ROOT/incoming"
+  [ ! -d "$GITORG_ROOT/incoming" ] || fail "incoming still there"
+  run_deploy || fail "deploy without incoming"
+  [ -d "$GITORG_ROOT/incoming/$APPROVED_SHA" ] || fail "incoming not created"
+  pass "first_incoming_mkdir"
+}
+
 scenario_multi_release_rollback() {
   reset_root
   run_deploy || fail "r1"
-  # simulate second release with different sha dir by tagging fake
   local s2="secondrelease000000000000000000000001"
   mkdir -p "$GITORG_ROOT/releases/$s2/app/server" "$GITORG_ROOT/releases/$s2/dist"
   printf 'sha=%s\n' "$s2" >"$GITORG_ROOT/releases/$s2/RELEASE"
-  printf '{"status":"ok","ok":true,"sha":"%s","version":"%s"}\n' "$s2" "$s2" \
-    >"$GITORG_ROOT/releases/$s2/app/server/health.json"
+  printf '{"status":"ok"}\n' >"$GITORG_ROOT/releases/$s2/app/server/health.json"
   echo "fe2" >"$GITORG_ROOT/releases/$s2/dist/index.html"
-  # Node 24 runtime on s2, seed/first keep /usr/bin/node (20)
+  echo "fe2a" >"$GITORG_ROOT/releases/$s2/dist/app.js"
   printf '/usr/local/lib/nodejs/node-v24.24.0-linux-x64/bin/node' >"$GITORG_ROOT/releases/$s2/runtime"
-  cp "$GITORG_ROOT/releases/$APPROVED_SHA/runtime" "$GITORG_ROOT/releases/$APPROVED_SHA/runtime.bak" 2>/dev/null || true
   printf '/usr/bin/node' >"$GITORG_ROOT/releases/$APPROVED_SHA/runtime"
   safe_release_set_ref "$GITORG_ROOT" previous "releases/$APPROVED_SHA"
   safe_release_set_ref "$GITORG_ROOT" current "releases/$s2"
   safe_release_set_ref "$GITORG_ROOT" backend "releases/$s2"
   safe_release_set_ref "$GITORG_ROOT" frontend "releases/$s2"
-  # third
+  adapter_switch_frontend_live "$GITORG_ROOT" "$s2"
   local s3="thirdrelease0000000000000000000000001"
   mkdir -p "$GITORG_ROOT/releases/$s3/app/server" "$GITORG_ROOT/releases/$s3/dist"
   printf 'sha=%s\n' "$s3" >"$GITORG_ROOT/releases/$s3/RELEASE"
-  printf '{"status":"ok","ok":true,"sha":"%s","version":"%s"}\n' "$s3" "$s3" \
-    >"$GITORG_ROOT/releases/$s3/app/server/health.json"
+  printf '{"status":"ok"}\n' >"$GITORG_ROOT/releases/$s3/app/server/health.json"
   echo "fe3" >"$GITORG_ROOT/releases/$s3/dist/index.html"
+  echo "fe3a" >"$GITORG_ROOT/releases/$s3/dist/app.js"
   printf '/usr/local/lib/nodejs/node-v24.24.0-linux-x64/bin/node' >"$GITORG_ROOT/releases/$s3/runtime"
   safe_release_set_ref "$GITORG_ROOT" previous "releases/$s2"
   safe_release_set_ref "$GITORG_ROOT" current "releases/$s3"
   safe_release_set_ref "$GITORG_ROOT" backend "releases/$s3"
   safe_release_set_ref "$GITORG_ROOT" frontend "releases/$s3"
+  adapter_switch_frontend_live "$GITORG_ROOT" "$s3"
   run_rollback || fail "rollback"
   [ "$(sha_now)" = "$s2" ] || fail "expected s2 got $(sha_now)"
   local rt
   rt="$(tr -d '\r\n' <"$(safe_release_resolve "$GITORG_ROOT" current)/runtime")"
   echo "$rt" | grep -q 'node-v24.24.0' || fail "runtime not 24 after rollback to s2"
-  # Point previous at first release (node20), then rollback 24→20
   safe_release_set_ref "$GITORG_ROOT" previous "releases/$APPROVED_SHA"
   printf '/usr/bin/node' >"$GITORG_ROOT/releases/$APPROVED_SHA/runtime"
   run_rollback || fail "rollback2"
@@ -158,7 +309,6 @@ scenario_disk_full_remote() {
   reset_root
   DISK_NEED_MB_REMOTE=999999999
   export DISK_NEED_MB_REMOTE
-  # acquire path checks disk
   if run_deploy; then fail "should fail remote disk"; fi
   pass "disk_full_remote"
 }
@@ -183,13 +333,10 @@ scenario_migrate_fail() {
 
 scenario_pending_migrations_stop() {
   reset_root
-  # Inject pending into incoming path by pre-creating after first pack — use env on remote
-  # Create fixture pending via wrapping: put pending file into seed and force gate via
-  # custom APPROVED build that includes .lab-pending after extract — simpler: call gate
   mkdir -p "$LAB_ROOT/app/server/scripts/migrations"
   echo "m1" >"$LAB_ROOT/app/server/scripts/migrations/.lab-pending"
-  if safe_deploy_migrations_gate "$LAB_ROOT/app" 0; then fail "should stop"; fi
-  safe_deploy_migrations_gate "$LAB_ROOT/app" 1 || fail "compat should allow"
+  if safe_deploy_migrations_gate "$LAB_ROOT/app" 0 0; then fail "should stop"; fi
+  safe_deploy_migrations_gate "$LAB_ROOT/app" 1 0 || fail "compat should allow"
   pass "pending_migrations_gate"
 }
 
@@ -231,7 +378,6 @@ scenario_frontend_switch_fail() {
   reset_root
   export SIM_FRONTEND_SWITCH_FAIL=1
   if run_deploy; then fail "x"; fi
-  # switch_backend may have started — rollback should restore seed
   [ "$(sha_now)" = "seed" ] || fail "got $(sha_now)"
   pass "frontend_switch_fail"
 }
@@ -286,7 +432,6 @@ scenario_uploads_oneshot() {
 
 scenario_ssh_disconnect() {
   reset_root
-  # Simulate: acquire lock, then kill before release — lock remains; next deploy fails
   local acq_out acq_er
   acq_out="$(mktemp)"
   acq_err="$(mktemp)"
@@ -305,10 +450,13 @@ scenario_ssh_disconnect() {
   rm -f "$acq_out" "$acq_err"
   [ -n "$REMOTE_TOKEN" ] || fail "empty token"
   [ -d "$REMOTE_LOCK_DIR" ] || fail "no lock"
+  local oneshot
+  oneshot="$(uploads_oneshot_lock_path)"
+  [ -f "${oneshot}.held-by-deploy" ] || [ -f "${oneshot}.holder.pid" ] \
+    || fail "oneshot not held after acquire"
   local log="$LAB_ROOT/ssh_disconnect.log"
   if run_deploy >"$log" 2>&1; then fail "should hit lock"; fi
   grep -q 'деплой уже идёт\|lock' "$log" || fail "deploy did not hit lock"
-  # controlled recovery with own token
   DEPLOY_LOCK_TOKEN="$REMOTE_TOKEN" \
     GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
     SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
@@ -325,17 +473,70 @@ scenario_units_generated() {
   [ -f "$u" ] || fail "no unit override"
   grep -q WorkingDirectory "$u" || fail "no workdir"
   grep -q ExecStart "$u" || fail "no exec"
-  grep -q healthwatch "$GITORG_ROOT/releases/$APPROVED_SHA/systemd/gitorg-api.service.d-override.conf" \
-    || grep -q Healthwatch "$GITORG_ROOT/releases/$APPROVED_SHA/systemd/"*.conf \
-    || grep -q PRESERVE "$GITORG_ROOT/releases/$APPROVED_SHA/systemd/EXPECTED" \
+  grep -q PRESERVE "$GITORG_ROOT/releases/$APPROVED_SHA/systemd/EXPECTED" \
     || fail "no healthwatch note"
   pass "units_generated"
+}
+
+scenario_apply_systemd_zero_blocks() {
+  local log="$LAB_ROOT/apply0.log"
+  if GITORG_DEPLOY_MODE=production DEPLOY_PHASE=execute EXECUTE_LIVE=1 APPLY_SYSTEMD=0 \
+    bash -c 'source "$1/scripts/lib/deploy-guards.sh"; assert_execute_cutover_allowed' \
+    _ "$REPO_ROOT" >"$log" 2>&1; then
+    fail "APPLY_SYSTEMD=0 allowed production cutover"
+  fi
+  grep -q 'APPLY_SYSTEMD=0' "$log" || fail "no APPLY_SYSTEMD error"
+  pass "apply_systemd_zero_blocks"
+}
+
+scenario_empty_manifest() {
+  reset_root
+  DEPLOY_PHASE=prepare run_deploy || fail "prepare"
+  local man="$GITORG_ROOT/incoming/$APPROVED_SHA/MANIFEST.sha256"
+  [ -f "$man" ] || fail "no manifest"
+  : >"$man"
+  local token
+  token="$(
+    GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
+      SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
+      bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" acquire | tail -1
+  )"
+  if DEPLOY_LOCK_TOKEN="$token" APPROVED_SHA="$APPROVED_SHA" \
+    GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
+    SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab DEPLOY_PHASE=execute \
+    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" deploy; then
+    fail "empty manifest accepted"
+  fi
+  DEPLOY_LOCK_TOKEN="$token" GITORG_ROOT="$GITORG_ROOT" REMOTE_LOCK_DIR="$REMOTE_LOCK_DIR" \
+    SAFE_DEPLOY_ADAPTER=lab-remote GITORG_DEPLOY_MODE=lab \
+    bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" release-lock
+  pass "empty_manifest"
+}
+
+scenario_health_status_only() {
+  reset_root
+  run_deploy || fail "deploy"
+  local body
+  body="$(cat "$GITORG_ROOT/releases/$APPROVED_SHA/app/server/health.json")"
+  echo "$body" | grep -q '"status"' || fail "no status"
+  echo "$body" | grep -q '"sha"' && fail "health must not require sha"
+  pass "health_status_only"
 }
 
 assert_node_npm_exact || fail "node/npm pin"
 case "$SCENARIO" in
   happy) scenario_happy ;;
   same_sha_redeploy) scenario_same_sha_redeploy ;;
+  plan_readonly) scenario_plan_readonly ;;
+  prepare_no_live) scenario_prepare_no_live ;;
+  prod_rejects_fixture) scenario_prod_rejects_fixture ;;
+  uploads_env_preserved) scenario_uploads_env_preserved ;;
+  bootstrap_legacy_node20) scenario_bootstrap_legacy_node20 ;;
+  abc_failed_c_restores_b) scenario_abc_failed_c_restores_b ;;
+  rollback_fail_no_false_ok) scenario_rollback_fail_no_false_ok ;;
+  wrong_node_before_npm) scenario_wrong_node_before_npm ;;
+  bad_manifest) scenario_bad_manifest ;;
+  first_incoming_mkdir) scenario_first_incoming_mkdir ;;
   multi_release_rollback) scenario_multi_release_rollback ;;
   backup_window) scenario_backup_window ;;
   lock_conflict) scenario_lock_conflict ;;
@@ -360,5 +561,8 @@ case "$SCENARIO" in
   uploads_oneshot) scenario_uploads_oneshot ;;
   ssh_disconnect) scenario_ssh_disconnect ;;
   units_generated) scenario_units_generated ;;
+  health_status_only) scenario_health_status_only ;;
+  apply_systemd_zero_blocks) scenario_apply_systemd_zero_blocks ;;
+  empty_manifest) scenario_empty_manifest ;;
   *) fail "unknown $SCENARIO" ;;
 esac

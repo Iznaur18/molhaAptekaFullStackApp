@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# B2.7C.2 — LOCAL ORCHESTRATOR only.
-# - isolated-build / pack / delive
-# - invoke server executor (SSH or lab-remote bash)
-# Never runs systemctl/nginx against /var/www/gitorg on Windows.
-# Never stages/switches releases in the orchestrator process for production.
+# B2.7C.3 — LOCAL ORCHESTRATOR. PLAN / PREPARE / EXECUTE.
+# Windows never runs systemctl/nginx against /var/www/gitorg.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -21,35 +18,37 @@ ALLOW_PUSH_MAIN="${ALLOW_PUSH_MAIN:-0}"
 API2_REQUIRED="${API2_REQUIRED:-1}"
 GITORG_ROOT="${GITORG_ROOT:-/var/www/gitorg}"
 SERVER="${SERVER:-root@135.106.146.218}"
-BUILD_ROOT="${BUILD_ROOT:-${TMPDIR:-/tmp}/gitorg-isolated-$APPROVED_SHA}"
+BUILD_ROOT="${BUILD_ROOT:-}"
 LOCAL_LOCK="${LOCAL_LOCK_DIR:-${TMPDIR:-/tmp}/gitorg-local-deploy.lock}"
 REMOTE_LOCK_DIR="${REMOTE_LOCK_DIR:-$GITORG_ROOT/locks/deploy.lock}"
 DISK_NEED_MB_LOCAL="${DISK_NEED_MB_LOCAL:-3072}"
-CONTOUR="${CONTOUR:-fixture}"
+CONTOUR="${CONTOUR:-full}"
 MIGRATIONS_BACKWARD_COMPATIBLE="${MIGRATIONS_BACKWARD_COMPATIBLE:-0}"
 NODE_BIN_TARGET="${NODE_BIN_TARGET:-}"
+APPLY_SYSTEMD="${APPLY_SYSTEMD:-0}"
+EXECUTE_LIVE="${EXECUTE_LIVE:-0}"
+DEPLOY_PHASE="$(resolve_deploy_phase)"
+
+if [ -z "$BUILD_ROOT" ]; then
+  BUILD_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/gitorg-isolated-${APPROVED_SHA}.XXXXXX")"
+fi
+LOCAL_STAGE="$(mktemp -d "${TMPDIR:-/tmp}/gitorg-stage-${APPROVED_SHA}.XXXXXX")"
 
 export GITORG_DEPLOY_MODE SAFE_DEPLOY_ADAPTER GITORG_ROOT APPROVED_SHA LOCAL_SHA \
-  DEPLOY_REF API2_REQUIRED MIGRATIONS_BACKWARD_COMPATIBLE
+  DEPLOY_REF API2_REQUIRED MIGRATIONS_BACKWARD_COMPATIBLE CONTOUR DEPLOY_PHASE \
+  APPLY_SYSTEMD EXECUTE_LIVE
 
 if [ "${LEGACY_DEPLOY:-0}" = "1" ]; then
-  echo "ОШИБКА: LEGACY_DEPLOY=1 запрещён (B2.7C.2). Используйте safe-deploy-prod.sh." >&2
+  echo "ОШИБКА: LEGACY_DEPLOY=1 запрещён. Используйте safe-deploy-prod.sh." >&2
   exit 1
 fi
 
-# Block accidental prod ops on Windows
-if is_production_deploy && [ "$(uname -s 2>/dev/null || echo)" != "Linux" ]; then
-  if [ "$SAFE_DEPLOY_ADAPTER" = "prod" ]; then
-    echo "ОШИБКА: production adapter на Windows — только orchestrator+SSH, adapter=prod требует remote executor." >&2
-    # Still OK: we only SSH. But refuse local systemctl paths.
-  fi
-fi
+assert_production_no_lab_defaults
 
 LOCAL_TOKEN=""
 REMOTE_TOKEN=""
 cleanup() {
   local rc=$?
-  # $(...) subshells inherit EXIT traps — never release locks from a subshell.
   if [ "${BASH_SUBSHELL:-0}" -ne 0 ]; then
     exit "$rc"
   fi
@@ -59,11 +58,13 @@ cleanup() {
   if [ -n "${REMOTE_TOKEN:-}" ]; then
     invoke_remote release-lock || true
   fi
+  if [ -n "${LOCAL_STAGE:-}" ] && [ -d "$LOCAL_STAGE" ]; then
+    rm -rf "$LOCAL_STAGE"
+  fi
   exit "$rc"
 }
 trap cleanup EXIT INT TERM
 
-# Export remote env with explicit defaults (set -u safe; no bare `export UNSET`).
 export_remote_env() {
   export DEPLOY_LOCK_TOKEN="${REMOTE_TOKEN:-}"
   export REMOTE_LOCK_DIR="${REMOTE_LOCK_DIR}"
@@ -73,9 +74,12 @@ export_remote_env() {
   export MIGRATIONS_BACKWARD_COMPATIBLE="${MIGRATIONS_BACKWARD_COMPATIBLE:-0}"
   export NODE_BIN_TARGET="${NODE_BIN_TARGET:-}"
   export APPLY_SYSTEMD="${APPLY_SYSTEMD:-0}"
+  export EXECUTE_LIVE="${EXECUTE_LIVE:-0}"
+  export DEPLOY_PHASE="${DEPLOY_PHASE}"
   export SAFE_DEPLOY_ADAPTER="${SAFE_DEPLOY_ADAPTER}"
   export GITORG_DEPLOY_MODE="${GITORG_DEPLOY_MODE}"
   export API2_REQUIRED="${API2_REQUIRED:-1}"
+  export CONTOUR="${CONTOUR}"
   export SIM_API2_DOWN="${SIM_API2_DOWN:-}"
   export SIM_API1_DOWN="${SIM_API1_DOWN:-}"
   export SIM_WORKER_DOWN="${SIM_WORKER_DOWN:-}"
@@ -87,10 +91,13 @@ export_remote_env() {
   export SIM_REF_WRITE_FAIL="${SIM_REF_WRITE_FAIL:-}"
   export SIM_UPLOADS_ONESHOT_HELD="${SIM_UPLOADS_ONESHOT_HELD:-}"
   export SIM_BACKUP_PROCESS="${SIM_BACKUP_PROCESS:-}"
-  export SKIP_SERVER_DEPS="${SKIP_SERVER_DEPS:-${SKIP_SERVER_DEPS_IN_LAB:-1}}"
-  export DISK_NEED_MB_REMOTE="${DISK_NEED_MB_REMOTE:-3072}"
+  export SKIP_SERVER_DEPS="${SKIP_SERVER_DEPS:-${SKIP_SERVER_DEPS_IN_LAB:-0}}"
+  export DISK_NEED_MB_REMOTE="${DISK_NEED_MB_REMOTE:-}"
   export REMOTE_SCRIPTS_ROOT="${REMOTE_SCRIPTS_ROOT:-$REPO_ROOT}"
   export DEPLOY_ESTIMATED_MINUTES="${DEPLOY_ESTIMATED_MINUTES:-45}"
+  export BOOTSTRAP_ON_PREPARE="${BOOTSTRAP_ON_PREPARE:-0}"
+  export CANONICAL_UPLOADS="${CANONICAL_UPLOADS:-}"
+  export CANONICAL_ENV="${CANONICAL_ENV:-}"
 }
 
 invoke_remote() {
@@ -110,15 +117,16 @@ invoke_remote() {
          STAGING_IN='${STAGING_IN:-$GITORG_ROOT/incoming}' \
          MIGRATIONS_BACKWARD_COMPATIBLE='$MIGRATIONS_BACKWARD_COMPATIBLE' \
          NODE_BIN_TARGET='${NODE_BIN_TARGET:-}' APPLY_SYSTEMD='${APPLY_SYSTEMD:-0}' \
+         EXECUTE_LIVE='${EXECUTE_LIVE:-0}' DEPLOY_PHASE='$DEPLOY_PHASE' \
          SAFE_DEPLOY_ADAPTER=prod GITORG_DEPLOY_MODE=production API2_REQUIRED='$API2_REQUIRED' \
-         REMOTE_SCRIPTS_ROOT='$GITORG_ROOT' DISK_NEED_MB_REMOTE='${DISK_NEED_MB_REMOTE:-3072}' \
-         DEPLOY_ESTIMATED_MINUTES='${DEPLOY_ESTIMATED_MINUTES:-45}'; \
-         bash '$GITORG_ROOT/scripts/safe-deploy-remote.sh' '$cmd'" "$@"
+         REMOTE_SCRIPTS_ROOT='${REMOTE_SCRIPTS_ROOT}' DISK_NEED_MB_REMOTE='${DISK_NEED_MB_REMOTE:-}' \
+         DEPLOY_ESTIMATED_MINUTES='${DEPLOY_ESTIMATED_MINUTES:-45}' CONTOUR='$CONTOUR' \
+         SKIP_SERVER_DEPS=0; \
+         bash '${REMOTE_SCRIPTS_ROOT}/scripts/safe-deploy-remote.sh' '$cmd'" "$@"
       ;;
   esac
 }
 
-# Must run in main shell (not $(...)) — subshell inherits EXIT trap and drops locks.
 acquire_remote_token() {
   local out err rc
   out="$(mktemp)"
@@ -143,42 +151,58 @@ acquire_remote_token() {
   return 0
 }
 
+ship_remote_scripts() {
+  if [ "$SAFE_DEPLOY_ADAPTER" != "prod" ]; then
+    REMOTE_SCRIPTS_ROOT="$REPO_ROOT"
+    export REMOTE_SCRIPTS_ROOT
+    return 0
+  fi
+  REMOTE_SCRIPTS_ROOT="/tmp/gitorg-safe-deploy-${APPROVED_SHA}"
+  export REMOTE_SCRIPTS_ROOT
+  ssh "$SERVER" "mkdir -p '$REMOTE_SCRIPTS_ROOT'"
+  scp -r "$REPO_ROOT/scripts" "$SERVER:$REMOTE_SCRIPTS_ROOT/"
+}
+
 deliver_artifacts() {
   local incoming="$1"
   mkdir -p "$incoming"
-  # Client dist from isolated-build
   cp "$BUILD_ROOT/artifacts/dist.tgz" "$incoming/dist.tgz"
   cp "$BUILD_ROOT/artifacts/dist.tgz.sha256" "$incoming/dist.tgz.sha256"
-  # Code tarball (no node_modules) from exact SHA
-  local code_tar="$incoming/code.tar"
-  git -C "$REPO_ROOT" archive --format=tar "$APPROVED_SHA" >"$code_tar"
-  sha256_file "$code_tar" >"$incoming/code.tar.sha256"
-  # Git bundle for VPS without GitHub.
+  git -C "$REPO_ROOT" archive --format=tar "$APPROVED_SHA" >"$incoming/code.tar"
+  sha256_file "$incoming/code.tar" >"$incoming/code.tar.sha256"
   local bundle="$incoming/bundle.git"
   local head
   head="$(git -C "$REPO_ROOT" rev-parse HEAD)"
   if [ "$head" = "$APPROVED_SHA" ]; then
     git -C "$REPO_ROOT" bundle create "$bundle" HEAD
   else
-    # Exact SHA via lightweight tag (no identity required)
     local tag="gitorg-deploy-bundle-$$"
     git -C "$REPO_ROOT" tag -f "$tag" "$APPROVED_SHA"
     git -C "$REPO_ROOT" bundle create "$bundle" "$tag"
     git -C "$REPO_ROOT" tag -d "$tag" >/dev/null 2>&1 || true
   fi
-  cp "$BUILD_ROOT/ARTIFACT.sha256" "$incoming/MANIFEST.sha256" 2>/dev/null || true
-  # Receiver verify markers
+  sha256_file "$bundle" >"$incoming/bundle.git.sha256"
+  printf '%s\n' "$APPROVED_SHA" >"$incoming/APPROVED_SHA"
+  {
+    echo "$(sha256_file "$incoming/dist.tgz")  dist.tgz"
+    echo "$(sha256_file "$incoming/code.tar")  code.tar"
+    echo "$(sha256_file "$incoming/bundle.git")  bundle.git"
+    echo "$(sha256_file "$incoming/APPROVED_SHA")  APPROVED_SHA"
+  } >"$incoming/MANIFEST.sha256"
   verify_sha256_file "$incoming/dist.tgz" "$incoming/dist.tgz.sha256"
   verify_sha256_file "$incoming/code.tar" "$incoming/code.tar.sha256"
+  verify_manifest "$incoming" "$incoming/MANIFEST.sha256"
   git bundle verify "$bundle" >/dev/null
+  verify_code_matches_approved_bundle "$incoming"
 
   if [ "$SAFE_DEPLOY_ADAPTER" = "prod" ]; then
-    scp -r "$incoming" "$SERVER:${STAGING_IN:-$GITORG_ROOT/incoming}/"
+    local remote_in="${STAGING_IN:-$GITORG_ROOT/incoming}"
+    ssh "$SERVER" "mkdir -p '$remote_in'"
+    scp -r "$incoming" "$SERVER:$remote_in/"
   fi
-  # lab|lab-remote: incoming already under GITORG_ROOT
 }
 
-echo "==> [0] orchestrator preflight"
+echo "==> [0] orchestrator preflight phase=$DEPLOY_PHASE"
 assert_no_skip_local_npm_ci_prod
 assert_api2_required_prod
 assert_outside_backup_window
@@ -186,6 +210,10 @@ assert_node_npm_exact
 assert_disk_space_mb "${TMPDIR:-/tmp}" "$DISK_NEED_MB_LOCAL"
 if is_production_deploy; then
   assert_clean_git_for_deploy
+  if [ "$CONTOUR" = "fixture" ]; then
+    echo "ОШИБКА: CONTOUR=fixture запрещён в production" >&2
+    exit 1
+  fi
 fi
 
 LOCAL_TOKEN="$(acquire_deploy_lock "$LOCAL_LOCK")" || exit 1
@@ -197,7 +225,16 @@ else
   echo "    ALLOW_PUSH_MAIN=0 / non-prod — push пропущен"
 fi
 
-echo "==> [2] isolated-build (clean dir)"
+ship_remote_scripts
+
+if [ "$DEPLOY_PHASE" = "plan" ]; then
+  echo "==> [2] PLAN (read-only, no acquire/cutover)"
+  invoke_remote plan
+  echo "SAFE_DEPLOY_PLAN_OK sha=$APPROVED_SHA"
+  exit 0
+fi
+
+echo "==> [2] isolated-build (clean dir) contour=$CONTOUR"
 APPROVED_SHA="$APPROVED_SHA" BUILD_ROOT="$BUILD_ROOT" CONTOUR="$CONTOUR" \
   SOURCE_GIT="$REPO_ROOT" bash "$REPO_ROOT/scripts/isolated-build.sh"
 test -f "$BUILD_ROOT/artifacts/dist.tgz"
@@ -209,44 +246,51 @@ if [ "${SIM_BAD_ARTIFACT:-0}" = "1" ]; then
 fi
 
 echo "==> [3] acquire remote lock + server preflight"
-# Lab disk defaults must be visible before remote acquire (prod keeps 3072).
-if [ "$SAFE_DEPLOY_ADAPTER" = "lab" ] || [ "$SAFE_DEPLOY_ADAPTER" = "lab-remote" ]; then
+if is_lab_adapter; then
   DISK_NEED_MB_REMOTE="${DISK_NEED_MB_REMOTE:-100}"
   DISK_NEED_MB_LOCAL="${DISK_NEED_MB_LOCAL:-100}"
   export DISK_NEED_MB_REMOTE DISK_NEED_MB_LOCAL
-fi
-case "$SAFE_DEPLOY_ADAPTER" in
-  lab|lab-remote)
+  if [ ! -f "$GITORG_ROOT/current.ref" ] && [ "${BOOTSTRAP_ON_PREPARE:-0}" != "1" ]; then
     safe_release_init_root "$GITORG_ROOT"
-    assert_no_backup_processes || {
-      echo "ОШИБКА: backup process check failed (orchestrator)" >&2
-      exit 1
-    }
-    assert_uploads_oneshot_lock_free || {
-      echo "ОШИБКА: uploads oneshot check failed (orchestrator)" >&2
-      exit 1
-    }
-    assert_disk_space_mb "$GITORG_ROOT" 50 || assert_disk_space_mb "${TMPDIR:-/tmp}" 50 || exit 1
-    acquire_remote_token || exit 1
-    ;;
-  *)
-    acquire_remote_token || exit 1
-    ;;
-esac
+  fi
+  assert_no_backup_processes
+  assert_uploads_oneshot_lock_free
+  assert_disk_space_mb "$GITORG_ROOT" 50 || assert_disk_space_mb "${TMPDIR:-/tmp}" 50
+fi
+acquire_remote_token || exit 1
 echo "    remote lock held token=${REMOTE_TOKEN:0:12}…"
 
 echo "==> [4] pack + deliver artifacts"
 STAGING_IN="${STAGING_IN:-$GITORG_ROOT/incoming}"
-INCOMING="$STAGING_IN/$APPROVED_SHA"
-rm -rf "$INCOMING"
+if is_lab_adapter; then
+  INCOMING="$STAGING_IN/$APPROVED_SHA"
+else
+  INCOMING="$LOCAL_STAGE/$APPROVED_SHA"
+fi
+if [ -e "$INCOMING" ]; then
+  if is_lab_adapter; then
+    safe_rm_rf_under "$GITORG_ROOT" "$INCOMING"
+  else
+    safe_rm_rf_under "$LOCAL_STAGE" "$INCOMING"
+  fi
+fi
 deliver_artifacts "$INCOMING"
 
-echo "==> [5] remote executor deploy"
-export SKIP_SERVER_DEPS="${SKIP_SERVER_DEPS_IN_LAB:-1}"
-export DISK_NEED_MB_REMOTE="${DISK_NEED_MB_REMOTE:-3072}"
-mkdir -p "$INCOMING"
+if [ "$DEPLOY_PHASE" = "prepare" ]; then
+  echo "==> [5] remote PREPARE (no live switch)"
+  invoke_remote prepare
+  echo "SAFE_DEPLOY_PREPARE_OK sha=$APPROVED_SHA"
+  exit 0
+fi
 
+echo "==> [5] remote EXECUTE"
+assert_execute_cutover_allowed
+if is_lab_adapter; then
+  export SKIP_SERVER_DEPS="${SKIP_SERVER_DEPS_IN_LAB:-1}"
+else
+  export SKIP_SERVER_DEPS=0
+fi
 invoke_remote deploy
 
-echo "==> [6] orchestrator done (remote lock released in cleanup)"
-echo "SAFE_DEPLOY_OK sha=$APPROVED_SHA adapter=$SAFE_DEPLOY_ADAPTER"
+echo "==> [6] orchestrator done"
+echo "SAFE_DEPLOY_OK sha=$APPROVED_SHA adapter=$SAFE_DEPLOY_ADAPTER phase=$DEPLOY_PHASE"

@@ -1,0 +1,202 @@
+# B2.7C.3 — PLAN/PREPARE/EXECUTE deploy correctness
+name: B2.7C.3 prod-correctness
+
+on:
+  push:
+    branches:
+      - "lab/b2.7c3-prod-correctness"
+      - "lab/b2.7c3-*"
+  workflow_dispatch:
+
+concurrency:
+  group: b27c3-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "24.24.0"
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: bash -n + guards
+        run: |
+          set -euo pipefail
+          bash -n scripts/safe-deploy-prod.sh
+          bash -n scripts/safe-deploy-remote.sh
+          bash -n scripts/safe-rollback.sh
+          bash -n scripts/isolated-build.sh
+          bash -n scripts/lib/deploy-guards.sh
+          bash -n scripts/lib/safe-release.sh
+          bash -n scripts/lib/safe-deploy-ops.sh
+          bash -n scripts/lib/safe-deploy-adapters.sh
+          bash -n scripts/lab/safe-deploy-harness.sh
+          grep -q 'fail-closed' scripts/lib/deploy-guards.sh
+          if grep -E '^[[:space:]]*OVERLAY_LAB=' scripts/isolated-build.sh; then
+            echo "active OVERLAY_LAB assignment forbidden"; exit 1
+          fi
+          grep -q 'DEPLOY_PHASE' scripts/safe-deploy-prod.sh
+          grep -q 'PLAN_OK' scripts/safe-deploy-remote.sh
+          grep -q 'TOKEN_FILE fallback запрещён' scripts/safe-deploy-remote.sh
+          ! grep -q 'bootstrap-frontend' scripts/lib/safe-release.sh
+          grep -q 'LEGACY_DEPLOY запрещён' scripts/deploy-prod.sh
+          grep -q 'PRUNE_AFTER_ACCEPT:-0' scripts/lib/safe-release.sh
+          grep -q 'verify_code_matches_approved_bundle' scripts/safe-deploy-remote.sh
+          grep -q 'PATH fallback запрещён' scripts/lib/deploy-guards.sh
+          grep -q 'nohup flock' scripts/lib/deploy-guards.sh
+
+  harness-matrix:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario:
+          - happy
+          - same_sha_redeploy
+          - plan_readonly
+          - prepare_no_live
+          - prod_rejects_fixture
+          - uploads_env_preserved
+          - bootstrap_legacy_node20
+          - abc_failed_c_restores_b
+          - rollback_fail_no_false_ok
+          - wrong_node_before_npm
+          - bad_manifest
+          - first_incoming_mkdir
+          - multi_release_rollback
+          - backup_window
+          - lock_conflict
+          - bad_artifact
+          - bad_node
+          - bad_sha
+          - disk_full
+          - disk_full_remote
+          - npm_ci_fail
+          - migrate_fail
+          - pending_migrations_stop
+          - api2_down
+          - api1_down
+          - worker_down
+          - nginx_fail
+          - frontend_switch_fail
+          - ref_write_fail
+          - rollback_fail
+          - rollback_success
+          - bypass_denied
+          - df_fail_closed
+          - uploads_oneshot
+          - ssh_disconnect
+          - units_generated
+          - health_status_only
+          - apply_systemd_zero_blocks
+          - empty_manifest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: pin npm 11.21.3
+        run: npm install -g npm@11.21.3 && node -v && npm -v
+      - name: Run ${{ matrix.scenario }}
+        env:
+          LAB_ROOT: /tmp/gitorg-b27c3-${{ matrix.scenario }}
+          APPROVED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          find scripts -name '*.sh' -print0 | xargs -0 sed -i 's/\r$//'
+          chmod +x scripts/*.sh scripts/lib/*.sh scripts/lab/*.sh || true
+          bash scripts/lab/safe-deploy-harness.sh "${{ matrix.scenario }}"
+          cat "$LAB_ROOT/last-run.txt" || true
+          grep -q 'RESULT=PASS' "$LAB_ROOT/last-run.txt"
+
+  isolated-build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: pin npm
+        run: npm install -g npm@11.21.3
+      - name: isolated-build web + server contour sample
+        env:
+          APPROVED_SHA: ${{ github.sha }}
+          BUILD_ROOT: /tmp/iso-${{ github.sha }}
+          CONTOUR: web
+        run: |
+          set -euo pipefail
+          bash scripts/isolated-build.sh
+          test -f "$BUILD_ROOT/artifacts/dist.tgz"
+          source scripts/lib/deploy-guards.sh
+          verify_sha256_file "$BUILD_ROOT/artifacts/dist.tgz" "$BUILD_ROOT/artifacts/dist.tgz.sha256"
+      - name: server deps in clean staging (Linux)
+        env:
+          APPROVED_SHA: ${{ github.sha }}
+          BUILD_ROOT: /tmp/iso-server-${{ github.sha }}
+          CONTOUR: server
+        run: |
+          set -euo pipefail
+          bash scripts/isolated-build.sh
+          test -d "$BUILD_ROOT/server/node_modules"
+
+  ssh-localhost-lab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: pin npm + sshd
+        run: |
+          set -euo pipefail
+          npm install -g npm@11.21.3
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq openssh-server
+          sudo mkdir -p /run/sshd
+          sudo ssh-keygen -A
+          sudo /usr/sbin/sshd
+          mkdir -p ~/.ssh
+          ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519
+          cat ~/.ssh/id_ed25519.pub >> ~/.ssh/authorized_keys
+          chmod 600 ~/.ssh/authorized_keys
+          ssh -o StrictHostKeyChecking=no localhost 'echo SSH_OK'
+      - name: localhost SSH plan + prepare
+        env:
+          APPROVED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          find scripts -name '*.sh' -print0 | xargs -0 sed -i 's/\r$//'
+          ROOT=/tmp/gitorg-c3-ssh
+          rm -rf "$ROOT"
+          mkdir -p "$ROOT"
+          # Ship scripts over SSH into isolated remote root (no VPS).
+          ssh -o StrictHostKeyChecking=no localhost "mkdir -p $ROOT/scripts"
+          scp -o StrictHostKeyChecking=no -r scripts localhost:$ROOT/
+          ssh -o StrictHostKeyChecking=no localhost \
+            "export GITORG_ROOT=$ROOT GITORG_DEPLOY_MODE=lab SAFE_DEPLOY_ADAPTER=lab-remote \
+             APPROVED_SHA=$APPROVED_SHA REMOTE_SCRIPTS_ROOT=$ROOT DISK_NEED_MB_REMOTE=100 \
+             DEPLOY_PHASE=plan; bash $ROOT/scripts/safe-deploy-remote.sh plan"
+          echo SSH_LOCALHOST_PLAN_OK
+
+  gate:
+    runs-on: ubuntu-latest
+    needs: [syntax, harness-matrix, isolated-build-linux, ssh-localhost-lab]
+    if: always()
+    steps:
+      - name: Evaluate
+        run: |
+          set -euo pipefail
+          test "${{ needs.syntax.result }}" = "success"
+          test "${{ needs.harness-matrix.result }}" = "success"
+          test "${{ needs.isolated-build-linux.result }}" = "success"
+          test "${{ needs.ssh-localhost-lab.result }}" = "success"
+          echo "B2_7C3_STATUS=READY_FOR_INDEPENDENT_REVIEW" >> "$GITHUB_STEP_SUMMARY"
+          echo "PRODUCTION_READINESS_STATUS=NOT_READY_PENDING_INDEPENDENT_REVIEW" >> "$GITHUB_STEP_SUMMARY"

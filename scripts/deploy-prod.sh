@@ -10,7 +10,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ "${LEGACY_DEPLOY:-0}" = "1" ]; then
-  echo "ОШИБКА: LEGACY_DEPLOY запрещён (B2.7C.2). Обход новой процедуры закрыт." >&2
+  echo "ОШИБКА: LEGACY_DEPLOY запрещён (B2.7C.3). Обход новой процедуры закрыт." >&2
   exit 1
 fi
 APPROVED_SHA="${APPROVED_SHA:-$(git -C "$SCRIPT_DIR/.." rev-parse "${DEPLOY_REF:-HEAD}")}"

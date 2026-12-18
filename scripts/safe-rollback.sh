@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# B2.7C.2 — rollback via remote executor (previous release runtime).
+# B2.7C.3 — operator rollback via remote executor (previous release runtime).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -15,9 +15,10 @@ REMOTE_LOCK_DIR="${REMOTE_LOCK_DIR:-$GITORG_ROOT/locks/deploy.lock}"
 LOCAL_LOCK="${LOCAL_LOCK_DIR:-${TMPDIR:-/tmp}/gitorg-local-deploy.lock}"
 API2_REQUIRED="${API2_REQUIRED:-1}"
 SERVER="${SERVER:-root@135.106.146.218}"
-DISK_NEED_MB_REMOTE="${DISK_NEED_MB_REMOTE:-3072}"
+DISK_NEED_MB_REMOTE="${DISK_NEED_MB_REMOTE:-}"
+REMOTE_SCRIPTS_ROOT="${REMOTE_SCRIPTS_ROOT:-$REPO_ROOT}"
 
-export GITORG_DEPLOY_MODE SAFE_DEPLOY_ADAPTER GITORG_ROOT API2_REQUIRED DISK_NEED_MB_REMOTE
+export GITORG_DEPLOY_MODE SAFE_DEPLOY_ADAPTER GITORG_ROOT API2_REQUIRED
 
 LOCAL_TOKEN=""
 REMOTE_TOKEN=""
@@ -25,14 +26,14 @@ REMOTE_TOKEN=""
 invoke_remote() {
   local cmd="$1"
   export DEPLOY_LOCK_TOKEN="${REMOTE_TOKEN:-}"
-  export REMOTE_SCRIPTS_ROOT="${REPO_ROOT}"
+  export REMOTE_SCRIPTS_ROOT="${REMOTE_SCRIPTS_ROOT}"
   export REMOTE_LOCK_DIR="${REMOTE_LOCK_DIR}"
   export GITORG_ROOT="${GITORG_ROOT}"
   export SAFE_DEPLOY_ADAPTER="${SAFE_DEPLOY_ADAPTER}"
   export GITORG_DEPLOY_MODE="${GITORG_DEPLOY_MODE}"
   export API2_REQUIRED="${API2_REQUIRED:-1}"
   export SIM_ROLLBACK_FAIL="${SIM_ROLLBACK_FAIL:-}"
-  export DISK_NEED_MB_REMOTE="${DISK_NEED_MB_REMOTE:-3072}"
+  export DISK_NEED_MB_REMOTE="${DISK_NEED_MB_REMOTE:-}"
   case "$SAFE_DEPLOY_ADAPTER" in
     lab|lab-remote)
       bash "$REPO_ROOT/scripts/safe-deploy-remote.sh" "$cmd"
@@ -42,9 +43,8 @@ invoke_remote() {
         "export GITORG_ROOT='$GITORG_ROOT' REMOTE_LOCK_DIR='$REMOTE_LOCK_DIR' \
          DEPLOY_LOCK_TOKEN='${REMOTE_TOKEN:-}' SAFE_DEPLOY_ADAPTER=prod \
          GITORG_DEPLOY_MODE=production API2_REQUIRED='$API2_REQUIRED' \
-         REMOTE_SCRIPTS_ROOT='$GITORG_ROOT' SIM_ROLLBACK_FAIL='${SIM_ROLLBACK_FAIL:-0}' \
-         DISK_NEED_MB_REMOTE='${DISK_NEED_MB_REMOTE:-3072}'; \
-         bash '$GITORG_ROOT/scripts/safe-deploy-remote.sh' '$cmd'"
+         REMOTE_SCRIPTS_ROOT='$REMOTE_SCRIPTS_ROOT' SIM_ROLLBACK_FAIL='${SIM_ROLLBACK_FAIL:-0}'; \
+         bash '$REMOTE_SCRIPTS_ROOT/scripts/safe-deploy-remote.sh' '$cmd'"
       ;;
   esac
 }
@@ -62,7 +62,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-if [ "$SAFE_DEPLOY_ADAPTER" = "lab" ] || [ "$SAFE_DEPLOY_ADAPTER" = "lab-remote" ]; then
+if is_lab_adapter; then
   DISK_NEED_MB_REMOTE="${DISK_NEED_MB_REMOTE:-100}"
   export DISK_NEED_MB_REMOTE
 fi

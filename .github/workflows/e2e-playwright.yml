@@ -8,6 +8,8 @@ on:
       - "contract/**"
       - "packages/**"
       - ".github/workflows/e2e-playwright.yml"
+      - "scripts/**"
+      - ".github/workflows/b27c3-prod-correctness.yml"
   pull_request:
     paths:
       - "client/**"
@@ -15,6 +17,8 @@ on:
       - "contract/**"
       - "packages/**"
       - ".github/workflows/e2e-playwright.yml"
+      - "scripts/**"
+      - ".github/workflows/b27c3-prod-correctness.yml"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

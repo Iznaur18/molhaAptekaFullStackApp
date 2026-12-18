@@ -51,12 +51,15 @@ case "$CONTOUR" in
     npm run build --workspace=client
     ;;
   fixture)
+    if [ "${GITORG_DEPLOY_MODE:-}" = "production" ]; then
+      echo "ОШИБКА: CONTOUR=fixture запрещён в production" >&2
+      exit 1
+    fi
     # Lab/CI matrix only: exact SHA archive + synthetic dist (no npm ci).
-    # Real npm ci is job isolated-build-linux (CONTOUR=web|full).
-    mkdir -p client/dist server
+    mkdir -p client/dist serve
     printf 'frontend-%s\n' "$APPROVED_SHA" >client/dist/index.html
-    printf '{"status":"ok","ok":true,"sha":"%s","version":"%s"}\n' \
-      "$APPROVED_SHA" "$APPROVED_SHA" >server/health.json
+    printf 'asset-%s\n' "$APPROVED_SHA" >client/dist/app.js
+    printf '{"status":"ok"}\n' >server/health.json
     ;;
   *)
     echo "unknown CONTOUR=$CONTOUR" >&2
