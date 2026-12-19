@@ -1,41 +1,62 @@
 #!/usr/bin/env bash
 #
-# Деплой Gitorg на прод (https://gitorg.ru) одной командой.
+# Legacy wrapper. Канон B2.7C.1 — scripts/safe-deploy-prod.sh
+# (isolated-build, versioned release, server lock, fail-closed).
 #
-# Запускать НА ПК (Windows: Git Bash), из корня репозитория:
-#     bash scripts/deploy-prod.sh
-#
-# Что делает:
-#   1. git push <ветка>:main (код уезжает на GitHub)
-#   2. собирает client ЛОКАЛЬНО (VPS слабый по RAM — не собираем там)
-#   3. везёт код на сервер пакетом git bundle (с VPS GitHub недоступен)
-#   4. на сервере: ff-only merge на нужный SHA + deps (contract, shared-lib,
-#      server) + миграции + права на uploads + рестарт gitorg-api / gitorg-worker
-#   5. заливает готовый client/dist на сервер (старые ассеты сохраняются)
-#   6. проверяет https://gitorg.ru/health и что nginx знает все API-префиксы
-#
-# Катим main. Чтобы выкатить ветку, не переключаясь на неё:
-#     DEPLOY_REF=fix/моя-ветка bash scripts/deploy-prod.sh
-#
-# Требуется: рабочий SSH-доступ к серверу по ключу (root@VPS).
-# Подробности процесса — docs/deploy/SHPARGALKA-SERVER.md §4–§5.
+# По умолчанию делегирует в safe-deploy-prod.sh.
+# Старый in-place путь: LEGACY_DEPLOY=1 bash scripts/deploy-prod.sh
 #
 set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ "${LEGACY_DEPLOY:-0}" = "1" ]; then
+  echo "ОШИБКА: LEGACY_DEPLOY запрещён (B2.7C.3). Обход новой процедуры закрыт." >&2
+  exit 1
+fi
+APPROVED_SHA="${APPROVED_SHA:-$(git -C "$SCRIPT_DIR/.." rev-parse "${DEPLOY_REF:-HEAD}")}"
+export APPROVED_SHA
+exec bash "$SCRIPT_DIR/safe-deploy-prod.sh"
+
+# --- dead code: legacy in-place removed as entry ---
+if false; then
+# --- LEGACY_DEPLOY=1 below (unreachable) ---
 
 SERVER="root@135.106.146.218"
 REMOTE_DIR="/var/www/gitorg"
 HEALTH_URL="https://gitorg.ru/health"
 REMOTE_BUNDLE="/tmp/gitorg-deploy.bundle"
 DEPLOY_REF="${DEPLOY_REF:-main}"
+# B2.7C: API2 обязателен по умолчанию — не отключаем ради ложного PASS.
+API2_REQUIRED="${API2_REQUIRED:-1}"
+# B2.7C: push в main только явно (R-09). Lab/CI дефолт — без push.
+ALLOW_PUSH_MAIN="${ALLOW_PUSH_MAIN:-0}"
 
 # Корень репо (скрипт лежит в scripts/), чтобы можно было звать откуда угодно.
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
+# shellcheck source=lib/deploy-guards.sh
+source "$REPO_ROOT/scripts/lib/deploy-guards.sh"
+
 LOCAL_SHA="$(git rev-parse "$DEPLOY_REF")"
+DEPLOY_LOCK_DIR="${DEPLOY_LOCK_DIR:-/tmp/gitorg-deploy.lock}"
+
+echo "==> [0/6] preflight guards"
+assert_outside_backup_window
+assert_no_backup_processes
+assert_clean_git_for_deploy
+assert_node_runtime 24
+assert_disk_space_mb "$REPO_ROOT" 2048
+acquire_deploy_lock "$DEPLOY_LOCK_DIR"
+trap 'release_deploy_lock "$DEPLOY_LOCK_DIR"' EXIT
 
 echo "==> [1/6] git push origin $DEPLOY_REF:main"
-git push origin "$DEPLOY_REF:main"
+if [ "$ALLOW_PUSH_MAIN" = "1" ]; then
+  git push origin "$DEPLOY_REF:main"
+else
+  echo "    ALLOW_PUSH_MAIN=0 — push в main ПРОПУЩЕН (B2.7C / R-09)."
+  echo "    Для боевого выката: ALLOW_PUSH_MAIN=1 bash scripts/deploy-prod.sh"
+fi
 
 echo "==> [2/6] сборка client локально"
 # Ставим из КОРНЯ, а не из client/. У client есть свой package-lock.json, и
@@ -117,7 +138,7 @@ ssh "$SERVER" bash -se <<REMOTE
   fi
   git --no-pager log --oneline -1
   ( cd contract && npm ci )
-  ( cd packages/shared-lib && npm install --ignore-scripts && npx tsc -p tsconfig.json )
+  ( cd packages/shared-lib && npm ci --no-workspaces )
   ( cd server && npm ci --ignore-scripts && npm rebuild bcrypt && npm run migrate:apply )
   # Заливки файлов с ПК сбивают владельца каталога на виндовый UID
   # (197610:197121), и сервис под www-data перестаёт писать в uploads: любая
@@ -236,14 +257,26 @@ UNIT
       exit 1
     fi
   else
-    # Второй инстанс не блокер выката: деплой обязан дойти до заливки
-    # client/dist, иначе фронтенд останется старым (09.09.2026 так и вышло).
-    disable_api2
-    systemctl restart gitorg-api
-    wait_api_health 4444
+    # B2.7C: по умолчанию API2 обязателен — не отключаем ради ложного PASS.
+    # Старое поведение (disable_api2 + продолжить): API2_REQUIRED=0.
+    if [ "${API2_REQUIRED:-1}" = "0" ]; then
+      echo "ВНИМАНИЕ: API2_REQUIRED=0 — отключаю api2 и продолжаю на одном инстансе" >&2
+      disable_api2
+      systemctl restart gitorg-api
+      wait_api_health 4444
+    else
+      echo "ОШИБКА: gitorg-api2 не поднялся. Деплой остановлен ДО смены frontend." >&2
+      echo "  (API2_REQUIRED=1). Откат кода/deps — по runbook B2.7C / SHPARGALKA." >&2
+      exit 1
+    fi
   fi
 
   systemctl restart gitorg-worker
+  # Worker: короткий smoke (процесс active). Полный health у worker нет.
+  if ! systemctl is-active --quiet gitorg-worker; then
+    echo "ОШИБКА: gitorg-worker не active после restart" >&2
+    exit 1
+  fi
 
   # Бэкапы Mongo этот скрипт НЕ трогает. Они настроены с 21.08.2026 отдельно и
   # работают: /etc/cron.d/gitorg-mongo-backup в 03:30 запускает
@@ -326,4 +359,5 @@ else
   echo "    Образец: docs/deploy/nginx-izibuy.conf.example"
   echo "    На сервере: правь /etc/nginx/sites-available/gitorg (sites-enabled —"
   echo "    симлинк на него), бэкап делай cp -L, потом nginx -t && systemctl reload nginx."
+fi
 fi
