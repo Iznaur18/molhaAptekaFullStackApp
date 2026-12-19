@@ -201,6 +201,19 @@ test("жалоба на отзыв: права, дубль, скрытие и п
   });
   assert.equal(unauth.status, 401);
 
+  const otherSellerProduct = await createApprovedProduct(seller.cookie, {
+    productName: "Другой товар",
+  });
+  const wrongProduct = await request(
+    `/product/${String(otherSellerProduct.product._id)}/reviews/${reviewId}/report`,
+    {
+      method: "POST",
+      headers: jsonHeaders(reporter.cookie),
+      body: JSON.stringify({ reportText: "чужой товар" }),
+    },
+  );
+  assert.equal(wrongProduct.status, 404);
+
   const first = await request(`/product/${productId}/reviews/${reviewId}/report`, {
     method: "POST",
     headers: jsonHeaders(reporter.cookie),
@@ -226,6 +239,15 @@ test("жалоба на отзыв: права, дубль, скрытие и п
     }),
   );
   assert.equal(queue.totalReports, 1);
+  const reporterPayload = JSON.stringify(queue.groups[0].reports[0].reporter ?? {});
+  assert.equal(reporterPayload.includes("@"), false);
+  assert.equal(reporterPayload.includes("email"), false);
+  assert.equal(
+    Object.keys(queue.groups[0].reports[0].reporter ?? {})
+      .sort()
+      .join(","),
+    "_id,userName",
+  );
   const seedReportId = queue.groups[0].seedReportId;
 
   await parseSuccessData(
@@ -366,6 +388,17 @@ test("удаление аккаунта чистит контент и PII, за
   const productId = String(product._id);
   const order = await markBuyerPurchaseConfirmed(buyer.cookie, productId);
 
+  const otherBuyer = await registerVerified("del-other");
+  await confirmUserData(otherBuyer.user._id);
+  await markBuyerPurchaseConfirmed(otherBuyer.cookie, productId);
+  const keptReview = await parseSuccessData(
+    await request(`/product/${productId}/reviews`, {
+      method: "POST",
+      headers: jsonHeaders(otherBuyer.cookie),
+      body: JSON.stringify({ rating: 5, text: "Чужой отзыв остаётся" }),
+    }),
+  );
+
   await parseSuccessData(
     await request(`/product/${productId}/reviews`, {
       method: "POST",
@@ -428,8 +461,17 @@ test("удаление аккаунта чистит контент и PII, за
   assert.equal(JSON.stringify(publicBody).includes("passport"), false);
   assert.equal(JSON.stringify(publicBody).includes("@example.com"), false);
 
+  const remainingReview = await ProductReviewModel.findById(
+    keptReview.review._id,
+  ).lean();
+  assert.ok(remainingReview, "отзыв другого покупателя должен сохраниться");
+  assert.equal(String(remainingReview.authorUserId), String(otherBuyer.user._id));
+  assert.ok(await UserModel.findById(seller.user._id).lean());
+  assert.ok(await UserModel.findById(otherBuyer.user._id).lean());
+
   const freshProduct = await ProductModel.findById(productId).lean();
-  assert.equal(freshProduct.reviewCount, 0);
+  assert.equal(freshProduct.reviewCount, 1);
+  assert.equal(freshProduct.averageRating, 5);
   assert.equal(freshProduct.productQuestionCount, 0);
 });
 

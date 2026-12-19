@@ -4,6 +4,7 @@ import { PRODUCT_QUESTION_ACTIVE_STATUSES } from "../../constants/productQuestio
 import {
   UGC_REPORT_TARGET_QUESTION,
   UGC_REPORT_TARGET_REVIEW,
+  UGC_REPORT_TARGET_USER,
 } from "../../constants/ugcReportConstants.js";
 import {
   ProductModel,
@@ -131,8 +132,10 @@ export async function deleteAccountPersonalData(targetUserId) {
     $or: [{ blockerId: userObjectId }, { blockedId: userObjectId }],
   });
   await ProductReportModel.deleteMany({ reporterUserId: userObjectId });
+  await UgcReportModel.deleteMany({ reporterUserId: userObjectId });
   await UgcReportModel.deleteMany({
-    $or: [{ reporterUserId: userObjectId }, { targetId: userObjectId }],
+    targetType: UGC_REPORT_TARGET_USER,
+    targetId: userObjectId,
   });
 
   logServerEvent("info", {

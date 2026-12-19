@@ -73,6 +73,8 @@
 | DELETE                         | `/user/:userIdClient/follow`                          | 🔑 ⏱   | Отписаться                         |
 | GET                            | `/user/me/following`                                  | 🔑     | Мои подписки                       |
 | GET                            | `/user/me/followers`                                  | 🔑     | Мои подписчики                     |
+| GET                            | `/user/:userIdClient/report/me`                       | 🔑     | Моя жалоба на пользователя         |
+| POST                           | `/user/:userIdClient/report`                          | 🔑 ⏱   | Пожаловаться на пользователя       |
 | **Stories**                    |
 | GET                            | `/user/stories/feed`                                  | 🟡     | Лента сторис                       |
 | POST                           | `/user/stories`                                       | 🔑 ⏱   | Создать сторис                     |
@@ -213,16 +215,34 @@
 | PATCH | `/product/reports/product/:productId/resolve` | 🛡     | Решение по жалобе       |
 | GET   | `/product/:productId/report/me`               | 🔑     | Моя жалоба на товар     |
 | POST  | `/product/:productId/report`                  | 🔑 ⏱   | Пожаловаться на товар   |
+| GET   | `/product/ugc-reports/pending`                | 🛡     | Очередь жалоб UGC       |
+| GET   | `/product/ugc-reports/pending/count`          | 🛡     | Счётчик жалоб UGC       |
+| PATCH | `/product/ugc-reports/:reportId/resolve`      | 🛡     | Решение по жалобе UGC   |
 
 ### Отзывы
 
-| Метод  | Путь                                  | Доступ | Назначение          |
-| ------ | ------------------------------------- | ------ | ------------------- |
-| GET    | `/product/:productId/reviews`         | 🔓     | Список отзывов      |
-| GET    | `/product/:productId/reviews/summary` | 🟡     | Сводка по отзывам   |
-| POST   | `/product/:productId/reviews`         | 🔑 ⏱   | Оставить отзыв      |
-| PATCH  | `/product/:productId/reviews/me`      | 🔑 ⏱   | Изменить свой отзыв |
-| DELETE | `/product/:productId/reviews/me`      | 🔑     | Удалить свой отзыв  |
+| Метод  | Путь                                              | Доступ | Назначение            |
+| ------ | ------------------------------------------------- | ------ | --------------------- |
+| GET    | `/product/:productId/reviews`                     | 🔓     | Список отзывов        |
+| GET    | `/product/:productId/reviews/summary`             | 🟡     | Сводка по отзывам     |
+| POST   | `/product/:productId/reviews`                     | 🔑 ⏱   | Оставить отзыв        |
+| PATCH  | `/product/:productId/reviews/me`                  | 🔑 ⏱   | Изменить свой отзыв   |
+| DELETE | `/product/:productId/reviews/me`                  | 🔑     | Удалить свой отзыв    |
+| GET    | `/product/:productId/reviews/:reviewId/report/me` | 🔑     | Моя жалоба на отзыв   |
+| POST   | `/product/:productId/reviews/:reviewId/report`    | 🔑 ⏱   | Пожаловаться на отзыв |
+
+### Вопросы и ответы
+
+| Метод  | Путь                                                  | Доступ | Назначение             |
+| ------ | ----------------------------------------------------- | ------ | ---------------------- |
+| GET    | `/product/:productId/questions/summary`               | 🟡     | Сводка вопросов        |
+| GET    | `/product/:productId/questions`                       | 🟡     | Список вопросов        |
+| POST   | `/product/:productId/questions`                       | 🔑 ⏱   | Задать вопрос          |
+| PUT    | `/product/:productId/questions/:questionId/answer`    | 🔑     | Ответить на вопрос     |
+| PATCH  | `/product/:productId/questions/:questionId/hide`      | 🔑     | Скрыть вопрос          |
+| DELETE | `/product/:productId/questions/:questionId`           | 🔑     | Удалить свой вопрос    |
+| GET    | `/product/:productId/questions/:questionId/report/me` | 🔑     | Моя жалоба на вопрос   |
+| POST   | `/product/:productId/questions/:questionId/report`    | 🔑 ⏱   | Пожаловаться на вопрос |
 
 ### Розыгрыши (raffles)
 

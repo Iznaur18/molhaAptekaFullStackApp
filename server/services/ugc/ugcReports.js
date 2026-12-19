@@ -232,6 +232,54 @@ export async function getMyUgcReportStatus({ reporterId, targetType, targetId })
   return { hasPendingReport: Boolean(pending) };
 }
 
+/**
+ * @param {{ reporterId: string; productId: string; reviewId: string }} input
+ */
+export async function getMyProductReviewReportStatus({
+  reporterId,
+  productId,
+  reviewId,
+}) {
+  const review = await ProductReviewModel.findOne({
+    _id: reviewId,
+    productId,
+  })
+    .select("_id")
+    .lean();
+  if (!review) {
+    throw new AppError(404, "Отзыв не найден");
+  }
+  return getMyUgcReportStatus({
+    reporterId,
+    targetType: UGC_REPORT_TARGET_REVIEW,
+    targetId: reviewId,
+  });
+}
+
+/**
+ * @param {{ reporterId: string; productId: string; questionId: string }} input
+ */
+export async function getMyProductQuestionReportStatus({
+  reporterId,
+  productId,
+  questionId,
+}) {
+  const question = await ProductQuestionModel.findOne({
+    _id: questionId,
+    productId,
+  })
+    .select("_id")
+    .lean();
+  if (!question) {
+    throw new AppError(404, "Вопрос не найден");
+  }
+  return getMyUgcReportStatus({
+    reporterId,
+    targetType: UGC_REPORT_TARGET_QUESTION,
+    targetId: questionId,
+  });
+}
+
 export async function listPendingUgcReports() {
   const reports = await UgcReportModel.find({ status: UGC_REPORT_STATUS_PENDING })
     .sort({ createdAt: 1 })
