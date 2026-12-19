@@ -27,6 +27,20 @@ describe("edit product region parity", () => {
     assert.match(wizard, /getRuRegionByCode/);
     assert.match(wizard, /ProductPickupLocationFields/);
     assert.match(pickupFields, /productRegionCode/);
+    assert.match(
+      wizard,
+      /getRuRegionByCode\(form\.productRegionCode\)\?\.name \|\|[\s\S]*form\.productRegionCode \|\|[\s\S]*"—"/,
+    );
     assert.match(copy, /HINT_SALE_REGION_FROM_ADDRESS/);
+    assert.match(
+      readFileSync(
+        join(
+          root,
+          "../client/src/entities/product/ui/create-product-sections/CreateProductReviewSection.jsx",
+        ),
+        "utf8",
+      ),
+      /HINT_SALE_REGION_FROM_ADDRESS/,
+    );
   });
 });

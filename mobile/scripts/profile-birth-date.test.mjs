@@ -63,6 +63,7 @@ test("profile birth date uses DD.MM.YYYY mask and ISO patch", () => {
   const field = readMobileFile("features/profile-edit/ui/BirthDateField.tsx");
   assert.match(form, /BirthDateField/);
   assert.match(field, /PLACEHOLDER_BIRTH_DATE/);
+  assert.match(field, /formatBirthDateForInput/);
   assert.match(field, /parseBirthDateInputToIsoDate/);
   assert.match(map, /formatBirthDateForInput/);
   assert.match(patch, /parseBirthDateInputToIsoDate/);

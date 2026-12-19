@@ -47,16 +47,32 @@ test("панель «Моих покупок»: группы, «Нужно де�
 
 test("ряд чипов: до 640 px прокручивается вбок, шире переносится — как CSS сайта", () => {
   const row = read("entities/order/ui/OrderStatusChipRow.tsx");
-  for (const css of [
-    "../client/src/pages/my-orders/ui/MyOrdersPage.css",
-    "../client/src/pages/my-sales/ui/MySalesPage.css",
+  for (const [css, mobileCss, chipClass] of [
+    [
+      "../client/src/pages/my-orders/ui/MyOrdersPage.css",
+      "../client/src/pages/my-orders/ui/MyOrdersPageMobile.css",
+      "my-orders-page__status-chips",
+    ],
+    [
+      "../client/src/pages/my-sales/ui/MySalesPage.css",
+      "../client/src/pages/my-sales/ui/MySalesPageMobile.css",
+      "my-sales-page__status-chips",
+    ],
   ]) {
     const source = read(css);
-    // В профиле колонка узкая даже при широком window: ряд не wrap, скролл вбок.
-    assert.match(source, /flex-wrap: nowrap;/);
-    assert.match(source, /overflow-x: auto;/);
+    const mobileSource = read(mobileCss);
+    const breakpoint = /@media \(max-width: (\d+)px\)/.exec(mobileSource)?.[1];
+    assert.ok(breakpoint, mobileCss);
+    // Ряд чипов: nowrap + горизонтальный скролл внутри блока, не любой overflow в файле.
+    assert.match(
+      source,
+      new RegExp(`${chipClass} \\{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto;`),
+    );
+    assert.match(
+      row,
+      new RegExp(`ORDER_STATUS_CHIPS_SCROLL_MAX_WIDTH = ${breakpoint};`),
+    );
   }
-  assert.match(row, /ORDER_STATUS_CHIPS_SCROLL_MAX_WIDTH = 640;/);
   assert.match(row, /width <= ORDER_STATUS_CHIPS_SCROLL_MAX_WIDTH/);
   assert.match(row, /<ScrollView\s+horizontal/);
   assert.match(row, /flexWrap: "wrap"/);
