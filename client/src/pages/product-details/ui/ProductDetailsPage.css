@@ -708,7 +708,8 @@ body:has(.product-details-page) .app-shell {
 .product-details-modal--page-split .product-details-page__wide-rest {
   display: flex;
   flex-direction: column;
-  gap: var(--product-details-modal-gap);
+  /* Один ритм с seller-extras / below-fold / content-switcher (6px). */
+  gap: var(--product-details-section-gap);
   min-width: 0;
   width: 100%;
 }
@@ -722,7 +723,7 @@ body:has(.product-details-page) .app-shell {
   .product-details-modal__commerce-fold {
   display: flex;
   flex-direction: column;
-  gap: var(--product-details-modal-gap);
+  gap: var(--product-details-section-gap);
   min-width: 0;
   padding-inline: 0;
 }

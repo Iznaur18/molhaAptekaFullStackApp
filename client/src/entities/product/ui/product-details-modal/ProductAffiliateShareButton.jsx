@@ -93,12 +93,13 @@ export function ProductAffiliateShareButton({
       });
   };
 
+  /* Гость: один title-стиль (как «Написать продавцу»), без subtitle. */
   const title = isAuthorized
     ? PRODUCT_DETAILS_MODAL_UI.AFFILIATE_SHARE_TITLE
-    : PRODUCT_DETAILS_MODAL_UI.AFFILIATE_SHARE_LOGIN_TITLE;
+    : PRODUCT_DETAILS_MODAL_UI.AFFILIATE_SHARE_LOGIN_SUBTITLE;
   const subtitle = isAuthorized
     ? PRODUCT_DETAILS_MODAL_UI.AFFILIATE_SHARE_SUBTITLE(offer.percent)
-    : PRODUCT_DETAILS_MODAL_UI.AFFILIATE_SHARE_LOGIN_SUBTITLE;
+    : "";
   const ariaLabel = isAuthorized
     ? PRODUCT_DETAILS_MODAL_UI.AFFILIATE_SHARE
     : PRODUCT_DETAILS_MODAL_UI.AFFILIATE_SHARE_LOGIN;

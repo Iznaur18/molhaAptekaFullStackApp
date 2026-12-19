@@ -62,6 +62,16 @@
   color: var(--iz-color-on-contrast);
 }
 
+/* Custom: action оранжевый — белый текст (не near-black). */
+:root[data-theme="custom"]
+  .product-details-content-switcher__header
+  .modal-section-tabs__tab_active,
+:root[data-theme="custom"]
+  .product-details-content-switcher__header
+  .modal-section-tabs__tab_active:hover {
+  color: #ffffff;
+}
+
 .product-details-content-switcher__solo-title {
   margin: 0;
   font-size: 0.72rem;

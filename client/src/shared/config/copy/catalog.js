@@ -249,6 +249,8 @@ export const ADD_TO_CART_UI = {
   SELLER_CLOSED_OVERLAY_FALLBACK: "Закрыто",
   OWN_PRODUCT: "Свой товар",
   GO_TO_CART: "Перейти в корзину",
+  /** Карточка на узком экране (≤420px). */
+  GO_TO_CART_SHORT: "В корзину",
   LOGIN_TO_ADD: "Войти, чтобы купить",
   TEMPORARILY_UNAVAILABLE: "Товар временно недоступен",
   DECREASE_ARIA: "Уменьшить количество",

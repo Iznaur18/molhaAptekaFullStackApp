@@ -34,8 +34,12 @@ export function ProductDetailsFeatureCard({
         <AppIcon icon={icon} size="lg" strokeWidth={2.25} />
       </span>
       <span className="product-details-feature-card__text">
-        <span className="product-details-feature-card__title">{title}</span>
-        <span className="product-details-feature-card__subtitle">{subtitle}</span>
+        {title ? (
+          <span className="product-details-feature-card__title">{title}</span>
+        ) : null}
+        {subtitle ? (
+          <span className="product-details-feature-card__subtitle">{subtitle}</span>
+        ) : null}
       </span>
       <span className="product-details-feature-card__chevron" aria-hidden>
         <AppIcon icon={ChevronRight} size="md" strokeWidth={2.5} />

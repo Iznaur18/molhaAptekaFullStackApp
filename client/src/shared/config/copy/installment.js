@@ -8,7 +8,7 @@ export const INSTALLMENT_UI = {
   SHORTCUT: "В рассрочку",
   DETAILS_TEASER_TITLE: "Рассрочка",
   /** @param {string} monthlyLabel */
-  DETAILS_TEASER_FROM_MONTHLY: (monthlyLabel) => `от ${monthlyLabel} / мес`,
+  DETAILS_TEASER_FROM_MONTHLY: (monthlyLabel) => `от ${monthlyLabel}`,
   DETAILS_TEASER_GO: "Оформить сейчас",
   DETAILS_TEASER_ARIA: "Открыть вкладку рассрочки",
   BUYER_HINT: "Оформление рассрочки доступно пользователям с подтверждёнными данными.",

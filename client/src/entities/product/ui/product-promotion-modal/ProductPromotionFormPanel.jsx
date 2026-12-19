@@ -225,7 +225,15 @@ export function ProductPromotionFormPanel({
       <div className="product-promotion-modal__pay-toggle">
         <ProductManageToggleRow
           title={PRODUCT_PROMOTION_UI.PAY_WITH_POINTS_LABEL}
-          description={`${PRODUCT_PROMOTION_UI.PAY_WITH_POINTS_HINT}. ${PRODUCT_PROMOTION_UI.POINTS_BALANCE(loyaltyPointsAvailable)}`}
+          description={
+            <>
+              {PRODUCT_PROMOTION_UI.PAY_WITH_POINTS_HINT}. Доступно:{" "}
+              <strong className="product-manage-toggle-row__description-em">
+                {loyaltyPointsAvailable}
+              </strong>{" "}
+              баллов
+            </>
+          }
           checked={payWithPoints}
           disabled={isSubmitting}
           onCheckedChange={onPayWithPointsChange}

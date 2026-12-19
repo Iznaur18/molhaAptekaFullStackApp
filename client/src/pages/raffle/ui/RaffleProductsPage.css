@@ -113,7 +113,6 @@
   }
 
   .raffle-products-page__progress {
-    margin: 0;
     padding: 0.65rem 0.7rem;
     gap: 0.45rem;
   }
@@ -123,7 +122,8 @@
   }
 
   .raffle-products-page__stat {
-    padding: 0.45rem 0.35rem;
+    gap: 0.45rem;
+    padding: 0.25rem 0.1rem;
   }
 
   .raffle-products-page__description_desktop-hidden {
@@ -152,7 +152,8 @@
 
   .raffle-products-page__summary-description-desktop {
     display: block !important;
-    margin: 0.55rem 0 0;
+    /* Только gap summary-side (0.65rem) — как header→progress. */
+    margin: 0;
     font-size: 0.9375rem;
     line-height: 1.45;
     color: var(--iz-color-text);
@@ -271,6 +272,17 @@
   background: #000;
 }
 
+/* После базового margin — иначе 1rem снизу бьёт desktop gap. */
+@media (min-width: 900px) {
+  .raffle-products-page__progress {
+    margin: 0;
+  }
+
+  .raffle-products-page__summary-side > * {
+    margin-block: 0;
+  }
+}
+
 .raffle-products-page__progress-bar {
   width: 100%;
   height: 0.55rem;
@@ -295,20 +307,57 @@
 
 .raffle-products-page__stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.45rem;
 }
 
 .raffle-products-page__stat {
   display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.55rem;
   min-width: 0;
-  padding: 0.55rem 0.45rem;
-  border: 1px solid rgb(255 255 255 / 14%);
-  border-radius: 0.85rem;
+  padding: 0.35rem 0.15rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.raffle-products-page__stat-icon {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 0.65rem;
   background: rgb(255 255 255 / 8%);
-  text-align: center;
+  color: rgb(255 255 255 / 72%);
+}
+
+.raffle-products-page__stat_accent .raffle-products-page__stat-icon {
+  border-color: color-mix(
+    in srgb,
+    var(--iz-color-accent, var(--iz-color-action)) 55%,
+    transparent
+  );
+  background: color-mix(
+    in srgb,
+    var(--iz-color-accent, var(--iz-color-action)) 16%,
+    transparent
+  );
+  color: var(--iz-color-accent, var(--iz-color-action));
+}
+
+.raffle-products-page__stat-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  align-items: flex-start;
 }
 
 /* «Участники» — кнопка: открывает окно со списком. */
@@ -317,12 +366,9 @@
   font: inherit;
   color: inherit;
   cursor: pointer;
-  transition:
-    border-color 120ms ease,
-    background-color 120ms ease;
 }
 
-.raffle-products-page__stat_button:hover {
+.raffle-products-page__stat_button:hover .raffle-products-page__stat-icon {
   border-color: color-mix(in srgb, var(--iz-color-action) 70%, transparent);
 }
 
@@ -332,16 +378,7 @@
 }
 
 .raffle-products-page__stat_accent {
-  border-color: color-mix(
-    in srgb,
-    var(--iz-color-accent, var(--iz-color-action)) 60%,
-    transparent
-  );
-  background: color-mix(
-    in srgb,
-    var(--iz-color-accent, var(--iz-color-action)) 14%,
-    transparent
-  );
+  background: transparent;
 }
 
 .raffle-products-page__stat-label {

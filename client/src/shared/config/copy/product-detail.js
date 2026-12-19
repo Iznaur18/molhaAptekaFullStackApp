@@ -65,7 +65,7 @@ export const PRODUCT_QA_UI = {
   /** @param {number} current @param {number} max */
   TEXT_CHARS_USED: (current, max) => `${current} / ${max}`,
   DETAILS_TEASER_TITLE: "Написать продавцу",
-  DETAILS_TEASER_SUBTITLE: "Спросить о товаре",
+  DETAILS_TEASER_SUBTITLE: "",
   DETAILS_TEASER_ARIA: "Открыть вкладку вопросов и ответов",
 };
 
@@ -79,7 +79,7 @@ export const PRODUCT_PRICE_OFFER_UI = {
   DETAILS_TEASER_TITLE: "Аукцион",
   /** @param {string} priceLabel */
   DETAILS_TEASER_BEST_OFFER: (priceLabel) => `Топ ставка: ${priceLabel}`,
-  DETAILS_TEASER_NO_OFFERS: "Топ ставка: ставок пока нет",
+  DETAILS_TEASER_NO_OFFERS: "Топ ставка:",
   DETAILS_TEASER_GO: "Предложить цену",
   DETAILS_TEASER_ARIA: "Открыть вкладку аукциона",
   LABEL_PRICE: "Ваша цена, ₽",
@@ -137,7 +137,7 @@ export const PRODUCT_DETAILS_MODAL_UI = {
   AFFILIATE_SHARE_TITLE: "Партнёрская ссылка",
   AFFILIATE_SHARE_SUBTITLE: (percent) => `Заработать ${percent}% с покупки`,
   AFFILIATE_SHARE_LOGIN: "Войдите, чтобы делиться",
-  AFFILIATE_SHARE_LOGIN_TITLE: "Войдите, чтобы делиться",
+  AFFILIATE_SHARE_LOGIN_TITLE: "",
   AFFILIATE_SHARE_LOGIN_SUBTITLE: "Заработай от продажи",
   AFFILIATE_PERCENT_HINT:
     "Процент может измениться до покупки. Выплата — после подтверждения заказа.",
@@ -166,7 +166,7 @@ export const PRODUCT_DETAILS_MODAL_UI = {
 export const PRODUCT_PROMO_CODE_UI = {
   DETAILS_BADGE: "Промокод",
   DETAILS_TEASER_TITLE: "Промокод",
-  DETAILS_TEASER_SUBTITLE: "Введите код и получите скидку",
+  DETAILS_TEASER_SUBTITLE: "",
   DETAILS_TEASER_ARIA: "Открыть ввод промокода",
   SHEET_TITLE: "Промокод",
   SHEET_LEAD: "Введите код продавца. Скидка применится к этому товару.",

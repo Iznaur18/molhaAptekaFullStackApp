@@ -26,14 +26,19 @@
   border-radius: 999px;
 }
 
+.raffle-products-skeleton__stat-icon {
+  flex-shrink: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 0.35rem;
+}
+
 .raffle-products-skeleton__stat-label {
-  align-self: center;
   width: 60%;
   height: 0.65rem;
 }
 
 .raffle-products-skeleton__stat-value {
-  align-self: center;
   width: 40%;
   height: 1.4rem;
 }

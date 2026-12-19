@@ -5,7 +5,7 @@ import "./ProductManageToggleRow.css";
 /**
  * @param {{
  *   title: string;
- *   description: string;
+ *   description: import("react").ReactNode;
  *   checked?: boolean;
  *   onCheckedChange?: (
  *     checked: boolean,

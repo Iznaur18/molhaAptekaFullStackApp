@@ -219,6 +219,35 @@
   color: var(--iz-color-danger-text);
 }
 
+/* Чипы срока = цвет выбранного тира (буст/топ/баннер). */
+.product-promotion-modal--tier-1 .product-promotion-modal__duration-chip_selected {
+  border-color: var(--iz-color-warning);
+  background: var(--iz-color-warning-surface);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--iz-color-warning) 18%, transparent);
+}
+
+.product-promotion-modal--tier-1 .product-promotion-modal__duration-price {
+  color: var(--iz-color-warning-text);
+}
+
+.product-promotion-modal--tier-1 .product-promotion-modal__summary-row_total strong {
+  color: var(--iz-color-warning-text);
+}
+
+.product-promotion-modal--tier-2 .product-promotion-modal__duration-chip_selected {
+  border-color: var(--iz-color-accent);
+  background: var(--iz-color-accent-soft);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--iz-color-accent) 18%, transparent);
+}
+
+.product-promotion-modal--tier-2 .product-promotion-modal__duration-price {
+  color: var(--iz-color-accent);
+}
+
+.product-promotion-modal--tier-2 .product-promotion-modal__summary-row_total strong {
+  color: var(--iz-color-accent);
+}
+
 .product-promotion-modal--tier-3 .product-promotion-modal__duration-chip_selected {
   border-color: var(--iz-color-danger);
   background: var(--iz-color-danger-surface);

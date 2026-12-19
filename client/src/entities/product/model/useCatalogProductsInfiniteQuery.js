@@ -134,6 +134,10 @@ export function useCatalogProductsInfiniteQuery({
       });
     },
     getNextPageParam: (lastPage) => {
+      /* Пустая страница — стоп: иначе sentinel (rootMargin 200%) крутит fetch вечно. */
+      if (!Array.isArray(lastPage.products) || lastPage.products.length === 0) {
+        return undefined;
+      }
       if (lastPage.pagination.page < lastPage.pagination.totalPages) {
         return lastPage.pagination.page + 1;
       }
