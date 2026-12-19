@@ -9,15 +9,16 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relativePath) => readFileSync(join(ROOT, relativePath), "utf8");
 
 const sharedStatuses = read(join("..", "packages/shared-lib/src/orderStatus.ts"));
+const contractOrder = read(join("..", "contract/src/order.js"));
 const mobileConstants = read("entities/order/model/constants.ts");
 const clientConstants = read(
   join("..", "client/src/entities/order/model/constants.js"),
 );
 
-/** `ORDER_STATUS_READY_FOR_PICKUP` → `ready_for_pickup`, как объявлено в shared-lib. */
+/** `ORDER_STATUS_READY_FOR_PICKUP` → `ready_for_pickup`, литералы контракта. */
 const statusValueByConstName = Object.fromEntries(
   [
-    ...sharedStatuses.matchAll(/export const (ORDER_STATUS_[A-Z_]+) = "([a-z_]+)";/g),
+    ...contractOrder.matchAll(/export const (ORDER_STATUS_[A-Z_]+) = "([a-z_]+)";/g),
   ].map(([, name, value]) => [name, value]),
 );
 
@@ -38,20 +39,20 @@ test("подписи статусов живут в shared-lib, клиенты �
 });
 
 test("shared-lib знает ровно те статусы, что и контракт", () => {
-  const contractOrder = read(join("..", "contract/src/order.js"));
   const contractBlock = contractOrder.match(
     /export const ORDER_STATUSES = \[([\s\S]*?)\];/,
   );
   assert.ok(contractBlock, "ORDER_STATUSES в контракте не найден");
-  const contractStatuses = [...contractBlock[1].matchAll(/"([a-z_]+)"/g)].map(
-    ([, value]) => value,
-  );
+  const contractStatuses = [
+    ...contractBlock[1].matchAll(/(ORDER_STATUS_[A-Z_]+)/g),
+  ].map(([, name]) => statusValueByConstName[name]);
 
+  assert.match(sharedStatuses, /export const ORDER_STATUSES = ORDER_STATUSES_CONTRACT/);
   const sharedBlock = sharedStatuses.match(
-    /export const ORDER_STATUSES = \[([\s\S]*?)\] as const;/,
+    /export const ORDER_STATUSES = ORDER_STATUSES_CONTRACT as readonly \[([\s\S]*?)\];/,
   );
   assert.ok(sharedBlock, "ORDER_STATUSES в shared-lib не найден");
-  const sharedList = [...sharedBlock[1].matchAll(/(ORDER_STATUS_[A-Z_]+)/g)].map(
+  const sharedList = [...sharedBlock[1].matchAll(/typeof (ORDER_STATUS_[A-Z_]+)/g)].map(
     ([, name]) => statusValueByConstName[name],
   );
 

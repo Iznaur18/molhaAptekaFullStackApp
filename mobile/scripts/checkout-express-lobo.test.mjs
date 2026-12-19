@@ -79,7 +79,10 @@ test("ЛОБО: подпись службы, примерная цена кур�
     /productCarrier === PRODUCT_DELIVERY_CARRIER_LOBO && chosenCarrier == null/,
   );
   assert.match(form, /Boolean\(shippingBlockMessage\)/);
-  assert.match(form, /CHECKOUT_FORM_UI\.SHIPPING_PROVIDER_LOBO/);
+  assert.match(
+    read("features/checkout/ui/CheckoutShippingProviderPicker.tsx"),
+    /CHECKOUT_FORM_UI\.SHIPPING_PROVIDER_LOBO/,
+  );
 
   const estimate = read("features/checkout/ui/CheckoutShippingEstimate.tsx");
   assert.match(estimate, /estimate\.blocking === true/);

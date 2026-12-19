@@ -148,10 +148,24 @@ test("пустая форма черновиком не считается", () 
 
 test("битый или чужой файл черновика не роняет мастер", () => {
   assert.ok(storage.includes("JSON.parse"), "нет разбора файла");
-  // Любая ошибка чтения/записи гасится: черновик — удобство, не обязанность.
+  // Черновик — удобство: ошибка не роняет мастер. Молчаливый catch {} запрещён:
+  // запись/очистка/stringify логируют через reportClientIssue.
+  assert.ok(storage.includes("} catch {"), "чтение/разбор обязаны не ронять мастер");
   assert.ok(
-    (storage.match(/} catch \{/g) ?? []).length >= 5,
-    "чтение, запись, очистка и разбор обязаны глотать ошибки",
+    (storage.match(/reportClientIssue\(/g) ?? []).length >= 3,
+    "ошибки записи, очистки и stringify обязаны быть видны в reportClientIssue",
+  );
+  assert.ok(
+    storage.includes('reportClientIssue("createProductFormDraftStorage#1"'),
+    "ошибка записи черновика не логируется",
+  );
+  assert.ok(
+    storage.includes('reportClientIssue("createProductFormDraftStorage#2"'),
+    "ошибка очистки черновика не логируется",
+  );
+  assert.ok(
+    storage.includes('reportClientIssue("createProductFormDraftStorage#3"'),
+    "ошибка stringify черновика не логируется",
   );
   assert.ok(
     storage.includes("stepCount"),

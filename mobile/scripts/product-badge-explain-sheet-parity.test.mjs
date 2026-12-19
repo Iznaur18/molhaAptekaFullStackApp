@@ -66,8 +66,12 @@ test("product details badge chips use web soft palette sizes", () => {
     "src/entities/product/ui/product-details-modal/ProductDetailsModalPrice.css",
   );
 
+  assert.match(palette, /izProductBadgeColors\.detailsSoft/);
   assert.match(
-    palette,
+    readFile(
+      join(MOBILE_ROOT, ".."),
+      "packages/design-tokens/src/productBadgeColors.ts",
+    ),
     /listingOrigin: \{ backgroundColor: "#e0f2fe", color: "#0369a1" \}/,
   );
   assert.match(badgeLayout, /paddingVertical: 3\.5/);

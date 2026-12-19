@@ -69,7 +69,7 @@ test("app lifecycle gates heavy media and trims image memory in background", () 
   assert.match(index, /useTrimImageMemoryOnBackground\(\)/);
   assert.match(
     index,
-    /playbackActive=\{\s*introTransition\.backdropPlaybackActive && isFocused && appActive\s*\}/,
+    /playbackActive=\{\s*introTransition\.backdropPlaybackActive\s*&&\s*isFocused\s*&&\s*appActive\s*\}/,
   );
 });
 

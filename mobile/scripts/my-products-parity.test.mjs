@@ -97,7 +97,11 @@ test("my products page uses catalog toolbar, grid and seller card footer", () =>
 
   assert.match(sellerToolbar, /PROMOTION_BUTTON/);
   assert.match(sellerToolbar, /EDIT_PRODUCT/);
-  assert.match(sellerToolbar, /COPY_PRODUCT_ARIA/);
+  assert.match(sellerToolbar, /onCopy/);
+  assert.match(
+    readMobileFile("entities/product/ui/MyProductCompactCardOverflowMenu.tsx"),
+    /PRODUCT_CARD_UI\.COPY_PRODUCT/,
+  );
   assert.match(sellerToolbar, /variant\?: "default" \| "compact"/);
 
   const createScreen = readMobileFile(

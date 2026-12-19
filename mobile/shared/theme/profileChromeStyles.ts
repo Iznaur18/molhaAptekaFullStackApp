@@ -561,7 +561,7 @@ export const useProfileMobileNavSheetStyles = createThemedStyles((theme, layout)
     color: theme.colors.text,
   },
   deleteModalHint: {
-    fontSize: 14,
+    fontSize: theme.typography.fontBase,
     lineHeight: 20,
     color: theme.colors.textMuted,
   },
@@ -571,7 +571,7 @@ export const useProfileMobileNavSheetStyles = createThemedStyles((theme, layout)
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 16,
+    fontSize: theme.typography.fontLg,
     color: theme.colors.text,
     backgroundColor: theme.colors.bg,
   },

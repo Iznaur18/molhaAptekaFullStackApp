@@ -119,14 +119,14 @@ test("home feed sections share one vertical gap constant", () => {
 
   assert.match(layout, /HOME_FEED_SECTION_GAP = 8/);
   assert.match(catalogStyles, /listHeader:[\s\S]*gap: HOME_FEED_SECTION_GAP/);
-  assert.match(catalogStyles, /toolbarCompactTop:[\s\S]*marginBottom: 0/);
+  assert.match(catalogStyles, /displayToolbarCompactTop:[\s\S]*marginBottom: 0/);
   assert.match(
     catalogStyles,
-    /toolbarCompactTop:[\s\S]*marginTop: -HOME_CATALOG_SECTION_TITLE_COMPACT_PULL_UP/,
+    /displayToolbarCompactTop:[\s\S]*marginTop: -HOME_CATALOG_SECTION_TITLE_COMPACT_PULL_UP/,
   );
   assert.match(
     catalogStyles,
-    /titleCompactTop:[\s\S]*HOME_CATALOG_SECTION_TITLE_MARGIN_TOP/,
+    /displayTitleCompactTop:[\s\S]*HOME_CATALOG_SECTION_TITLE_MARGIN_TOP/,
   );
   assert.match(
     curated,
@@ -222,7 +222,7 @@ test("curated view-all sheet mirrors web copy and layout tokens", () => {
   assert.match(sheet, /useWholesalePriceSheetAnimation/);
   assert.match(sheet, /ModalSheetGradientBackdrop/);
   assert.match(sheet, /resolveCuratedSheetProductCardWidth/);
-  assert.match(layout, /borderTopRadius: 32/);
+  assert.match(layout, /borderTopRadius: MODAL_SHEET_PANEL_TOP_RADIUS/);
   assert.match(layout, /maxHeightRatio: 0\.85/);
   assert.match(layout, /productCardMinWidth: CURATED_PRODUCT_LIST_HOME_CARD_MIN_WIDTH/);
 });
@@ -272,7 +272,8 @@ test("raffle section opens /raffle/:id from reveal button (web parity)", () => {
   assert.match(page, /blurBackground/);
   assert.match(page, /contentFit="contain"/);
   assert.match(page, /useFeaturedRafflesQuery/);
-  assert.match(page, /pagingEnabled/);
+  assert.match(page, /RaffleOrganizerChips/);
+  assert.match(page, /handleSelectOrganizerRaffle/);
   assert.match(page, /RaffleManageActions/);
 });
 
@@ -289,7 +290,7 @@ test("create story modal matches web animation and layout tokens", () => {
 
   assert.match(layout, /enterMs: 420/);
   assert.match(layout, /heightRatio: 0\.8/);
-  assert.match(layout, /borderRadius: 32/);
+  assert.match(layout, /borderRadius: MODAL_SHEET_PANEL_TOP_RADIUS/);
   assert.match(layout, /backdropScrim: "rgba\(0,0,0,0\.62\)"/);
   assert.match(layout, /captionHeight: 180/);
   assert.match(

@@ -57,7 +57,11 @@ test("seller products page includes web header blocks", () => {
   assert.match(stats, /fetchUserPhone/);
   assert.doesNotMatch(stats, /gridCompact|itemCompactHalf|itemCompactFull/);
   assert.match(layout, /screenGap: 8/);
-  assert.match(page, /marginBottom: L\.screenGap - productGrid\.gap/);
+  assert.match(page, /styles\.header/);
+  assert.match(
+    readFile(MOBILE_ROOT, "shared/theme/sellerFlowStyles.ts"),
+    /header:[\s\S]*gap: L\.screenGap/,
+  );
   assert.doesNotMatch(
     readFile(MOBILE_ROOT, "shared/theme/sellerFlowStyles.ts"),
     /header:\s*\{[\s\S]*?paddingBottom: L\.screenGap/,

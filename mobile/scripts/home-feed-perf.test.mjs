@@ -37,7 +37,7 @@ test("home feed pauses intro backdrop video when sheet covers hero", () => {
 
   assert.match(
     index,
-    /playbackActive=\{\s*introTransition\.backdropPlaybackActive && isFocused && appActive\s*\}/,
+    /playbackActive=\{\s*introTransition\.backdropPlaybackActive\s*&&\s*isFocused\s*&&\s*appActive\s*\}/,
   );
   assert.match(transition, /backdropPlaybackActive/);
   assert.match(transition, /BACKDROP_PLAYBACK_THRESHOLD/);

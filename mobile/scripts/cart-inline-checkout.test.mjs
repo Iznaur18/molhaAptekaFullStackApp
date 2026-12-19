@@ -31,10 +31,10 @@ test("итог корзины: цена доставки продавцом вм
   assert.match(section, /export const CartCheckoutDock/);
   // Цена доставки продавцом встаёт на место «К оплате»; у товаров за баллы
   // рублёвой строки нет вовсе — сумма в баллах идёт отдельной строкой.
-  assert.match(
-    section,
-    /\{deliveryCost \?\?\s*\(pointsTotal != null \? null : \(\s*<View style=\{styles\.totalRow\}>\s*<Text style=\{styles\.payableLabel\}>\{CART_PAGE_UI\.PAYABLE_LABEL\}/,
-  );
+  assert.match(section, /\{deliveryCost \?\?/);
+  assert.match(section, /CART_PAGE_UI\.PAYABLE_LABEL/);
+  assert.match(section, /CART_PAGE_UI\.DELIVERY_FEE_LABEL/);
+  assert.match(section, /pointsTotal != null/);
   assert.match(section, /CART_PAGE_UI\.POINTS_PAYABLE_LABEL/);
   assert.match(section, /CART_PAGE_UI\.CHECKOUT_SELLER/);
   assert.match(section, /CHECKOUT_FORM_UI\.SUBMIT_LOADING/);

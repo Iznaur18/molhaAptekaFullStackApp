@@ -297,10 +297,7 @@ export function RaffleProductsPage({
 
               <div className="raffle-products-page__stats">
                 <div className="raffle-products-page__stat raffle-products-page__stat_accent">
-                  <span
-                    className="raffle-products-page__stat-icon"
-                    aria-hidden="true"
-                  >
+                  <span className="raffle-products-page__stat-icon" aria-hidden="true">
                     <ShoppingBag size={18} strokeWidth={2.25} />
                   </span>
                   <span className="raffle-products-page__stat-body">
@@ -324,10 +321,7 @@ export function RaffleProductsPage({
                   )}
                   onClick={() => setIsParticipantsOpen(true)}
                 >
-                  <span
-                    className="raffle-products-page__stat-icon"
-                    aria-hidden="true"
-                  >
+                  <span className="raffle-products-page__stat-icon" aria-hidden="true">
                     <Users size={18} strokeWidth={2.25} />
                   </span>
                   <span className="raffle-products-page__stat-body">

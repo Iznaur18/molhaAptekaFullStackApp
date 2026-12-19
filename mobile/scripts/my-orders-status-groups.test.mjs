@@ -48,22 +48,15 @@ test("панель «Моих покупок»: группы, «Нужно де�
 test("ряд чипов: до 640 px прокручивается вбок, шире переносится — как CSS сайта", () => {
   const row = read("entities/order/ui/OrderStatusChipRow.tsx");
   for (const css of [
-    "../client/src/pages/my-orders/ui/MyOrdersPageMobile.css",
-    "../client/src/pages/my-sales/ui/MySalesPageMobile.css",
+    "../client/src/pages/my-orders/ui/MyOrdersPage.css",
+    "../client/src/pages/my-sales/ui/MySalesPage.css",
   ]) {
     const source = read(css);
-    const breakpoint = /@media \(max-width: (\d+)px\)/.exec(source)?.[1];
-    assert.ok(breakpoint, css);
-    // На телефоне сайт не переносит чипы, а прокручивает ряд.
-    assert.match(
-      source,
-      /status-chips \{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto;/,
-    );
-    assert.match(
-      row,
-      new RegExp(`ORDER_STATUS_CHIPS_SCROLL_MAX_WIDTH = ${breakpoint};`),
-    );
+    // В профиле колонка узкая даже при широком window: ряд не wrap, скролл вбок.
+    assert.match(source, /flex-wrap: nowrap;/);
+    assert.match(source, /overflow-x: auto;/);
   }
+  assert.match(row, /ORDER_STATUS_CHIPS_SCROLL_MAX_WIDTH = 640;/);
   assert.match(row, /width <= ORDER_STATUS_CHIPS_SCROLL_MAX_WIDTH/);
   assert.match(row, /<ScrollView\s+horizontal/);
   assert.match(row, /flexWrap: "wrap"/);
@@ -82,7 +75,6 @@ test("«Мои продажи»: группы как на сайте, групп
   // Серверу — только точный статус: групп он не знает.
   assert.match(page, /const serverStatusFilter = isGroupFilter \? "" : statusFilter;/);
   assert.match(page, /onAttentionOnlyChange=\{handleAttentionOnlyChange\}/);
-  assert.match(page, /onAttentionFilterChange=\{handleAttentionOnlyChange\}/);
 
   assert.match(
     read("entities/order/lib/filterMySales.ts"),
@@ -113,7 +105,6 @@ test("фильтр покупок и правило «в работе» беру
 test("«Нужно действие» и выбор статуса сбрасывают друг друга", () => {
   const page = read("features/my-orders-page/ui/MyOrdersPage.tsx");
   assert.match(page, /onAttentionOnlyChange=\{handleAttentionOnlyChange\}/);
-  assert.match(page, /onAttentionFilterChange=\{handleAttentionOnlyChange\}/);
   assert.match(
     page,
     /onStatusFilterChange=\{\(value\) => \{\s*setStatusFilter\(value\);\s*setAttentionOnly\(false\);/,

@@ -19,9 +19,30 @@ test("popular products admin page mirrors web admin panel shell", () => {
 
   assert.match(page, /ProfileMobileSectionToggle/);
   assert.match(page, /ProfileMobileNavSheet/);
-  assert.match(page, /AdminPanelShell/);
-  assert.match(page, /CuratedProductListAdminCard/);
-  assert.match(page, /contentPaddingBottom/);
+  assert.match(
+    readMobileFile(
+      "features/popular-products-admin-page/ui/PopularProductsAdminProductsTab.tsx",
+    ),
+    /AdminPanelShell/,
+  );
+  assert.match(
+    readMobileFile(
+      "features/popular-products-admin-page/ui/PopularProductsAdminCategoriesTab.tsx",
+    ),
+    /AdminPanelShell/,
+  );
+  assert.match(
+    readMobileFile(
+      "features/popular-products-admin-page/ui/PopularProductsAdminProductsTab.tsx",
+    ),
+    /CuratedProductListAdminCard/,
+  );
+  assert.match(
+    readMobileFile(
+      "features/popular-products-admin-page/ui/PopularProductsAdminProductsTab.tsx",
+    ),
+    /contentPaddingBottom/,
+  );
   assert.match(page, /activeSectionId="popular-products-admin"/);
   assert.match(page, /TAB_POPULAR_PRODUCTS_ADMIN/);
   assert.doesNotMatch(page, /staffAdminStyles/);
@@ -34,8 +55,18 @@ test("popular products admin page mirrors web admin panel shell", () => {
   assert.match(hook, /newRegionCode/);
   assert.match(hook, /regionCode: newRegionCode/);
   assert.match(hook, /handleSaveList/);
-  assert.match(page, /RuRegionSelect/);
-  assert.match(page, /LIST_REGION_LABEL/);
+  assert.match(
+    readMobileFile(
+      "features/popular-products-admin-page/ui/CuratedProductListAdminCard.tsx",
+    ),
+    /RuRegionSelect/,
+  );
+  assert.match(
+    readMobileFile(
+      "features/popular-products-admin-page/ui/CuratedProductListAdminCard.tsx",
+    ),
+    /LIST_REGION_LABEL/,
+  );
 });
 
 test("curated product list admin card mirrors web reorder and product rows", () => {

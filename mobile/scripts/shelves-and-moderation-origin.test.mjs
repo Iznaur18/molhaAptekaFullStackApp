@@ -126,7 +126,13 @@ test("полки умеют то же, что в вебе", () => {
   assert.deepEqual(missing, [], `на мобилке не хватает: ${missing.join(", ")}`);
 
   assert.ok(panel.includes("patchSellerShelf("), "нет переименования полки");
-  assert.ok(panel.includes("renamingId === shelf._id"), "нет режима переименования");
+  // Переименование живёт в модалке manageShelf: флаг isRenaming, не список renamingId.
+  assert.ok(panel.includes("isRenaming"), "нет режима переименования");
+  assert.ok(panel.includes("commitRename"), "нет сохранения нового имени");
+  assert.ok(
+    panel.includes("SELLER_SHELF_UI.RENAME_LABEL"),
+    "нет подписи переименования",
+  );
 });
 
 test("лимиты полок берутся с сервера, а не зашиты числом", () => {

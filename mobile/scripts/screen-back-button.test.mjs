@@ -100,9 +100,12 @@ test("stack screens hide native header and wire ScreenWithBack / ScreenBackButto
   assert.match(notifications, /ScreenWithBack/);
   assert.match(faq, /ScreenWithBack/);
   assert.doesNotMatch(raffle, /ScreenWithBack/);
-  assert.match(seller, /ScreenWithBack/);
+  assert.match(seller, /SellerProductsPage/);
+  assert.doesNotMatch(seller, /ScreenWithBack/);
   assert.match(userEdit, /ScreenWithBack/);
-  assert.match(profileEdit, /ScreenWithBack/);
+  assert.match(profileEdit, /EditProfileForm/);
+  assert.match(profileEdit, /onCancel=\{handleCancel\}/);
+  assert.doesNotMatch(profileEdit, /ScreenWithBack/);
   assert.match(legal, /ScreenWithBack/);
   assert.match(userHeader, /ScreenBackButton/);
   assert.match(userHeader, /variant="inline"/);

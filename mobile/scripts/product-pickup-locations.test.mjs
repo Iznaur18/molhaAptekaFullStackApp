@@ -114,12 +114,20 @@ test("лимит точек берётся из контракта", () => {
   assert.match(contract, /PRODUCT_PICKUP_LOCATIONS_MAX = 5/);
 });
 
-test("пикер адресов умеет мультиселект без пункта «другой»", () => {
+test("пикер адресов умеет мультиселект и пункт «другой», как web", () => {
   const picker = readMobileFile("entities/address/ui/SavedAddressPicker.tsx");
+  const webPickup = readRepoFile(
+    "client/src/entities/product/ui/ProductPickupLocationFields.jsx",
+  );
   assert.match(picker, /multiSelect\?: boolean;/);
   assert.match(picker, /accessibilityRole=\{multiSelect \? "checkbox" : "radio"\}/);
-  // В мультиселекте «указать другой» скрыт: точки задаются только адресами.
-  assert.match(picker, /\{multiSelect \|\| !otherLabel \? null : \(/);
+  // Web показывает «Указать другой на карте» и в мультиселекте самовывоза.
+  assert.match(webPickup, /PRODUCT_PICKUP_UI\.SAVED_ADDRESS_OTHER/);
+  assert.match(picker, /onOtherPress\?: \(\) => void;/);
+  assert.match(
+    picker,
+    /Boolean\(otherLabel\) && \(multiSelect \? typeof onOtherPress === "function" : true\)/,
+  );
   assert.match(picker, /isOptionDisabled\?\.\(item\.id\) === true/);
 });
 
@@ -219,14 +227,20 @@ test("дубль адреса и адрес без координат добав
 
 test("шаг мастера рисует кнопку добавления и удаление точки", () => {
   const source = readMobileFile("entities/product/ui/ProductPickupLocationFields.tsx");
-  assert.ok(source.includes("PRODUCT_PICKUP_UI.ADD_LOCATION"), "нет кнопки добавления");
-  assert.ok(
-    source.includes("onPress={addTypedAddressAsPoint}"),
-    "кнопка не подключена",
+  const webPickup = readRepoFile(
+    "client/src/entities/product/ui/ProductPickupLocationFields.jsx",
   );
-  assert.ok(source.includes("disabled={!canAddTypedAddress}"), "кнопка не блокируется");
+  assert.ok(source.includes("PRODUCT_PICKUP_UI.ADD_LOCATION"), "нет кнопки добавления");
+  assert.ok(webPickup.includes("PRODUCT_PICKUP_UI.ADD_LOCATION"), "web без кнопки");
+  // Пустой список книги: карта открывается кнопкой ADD_LOCATION.
+  assert.ok(source.includes("onPress={openCustomMap}"), "кнопка не подключена");
   assert.ok(
-    source.includes("removePickupPoint(point.id)"),
+    source.includes("onOtherPress={openCustomMap}"),
+    "пункт «другой» не открывает карту",
+  );
+  // Снятие галочки с ручной точки убирает её из списка.
+  assert.ok(
+    source.includes("commitPoints(pickupLocations.filter((point) => point.id !== id))"),
     "нет удаления ручной точки",
   );
   assert.ok(
@@ -320,15 +334,24 @@ test("шаг мастера проверяет список и не теряет
     source.includes("syncLegacyPickupFieldsFromLocations(form.productPickupLocations)"),
     "легаси-поля не синхронизируются со списком",
   );
+  // Создание и правка идут через общий fulfillmentFields — адрес из legacyPickup.
+  assert.ok(
+    source.includes("productPickupAddress: legacyPickup.productPickupAddress"),
+    "адрес должен браться из legacyPickup",
+  );
+  assert.ok(
+    source.includes("...fulfillmentFields"),
+    "создание и правка обязаны слать общий fulfillmentFields",
+  );
   assert.equal(
-    (source.match(/legacyPickup\.productPickupAddress/g) ?? []).length,
+    (source.match(/\.\.\.fulfillmentFields/g) ?? []).length,
     2,
-    "адрес должен браться из legacyPickup в обеих отправках",
+    "fulfillmentFields должен уходить и в create, и в patch",
   );
   // Пустой список в патче отправлять нельзя: сервер схлопнул бы мультиточки.
   assert.equal(
     (source.match(/form\.productPickupLocations\.length > 0/g) ?? []).length,
-    3,
+    2,
     "нет guard'ов на пустой список",
   );
 });
@@ -361,33 +384,37 @@ test("основная точка меняется тапом и не размн
   assert.equal(points[2].isDefault, false);
 });
 
-test("шаг мастера даёт выбрать основную точку", () => {
+test("шаг мастера показывает основную точку, как web", () => {
   const source = readMobileFile("entities/product/ui/ProductPickupLocationFields.tsx");
+  const picker = readMobileFile("entities/address/ui/SavedAddressPicker.tsx");
+  const webPickup = readRepoFile(
+    "client/src/entities/product/ui/ProductPickupLocationFields.jsx",
+  );
+  const lib = readMobileFile(
+    "entities/product/lib/productPickupLocationsFromSavedAddresses.ts",
+  );
+  // Web не даёт отдельный тап «сделать основной»: первая выбранная — default,
+  // бейдж LABEL_DEFAULT. Хелпер setDefaultPickupLocation остаётся в lib.
   assert.ok(
-    source.includes("setDefaultPoint(point.id)"),
-    "нет тапа по «сделать основной»",
+    webPickup.includes("USER_SAVED_ADDRESSES_UI.LABEL_DEFAULT"),
+    "web не показывает основную точку",
   );
   assert.ok(
-    source.includes("setDefaultPickupLocation(pickupLocations, id)"),
-    "смена основной идёт мимо чистой функции",
+    picker.includes("USER_SAVED_ADDRESSES_UI.LABEL_DEFAULT"),
+    "мобилка не показывает бейдж основной точки",
   );
-  // commitPoints бережёт прежнюю основную — через него выбор бы откатился.
-  const setDefaultBody = source
-    .slice(source.indexOf("const setDefaultPoint = "))
-    .split("\n  };")[0];
-  assert.ok(setDefaultBody.length > 0, "не нашёл тело setDefaultPoint");
+  assert.ok(picker.includes("item.isDefault"), "пикер не читает isDefault");
   assert.ok(
-    !setDefaultBody.includes("commitPoints"),
-    "смена основной не должна идти через commitPoints",
+    source.includes("isDefault: point.isDefault"),
+    "ручные точки не прокидывают isDefault в пикер",
   );
   assert.ok(
-    source.includes("PRODUCT_PICKUP_UI.SET_DEFAULT_LOCATION"),
-    "нет подписи «сделать основной»",
+    lib.includes("export const setDefaultPickupLocation"),
+    "чистая смена основной удалена из lib",
   );
-  // Список рисуется по всем точкам, иначе основную у адреса книги не сменить.
   assert.ok(
-    source.includes("{pickupLocations.map((point) => ("),
-    "список точек рисуется не целиком",
+    source.includes("selectedIds={selectedPointIds}"),
+    "пикер не получает полный список выбранных точек",
   );
 });
 
@@ -418,9 +445,18 @@ test("экран проверки показывает все точки, а н�
   );
 
   const source = readMobileFile("features/create-product/ui/CreateProductScreen.tsx");
-  assert.ok(
-    source.includes("pickupLocationsSummary(form.productPickupLocations"),
+  const webReview = readRepoFile(
+    "client/src/entities/product/ui/create-product-sections/CreateProductReviewSection.jsx",
+  );
+  assert.match(
+    source,
+    /pickupLocationsSummary\(\s*form\.productPickupLocations/,
     "экран проверки всё ещё показывает одно легаси-поле",
+  );
+  assert.match(
+    webReview,
+    /form\.productPickupLocations/,
+    "web review не читает список точек",
   );
 });
 
@@ -453,8 +489,13 @@ test("адрес книги без координат догеокодирует
     "короткую строку в подсказки слать нельзя",
   );
   assert.ok(
-    resolver.includes("pickFirstHouseSuggestion"),
+    resolver.includes("pickAddressSuggestionForGeo"),
     "координаты берём только у подсказки с домом",
+  );
+  const contractPick = readRepoFile("contract/src/addressSuggest.js");
+  assert.ok(
+    contractPick.includes("hasDadataSuggestionHouseNumber"),
+    "контракт больше не требует дом у подсказки",
   );
 
   const copy = readMobileFile("shared/config/appUiCopy.ts");
@@ -491,8 +532,18 @@ test("склад без самовывоза ограничен одной то�
   );
 
   const source = readMobileFile("entities/product/ui/ProductPickupLocationFields.tsx");
+  const webPickup = readRepoFile(
+    "client/src/entities/product/ui/ProductPickupLocationFields.jsx",
+  );
+  // Web: multiSelectEnabled = pickup || courier; иначе одна точка склада.
   assert.ok(
-    source.includes("pickupLocationsLimit(pickupEnabled)"),
+    webPickup.includes(
+      "const multiSelectEnabled = pickupEnabled || courierDeliveryEnabled;",
+    ),
+    "web сменил правило лимита склада",
+  );
+  assert.ok(
+    source.includes("pickupLocationsLimit(pickupEnabled || courierDeliveryEnabled)"),
     "шаг не учитывает режим склада",
   );
   // При лимите в одну точку выбор обязан заменять прежний, а не срезаться.
