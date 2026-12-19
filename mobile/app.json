@@ -7,9 +7,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "gitorg",
     "userInterfaceStyle": "automatic",
-    "linking": {
-      "prefixes": ["gitorg://", "https://gitorg.ru", "https://www.gitorg.ru"]
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "ru.gitorg.app",
@@ -21,7 +18,6 @@
     "android": {
       "package": "ru.gitorg.app",
       "softwareKeyboardLayoutMode": "resize",
-      "screenOrientation": "portrait",
       "intentFilters": [
         {
           "action": "VIEW",

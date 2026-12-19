@@ -6,17 +6,17 @@ on:
       - "mobile/**"
       - "packages/**"
       - "contract/**"
+      - "package-lock.json"
       - ".github/workflows/mobile-checks.yml"
   pull_request:
     paths:
       - "mobile/**"
       - "packages/**"
       - "contract/**"
+      - "package-lock.json"
       - ".github/workflows/mobile-checks.yml"
+  workflow_dispatch:
 
-# `mobile/` не был покрыт ни одним workflow: правки уезжали в стор без единой
-# автоматической проверки. `typecheck` пока НЕ включён — в mobile есть
-# накопленные ошибки tsc; включить отдельной задачей, когда они разгребутся.
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -32,11 +32,13 @@ jobs:
           cache: npm
 
       - name: Install workspace dependencies
-        # B2.7B.1: Linux npm ci PASS on unmodified lock @ Node 24.24.0
         run: npm ci
 
       - name: Build shared-lib
         run: npm run build --workspace=@izibuy/shared-lib
+
+      - name: Typecheck (mobile)
+        run: npm run typecheck --workspace=mobile
 
       - name: ESLint (mobile)
         working-directory: mobile
@@ -54,3 +56,16 @@ jobs:
           npm run test:cart-line-selection
           npm run test:price-offer-api-parity
           npm run test:shared-lib-metro-resolve
+
+      - name: Expo Doctor
+        working-directory: mobile
+        run: npx expo-doctor
+
+      - name: iOS export
+        working-directory: mobile
+        env:
+          EAS_BUILD_PROFILE: production
+          EXPO_PUBLIC_API_URL: https://gitorg.ru
+          EXPO_PUBLIC_UPLOAD_BASE_URL: https://gitorg.ru
+          EXPO_PUBLIC_WEB_APP_URL: https://gitorg.ru
+        run: npx expo export --platform ios --output-dir /tmp/ios-export

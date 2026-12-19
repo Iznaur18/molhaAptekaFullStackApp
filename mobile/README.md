@@ -151,14 +151,15 @@ Legacy in-app не расширять; баги — P3, фикс только е
 ## Сборка (фаза 5)
 
 ```bash
-npm install -g eas-cli
-eas login
-eas build:configure   # один раз, если проект не привязан к Expo
-eas build --platform android --profile development
-eas build --platform android --profile preview
-eas build --platform all --profile production
+npm run eas -- login
+npm run eas -- build:configure   # один раз, если проект не привязан к Expo
+npm run build:dev:android
+npm run build:preview:android
+npm run build:production
 ```
+
+Поддерживаемый запуск CLI: `npm run eas -- <args>` → `npx --yes eas-cli@20.1.0`. Не ставить `eas-cli` в зависимости проекта и не опираться на глобальную версию.
 
 Профили в `eas.json`: `development` (dev client), `preview` (internal APK), `production` (AAB/IPA).
 
-Перед prod: `EXPO_PUBLIC_API_URL` и `EXPO_PUBLIC_UPLOAD_BASE_URL` на HTTPS в EAS secrets.
+Перед prod: `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_UPLOAD_BASE_URL` и `EXPO_PUBLIC_WEB_APP_URL` = `https://gitorg.ru` (профиль `production` в `eas.json`). Установка зависимостей EAS в monorepo идёт из корня (`resolveWorkspaceRoot` → корневой `package-lock.json`, `npm ci`).

@@ -129,11 +129,12 @@ Web: `resolveUploadedImageUrl` подставляет `window.location.origin` �
 Обязательно до релиза в сторы:
 
 ```env
-PUBLIC_UPLOAD_BASE_URL=https://cdn.gitorg.ru
-# либо UPLOAD_STORAGE=s3 + CDN — см. server/docs/MEDIA-OBJECT-STORAGE.md
+EXPO_PUBLIC_UPLOAD_BASE_URL=https://gitorg.ru
+# публичные файлы: https://gitorg.ru/uploads/...
+# приватные: GET https://gitorg.ru/upload/private/:filename с токеном
 ```
 
-Относительные `/uploads/...` в БД без CDN **сломают** картинки в приложении.
+Относительные `/uploads/...` в БД без абсолютного origin **сломают** картинки в приложении. `cdn.gitorg.ru` на текущем DNS не резолвится.
 
 ### Загрузка с устройства
 
@@ -243,8 +244,8 @@ v2 — по приоритету продукта после релиза MVP.
 ### EAS
 
 - `eas.json`: development, preview, production
-- `eas build` → `.ipa` / `.aab`
-- `eas submit` → App Store Connect / Play Console
+- `npm run eas -- build` → `.ipa` / `.aab` (пин `eas-cli@20.1.0`, без глобальной установки)
+- `npm run eas -- submit` → App Store Connect / Play Console
 
 ### Обязательно
 
@@ -409,7 +410,7 @@ npx eas submit --platform ios
 - [x] Bundle ID / Application ID — `ru.gitorg.app` (в `app.json`, EAS — фаза 5)
 - [x] `eas.json`: профили development, preview, production
 - [x] `expo-dev-client` + npm-скрипты EAS (`build:dev:android`, …)
-- [ ] EAS Build: первый прогон (`eas login` → `build:configure` → `npm run build:dev:android`)
+- [ ] EAS Build: первый прогон (`npm run eas -- login` → `npm run eas -- build:configure` → `npm run build:dev:android`)
 - [ ] EAS Build: iOS `.ipa`, Android `.aab` в сторы
 - [ ] Internal testing: TestFlight + Google Internal testing
 - [x] Privacy Policy URL (обязательно для сторов) — `client/public/privacy.html`, экран `mobile/app/legal/privacy.tsx`; prod URL в `EXPO_PUBLIC_PRIVACY_POLICY_URL`

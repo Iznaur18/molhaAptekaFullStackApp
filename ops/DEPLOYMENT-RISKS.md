@@ -42,10 +42,10 @@
 | ------------------------- | --------------------------------------------------------------------------------------------------------- |
 | Критичность               | критическая (для публикации приложения)                                                                   |
 | Где                       | `mobile/eas.json` (production profile); DNS                                                               |
-| Доказательство            | в production EAS указаны `https://api.gitorg.ru` и `https://cdn.gitorg.ru`; DNS-записей для этих имён нет |
-| Последствия               | production-сборка mobile не достучится до API/медиа                                                       |
-| Рекомендуемое исправление | завести DNS (+ CDN при необходимости) **или** сменить EAS env на рабочие URL на базе `https://gitorg.ru`  |
-| Статус                    | подтверждено                                                                                              |
+| Доказательство            | DNS `api.gitorg.ru` / `cdn.gitorg.ru` нет; живой API и `/uploads/` на `https://gitorg.ru`                  |
+| Последствия               | при старых EAS env production-сборка не достучится до API/медиа                                            |
+| Рекомендуемое исправление | EAS env: `https://gitorg.ru` для API, upload и web app (same-origin)                                      |
+| Статус                    | в lab M1.2 EAS production переведён на `https://gitorg.ru`; DNS api/cdn по-прежнему отсутствует            |
 
 ---
 

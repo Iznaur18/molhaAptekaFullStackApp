@@ -4,6 +4,7 @@ import { Easing } from "react-native-reanimated";
 
 import { CREATE_USER_STORY_MODAL_LAYOUT as L } from "@/entities/user-story/lib/createUserStoryModalLayout";
 import { scheduleOpenAfterPaint } from "@/shared/lib/scheduleOpenAfterPaint";
+import type { WebViewStyle } from "@/shared/lib/webViewStyle";
 import { useAdminEditModalAnimation } from "@/shared/model/useAdminEditModalAnimation";
 
 const { enterMs, exitMs, sheetEnterEasing, sheetEnterEasingCss } = L;
@@ -72,7 +73,7 @@ export const useCreateUserStoryModalAnimation = (
   }, [isWeb, onDismissed, open, webMounted]);
 
   const webBackdropStyle = useMemo(
-    (): ViewStyle => ({
+    (): WebViewStyle => ({
       opacity: webOpen ? 1 : 0,
       transitionProperty: "opacity",
       transitionDuration: `${webOpen ? enterMs : exitMs}ms`,
@@ -82,7 +83,7 @@ export const useCreateUserStoryModalAnimation = (
   );
 
   const webSheetStyle = useMemo(
-    (): ViewStyle => ({
+    (): WebViewStyle => ({
       transform: [{ translateY: webOpen ? 0 : sheetSlideDistance }],
       transitionProperty: "transform",
       transitionDuration: `${webOpen ? enterMs : exitMs}ms`,

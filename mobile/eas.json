@@ -44,8 +44,9 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.gitorg.ru",
-        "EXPO_PUBLIC_UPLOAD_BASE_URL": "https://cdn.gitorg.ru"
+        "EXPO_PUBLIC_API_URL": "https://gitorg.ru",
+        "EXPO_PUBLIC_UPLOAD_BASE_URL": "https://gitorg.ru",
+        "EXPO_PUBLIC_WEB_APP_URL": "https://gitorg.ru"
       }
     }
   },

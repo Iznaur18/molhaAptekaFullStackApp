@@ -130,7 +130,7 @@ Docker и PM2 на production **не** используются. Процесс�
 ### Клиенты → API
 
 - **Web (prod):** same-origin `https://gitorg.ru`.
-- **Mobile (EAS production profile в репо):** в конфиге указаны `https://api.gitorg.ru` и `https://cdn.gitorg.ru`, которые на снимке **не резолвились**.
+- **Mobile (EAS production profile в репо):** `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_UPLOAD_BASE_URL` и `EXPO_PUBLIC_WEB_APP_URL` = `https://gitorg.ru` (same-origin). Имена `api.gitorg.ru` / `cdn.gitorg.ru` на снимке DNS не резолвились.
 
 ---
 
@@ -199,7 +199,7 @@ Docker и PM2 на production **не** используются. Процесс�
 3. Деплой зависит от `npm ci` на Windows-ПК; живые Vite/Expo могут оставить битый `node_modules`.
 4. С VPS GitHub недоступен → код едет bundle’ом с ПК.
 5. Конфиг reverse proxy для API-префиксов не выкатывается автоматически (риск HTML/405 на новых ручках).
-6. DNS `api.gitorg.ru` / `cdn.gitorg.ru` отсутствуют при ссылках на них в mobile production EAS.
+6. DNS `api.gitorg.ru` / `cdn.gitorg.ru` отсутствуют; mobile production EAS переведён на same-origin `https://gitorg.ru`.
 7. Uploads на диске VPS; CDN-домен не настроен.
 8. MongoDB использует одноузловую конфигурацию replica set (нет HA).
 9. Sentry для server production не настроен.

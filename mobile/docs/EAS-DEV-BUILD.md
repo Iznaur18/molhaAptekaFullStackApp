@@ -8,14 +8,14 @@ APK для **Samsung** без Android Studio. Полный гайд: [`SAMSUNG-A
 
 ```bash
 cd mobile
-npx eas-cli login
-npx eas-cli whoami
+npm run eas -- login
+npm run eas -- whoami
 ```
 
 ## 2. Привязка проекта (один раз)
 
 ```bash
-npx eas-cli build:configure
+npm run eas -- build:configure
 ```
 
 Добавит `extra.eas.projectId` в `app.json`.
@@ -74,7 +74,7 @@ npm run start:dev
 
 | Проблема | Решение |
 | -------- | ------- |
-| [expo.dev/builds](https://expo.dev/accounts/iznaur18/projects/izibuy/builds) пусто | Билд не дошёл до очереди — CLI завис/упал **до** upload. `npx eas-cli build:list` тоже пустой |
+| [expo.dev/builds](https://expo.dev/accounts/iznaur18/projects/izibuy/builds) пусто | Билд не дошёл до очереди — CLI завис/упал **до** upload. `npm run eas -- build:list` тоже пустой |
 | Зависло после `Generating keystore` | Нормально ждать 1–3 мин → должна появиться `Compressing project files`. Нет строки — VPN/firewall/antivirus, перезапуск терминала |
 | `mobile/` не в git | EAS грузит только tracked files. `git add mobile/ contract/` + commit |
 | `.easignore` не работает | Файл только в **корне monorepo** (`../.easignore`), не в `mobile/`. Без него upload ~130 MB вместо ~16 MB |
@@ -94,7 +94,7 @@ npm run start:dev
 
 ```powershell
 cd mobile
-npx eas-cli whoami
+npm run eas -- whoami
 $env:EAS_BUILD_AUTOCOMMIT = "1"   # если dirty tree
 npm run build:preview:android -- --non-interactive
 ```
@@ -105,7 +105,7 @@ https://expo.dev/accounts/iznaur18/projects/izibuy/builds/22699959-cc4b-42bd-8c7
 
 После установки APK:
 
-1. SHA-256 keystore → `client/public/.well-known/assetlinks.json` (`npx eas-cli credentials -p android`, см. `UNIVERSAL-APP-LINKS.md`).
+1. SHA-256 keystore → `client/public/.well-known/assetlinks.json` (`npm run eas -- credentials -p android`, см. `UNIVERSAL-APP-LINKS.md`).
 2. Live App Links verify — только после деплоя well-known на `gitorg.ru`.
 
 ### Production

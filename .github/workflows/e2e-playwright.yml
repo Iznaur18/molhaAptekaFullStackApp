@@ -9,7 +9,10 @@ on:
       - "packages/**"
       - ".github/workflows/e2e-playwright.yml"
       - "scripts/**"
+      - "package-lock.json"
+      - "mobile/**"
       - ".github/workflows/b27c3-prod-correctness.yml"
+      - ".github/workflows/mobile-checks.yml"
   pull_request:
     paths:
       - "client/**"
@@ -18,7 +21,10 @@ on:
       - "packages/**"
       - ".github/workflows/e2e-playwright.yml"
       - "scripts/**"
+      - "package-lock.json"
+      - "mobile/**"
       - ".github/workflows/b27c3-prod-correctness.yml"
+      - ".github/workflows/mobile-checks.yml"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
