@@ -38,14 +38,14 @@
 
 ## R-02. Mobile production URL указывают на несуществующие DNS-имена
 
-| Поле                      | Значение                                                                                                  |
-| ------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Критичность               | критическая (для публикации приложения)                                                                   |
-| Где                       | `mobile/eas.json` (production profile); DNS                                                               |
-| Доказательство            | DNS `api.gitorg.ru` / `cdn.gitorg.ru` нет; живой API и `/uploads/` на `https://gitorg.ru`                  |
-| Последствия               | при старых EAS env production-сборка не достучится до API/медиа                                            |
-| Рекомендуемое исправление | EAS env: `https://gitorg.ru` для API, upload и web app (same-origin)                                      |
-| Статус                    | в lab M1.2 EAS production переведён на `https://gitorg.ru`; DNS api/cdn по-прежнему отсутствует            |
+| Поле                      | Значение                                                                                        |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| Критичность               | критическая (для публикации приложения)                                                         |
+| Где                       | `mobile/eas.json` (production profile); DNS                                                     |
+| Доказательство            | DNS `api.gitorg.ru` / `cdn.gitorg.ru` нет; живой API и `/uploads/` на `https://gitorg.ru`       |
+| Последствия               | при старых EAS env production-сборка не достучится до API/медиа                                 |
+| Рекомендуемое исправление | EAS env: `https://gitorg.ru` для API, upload и web app (same-origin)                            |
+| Статус                    | в lab M1.2 EAS production переведён на `https://gitorg.ru`; DNS api/cdn по-прежнему отсутствует |
 
 ---
 
