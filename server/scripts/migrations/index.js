@@ -52,6 +52,7 @@ import { up as productCategoryBreadcrumbDedupeUp } from "./20261007-product-cate
 import { up as categoryDefaultCharacteristicsUp } from "./20261009-category-default-characteristics.js";
 import { up as categoryDefaultCharacteristicsAdminRootsUp } from "./20261010-category-default-characteristics-admin-roots.js";
 import { up as servicesRepairSubcategoriesUp } from "./20261020-services-repair-subcategories.js";
+import { up as publicUploadUgcReportIndexesUp } from "./20261220-public-upload-ugc-report-indexes.js";
 
 export const MIGRATIONS = [
   {
@@ -342,5 +343,11 @@ export const MIGRATIONS = [
     description:
       "Add 8 subcategories under services → repair and construction without touching existing categories",
     up: servicesRepairSubcategoriesUp,
+  },
+  {
+    id: "20261220-public-upload-ugc-report-indexes",
+    description:
+      "Create PublicUpload and UgcReport indexes without dropping existing ones",
+    up: publicUploadUgcReportIndexesUp,
   },
 ];

@@ -6,6 +6,7 @@ export async function uploadVideoController(req, res) {
   const data = await uploadVideo({
     file: req.file,
     transcodeOptions: resolveVideoUploadProfile(req).transcodeOptions,
+    uploaderId: String(req.userId),
   });
   return successRes(res, data);
 }

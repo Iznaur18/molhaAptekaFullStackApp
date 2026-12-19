@@ -4,8 +4,12 @@ import path from "node:path";
 import { USER_STORY_MEDIA_TYPE_VIDEO } from "../../constants/userStoryConstants.js";
 import { AppError } from "../../errors/AppError.js";
 import { detectImageMimeFromMagic } from "../upload/assertUploadedImageMagic.js";
-import { isObjectStorageUploadEnabled } from "../upload/objectStorageUpload.js";
+import {
+  isObjectStorageUploadEnabled,
+  objectStorageHasUpload,
+} from "../upload/objectStorageUpload.js";
 import { parseUploadFilenameFromMediaUrl } from "../upload/parseUploadFilenameFromMediaUrl.js";
+import { isPrivateMediaUrl } from "../upload/publicUploadOwnership.js";
 import { UPLOADS_DIR } from "../upload/uploadsDir.js";
 
 const VIDEO_EXTENSIONS = new Set([".mp4", ".mov", ".webm", ".m4v"]);
@@ -33,12 +37,20 @@ const looksLikeVideoContainer = (buffer) => {
  * @param {{ mediaType: string; mediaUrl: string }} input
  */
 export async function assertStoredStoryMedia({ mediaType, mediaUrl }) {
+  if (isPrivateMediaUrl(mediaUrl)) {
+    throw new AppError(400, "Укажите корректный URL загруженного файла");
+  }
+
   const filename = parseUploadFilenameFromMediaUrl(mediaUrl);
   if (!filename) {
     throw new AppError(400, "Укажите корректный URL загруженного файла");
   }
 
   if (isObjectStorageUploadEnabled()) {
+    const exists = await objectStorageHasUpload(filename);
+    if (!exists) {
+      throw new AppError(400, "Файл сторис не найден среди загрузок");
+    }
     return;
   }
 

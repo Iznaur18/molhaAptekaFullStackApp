@@ -52,6 +52,7 @@ import { EscrowLedgerEntryModel } from "./EscrowLedgerEntryModel.js";
 import { MoneyIdempotencyRecordModel } from "./MoneyIdempotencyRecordModel.js";
 import { PaymentModel } from "./PaymentModel.js";
 import { PrivateUploadModel } from "./PrivateUploadModel.js";
+import { PublicUploadModel } from "./PublicUploadModel.js";
 import { ShippingCarrierSettingModel } from "./ShippingCarrierSettingModel.js";
 import { ShippingCarrierInfoModel } from "./ShippingCarrierInfoModel.js";
 import OneCExchangeLogModel from "./OneCExchangeLogModel.js";
@@ -125,6 +126,7 @@ export {
   MoneyIdempotencyRecordModel,
   PaymentModel,
   PrivateUploadModel,
+  PublicUploadModel,
   ShippingCarrierSettingModel,
   ShippingCarrierInfoModel,
   OneCExchangeLogModel,

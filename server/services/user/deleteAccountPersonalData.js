@@ -22,6 +22,7 @@ import {
 } from "../../models/index.js";
 import { recalculateProductReviewAggregates } from "../product/productReviewHelpers.js";
 import { deleteUploadFileByUrl } from "../upload/deleteUploadFileByUrl.js";
+
 import { logServerEvent } from "../../utils/logServerEvent.js";
 
 /**
@@ -107,7 +108,6 @@ export async function deleteAccountPersonalData(targetUserId) {
   if (storyIds.length > 0) {
     await UserStoryReportModel.deleteMany({ storyId: { $in: storyIds } });
     await UserStoryViewerModel.deleteMany({ storyId: { $in: storyIds } });
-    await Promise.all(stories.map((story) => deleteUploadFileByUrl(story.mediaUrl)));
     await UserStoryModel.deleteMany({ _id: { $in: storyIds } });
   }
   await UserStoryViewModel.deleteMany({

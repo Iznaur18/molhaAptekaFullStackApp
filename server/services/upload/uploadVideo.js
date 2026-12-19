@@ -1,10 +1,13 @@
 import { unlink } from "node:fs/promises";
 
+import { PUBLIC_UPLOAD_PURPOSE_VIDEO } from "../../constants/publicUploadConstants.js";
 import { AppError } from "../../errors/AppError.js";
 import { logServerEvent } from "../../utils/logServerEvent.js";
 import { buildPublicUploadUrl } from "./buildPublicUploadUrl.js";
+import { deleteUploadFileByUrl } from "./deleteUploadFileByUrl.js";
 import { finalizeUploadedFile } from "./finalizeUploadedFile.js";
 import { prepareUploadedVideoFile } from "./prepareUploadedVideoFile.js";
+import { rememberPublicUploadOwner } from "./publicUploadOwnership.js";
 
 const UPLOAD_REJECTED_MESSAGE =
   "Файл не загружен или тип не разрешён (только MP4, WebM, MOV, HEVC)";
@@ -34,9 +37,10 @@ async function cleanupUploadedOriginal(file) {
  * @param {{
  *   file: import('express').Request['file'];
  *   transcodeOptions: unknown;
+ *   uploaderId: string;
  * }} args
  */
-export async function uploadVideo({ file, transcodeOptions }) {
+export async function uploadVideo({ file, transcodeOptions, uploaderId }) {
   if (!file) {
     throw new AppError(400, UPLOAD_REJECTED_MESSAGE);
   }
@@ -57,6 +61,16 @@ export async function uploadVideo({ file, transcodeOptions }) {
 
   const filename = await finalizeUploadedFile(file);
   const url = buildPublicUploadUrl({ filename });
+  try {
+    await rememberPublicUploadOwner({
+      filename,
+      uploaderId: String(uploaderId),
+      purpose: PUBLIC_UPLOAD_PURPOSE_VIDEO,
+    });
+  } catch (ownerError) {
+    await deleteUploadFileByUrl(url);
+    throw ownerError;
+  }
 
   return {
     url,

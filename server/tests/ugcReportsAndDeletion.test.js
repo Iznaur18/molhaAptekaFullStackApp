@@ -13,6 +13,7 @@ import {
   ProductModel,
   ProductQuestionModel,
   ProductReviewModel,
+  PublicUploadModel,
   UgcReportModel,
   UserDataConfirmationRequestModel,
   UserModel,
@@ -478,6 +479,11 @@ test("удаление аккаунта чистит контент и PII, за
 test("сторис: нет файла и запретная подпись отклоняются, валидное фото проходит", async () => {
   const author = await registerVerified("story-ugc");
   await enablePremiumUser(author.user._id);
+  await PublicUploadModel.create({
+    filename: STORY_JPEG_NAME,
+    uploaderId: author.user._id,
+    purpose: "image",
+  });
 
   const missingFile = await request("/user/stories", {
     method: "POST",

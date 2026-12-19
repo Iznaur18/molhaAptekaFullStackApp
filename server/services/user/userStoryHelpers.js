@@ -24,7 +24,6 @@ import {
 } from "../../models/index.js";
 import { normalizeStoredUploadUrl } from "../upload/buildPublicUploadUrl.js";
 import { canModerateProductsRole } from "../product/productModeration.js";
-import { deleteUploadFileByUrl } from "../upload/deleteUploadFileByUrl.js";
 import { isPremiumActive } from "./premiumAccess.js";
 import { createUserInAppNotification } from "./userInAppNotifications.js";
 
@@ -113,8 +112,8 @@ export async function expireStaleUserStories(now = new Date()) {
     },
   );
 
-  await Promise.all(staleStories.map((story) => deleteUploadFileByUrl(story.mediaUrl)));
-
+  // Файл не удаляем: между проверкой ссылок и unlink может появиться новая
+  // ссылка, а товары/аватары в реестре PublicUpload не участвуют.
   return staleStories.length;
 }
 
@@ -134,7 +133,6 @@ export async function hideUserStoryAndDeleteMedia(storyId) {
   story.status = USER_STORY_STATUS_HIDDEN;
   story.hiddenAt = new Date();
   await story.save();
-  await deleteUploadFileByUrl(story.mediaUrl);
 
   return story;
 }
@@ -383,7 +381,6 @@ export async function deleteOwnUserStory(storyId, userId) {
 
   story.status = USER_STORY_STATUS_EXPIRED;
   await story.save();
-  await deleteUploadFileByUrl(story.mediaUrl);
 }
 
 const REPORTER_PUBLIC_SELECT = "_id userName";
