@@ -22,6 +22,7 @@ export type ProfileHubAccess = {
   canUseInstallment: boolean;
   canUseSubscriptions: boolean;
   canUseWishlist: boolean;
+  canUseBlockedUsers: boolean;
   canUseDataConfirmation: boolean;
   canUsePremium: boolean;
   canUseLoyaltyPoints: boolean;
@@ -73,6 +74,7 @@ export const useProfileHubAccess = (): ProfileHubAccess => {
     canUseInstallment: isProfileReady,
     canUseSubscriptions: isProfileReady,
     canUseWishlist: isProfileReady,
+    canUseBlockedUsers: isProfileReady,
     canUseDataConfirmation: isProfileReady,
     canUsePremium: isProfileReady,
     canUseLoyaltyPoints: isProfileReady,
@@ -141,6 +143,7 @@ export const canAccessProfileSection = (
     auction: hubAccess.canUseAuction,
     subscriptions: hubAccess.canUseSubscriptions,
     wishlist: hubAccess.canUseWishlist,
+    "blocked-users": hubAccess.canUseBlockedUsers,
     "data-confirmation": hubAccess.canUseDataConfirmation,
     premium: hubAccess.canUsePremium,
     "loyalty-points": hubAccess.canUseLoyaltyPoints,

@@ -21,6 +21,7 @@ import UserStoryModel from "./UserStoryModel.js";
 import UserStoryViewModel from "./UserStoryViewModel.js";
 import UserStoryViewerModel from "./UserStoryViewerModel.js";
 import UserStoryReportModel from "./UserStoryReportModel.js";
+import UgcReportModel from "./UgcReportModel.js";
 import ProductCategoryDisplayModel from "./ProductCategoryDisplayModel.js";
 import ProductCategoryModel from "./ProductCategoryModel.js";
 import ProductSearchSynonymModel from "./ProductSearchSynonymModel.js";
@@ -93,6 +94,7 @@ export {
   UserStoryViewModel,
   UserStoryViewerModel,
   UserStoryReportModel,
+  UgcReportModel,
   ProductCategoryDisplayModel,
   ProductCategoryModel,
   ProductSearchSynonymModel,

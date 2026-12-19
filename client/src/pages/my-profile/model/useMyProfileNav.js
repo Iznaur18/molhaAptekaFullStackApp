@@ -106,6 +106,7 @@ export function useMyProfileNav({
   onPopularProductsAdminClick,
   onSubscriptionsClick,
   onWishlistClick,
+  onBlockedUsersClick,
   onDataConfirmationClick,
   onPremiumClick,
   onLoyaltyPointsClick,
@@ -206,6 +207,7 @@ export function useMyProfileNav({
   const canUseShippingCarriers = isProfileReady && Boolean(onShippingCarriersClick);
   const canUseSubscriptions = isProfileReady && Boolean(onSubscriptionsClick);
   const canUseWishlist = isProfileReady && Boolean(onWishlistClick);
+  const canUseBlockedUsers = isProfileReady && Boolean(onBlockedUsersClick);
 
   const navGroups = useMemo(
     () =>
@@ -238,6 +240,7 @@ export function useMyProfileNav({
         canUsePopularProductsAdmin,
         canUseSubscriptions,
         canUseWishlist,
+        canUseBlockedUsers,
         canUseDataConfirmation,
         isUserDataConfirmed,
         canUsePremium,
@@ -292,6 +295,7 @@ export function useMyProfileNav({
         onPopularProductsAdminClick,
         onSubscriptionsClick,
         onWishlistClick,
+        onBlockedUsersClick,
         onDataConfirmationClick,
         onPremiumClick,
         onLoyaltyPointsClick,
@@ -343,6 +347,7 @@ export function useMyProfileNav({
       canUseSearchSynonymsAdmin,
       canUseSubscriptions,
       canUseWishlist,
+      canUseBlockedUsers,
       onAdminOrdersClick,
       onAuctionClick,
       onAppIntroAdminClick,
@@ -381,6 +386,7 @@ export function useMyProfileNav({
       onSearchSynonymsAdminClick,
       onSubscriptionsClick,
       onWishlistClick,
+      onBlockedUsersClick,
       onTabChange,
       pendingDataConfirmationCount,
       pendingIncomingPriceOffersCount,

@@ -7,6 +7,7 @@ import {
 } from "../../constants/productReviewConstants.js";
 import { ProductModel, ProductReviewModel } from "../../models/index.js";
 import { AppError } from "../../errors/AppError.js";
+import { assertUgcPublicationAllowed } from "../ugc/assertUgcPublicationAllowed.js";
 import {
   assertCanSubmitProductReview,
   buildProductReviewSummary,
@@ -134,6 +135,7 @@ export async function submitProductReview({ authorUserId, productId, body }) {
   } catch (validationError) {
     throwFieldError(validationError, "Некорректные данные отзыва");
   }
+  assertUgcPublicationAllowed(text);
 
   try {
     await assertCanSubmitProductReview(authorUserId, productId);
@@ -215,6 +217,7 @@ export async function patchMyProductReview({ authorUserId, productId, body }) {
       throwFieldError(validationError, "Некорректный текст");
     }
   }
+  assertUgcPublicationAllowed(review.text);
 
   await review.save();
   await recalculateProductReviewAggregates(productId);

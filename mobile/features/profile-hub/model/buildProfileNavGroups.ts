@@ -209,6 +209,15 @@ export const buildProfileNavGroups = (
           },
         ];
       }
+      if (sectionId === "blocked-users") {
+        return [
+          {
+            sectionId,
+            label: MY_PROFILE_PAGE_UI.TAB_BLOCKED_USERS,
+            disabled: !access.canUseBlockedUsers,
+          },
+        ];
+      }
       if (sectionId === "data-confirmation" && access.canUseDataConfirmation) {
         return [
           {

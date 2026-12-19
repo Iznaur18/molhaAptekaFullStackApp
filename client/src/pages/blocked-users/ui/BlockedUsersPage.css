@@ -1,0 +1,47 @@
+.blocked-users-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.blocked-users-page__title {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.blocked-users-page__state {
+  margin: 0;
+  color: var(--iz-color-text-muted, #64748b);
+}
+
+.blocked-users-page__state_error {
+  color: var(--iz-color-danger, #b91c1c);
+}
+
+.blocked-users-page__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.blocked-users-page__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--iz-color-border, #e2e8f0);
+  border-radius: 12px;
+}
+
+.blocked-users-page__name {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+}

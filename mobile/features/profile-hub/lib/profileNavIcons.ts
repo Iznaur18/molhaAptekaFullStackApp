@@ -54,6 +54,7 @@ const PROFILE_NAV_ICON_MAP: Partial<Record<ProfileNavIconKey, LucideIcon>> = {
   "installment-sales": Wallet,
   subscriptions: Users,
   wishlist: Heart,
+  "blocked-users": Users,
   "data-confirmation": ShieldCheck,
   premium: Crown,
   "loyalty-points": Sparkles,

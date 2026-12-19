@@ -4,6 +4,8 @@ import { usePendingProductReportsQuery } from "../../../entities/product-report/
 import { ProductReportGroupCard } from "../../../entities/product-report/ui/ProductReportGroupCard.jsx";
 import { usePendingUserStoryReportsQuery } from "../../../entities/user-story/model/usePendingUserStoryReportsQuery.js";
 import { UserStoryReportGroupCard } from "../../../entities/user-story/ui/UserStoryReportGroupCard.jsx";
+import { usePendingUgcReportsQuery } from "../../../entities/ugc-report/model/usePendingUgcReportsQuery.js";
+import { UgcReportGroupCard } from "../../../entities/ugc-report/ui/UgcReportGroupCard.jsx";
 import {
   API_CLIENT_UI,
   PRODUCT_REPORTS_PAGE_UI,
@@ -25,24 +27,49 @@ export function ProductReportsPage({
 }) {
   const productReportsQuery = usePendingProductReportsQuery();
   const storyReportsQuery = usePendingUserStoryReportsQuery();
+  const ugcReportsQuery = usePendingUgcReportsQuery();
 
   const [sectionFilter, setSectionFilter] = useState("");
   const productGroups = productReportsQuery.data?.groups ?? [];
   const storyGroups = storyReportsQuery.data?.groups ?? [];
-  const totalGroupsCount = productGroups.length + storyGroups.length;
-  const visibleProductGroups = sectionFilter === "stories" ? [] : productGroups;
-  const visibleStoryGroups = sectionFilter === "products" ? [] : storyGroups;
-  const visibleGroupsCount = visibleProductGroups.length + visibleStoryGroups.length;
+  const ugcGroups = ugcReportsQuery.data?.groups ?? [];
+  const reviewGroups = ugcGroups.filter((group) => group.targetType === "review");
+  const questionGroups = ugcGroups.filter((group) => group.targetType === "question");
+  const userGroups = ugcGroups.filter((group) => group.targetType === "user");
+  const totalGroupsCount = productGroups.length + storyGroups.length + ugcGroups.length;
+  const visibleProductGroups =
+    sectionFilter && sectionFilter !== "products" ? [] : productGroups;
+  const visibleStoryGroups =
+    sectionFilter && sectionFilter !== "stories" ? [] : storyGroups;
+  const visibleReviewGroups =
+    sectionFilter && sectionFilter !== "reviews" ? [] : reviewGroups;
+  const visibleQuestionGroups =
+    sectionFilter && sectionFilter !== "questions" ? [] : questionGroups;
+  const visibleUserGroups =
+    sectionFilter && sectionFilter !== "users" ? [] : userGroups;
+  const visibleGroupsCount =
+    visibleProductGroups.length +
+    visibleStoryGroups.length +
+    visibleReviewGroups.length +
+    visibleQuestionGroups.length +
+    visibleUserGroups.length;
   const sectionFilterOptions = useMemo(
     () => [
       { value: "", label: PRODUCT_REPORTS_PAGE_UI.SECTION_FILTER_ALL },
       { value: "products", label: PRODUCT_REPORTS_PAGE_UI.SECTION_PRODUCTS },
       { value: "stories", label: PRODUCT_REPORTS_PAGE_UI.SECTION_STORIES },
+      { value: "reviews", label: PRODUCT_REPORTS_PAGE_UI.SECTION_REVIEWS },
+      { value: "questions", label: PRODUCT_REPORTS_PAGE_UI.SECTION_QUESTIONS },
+      { value: "users", label: PRODUCT_REPORTS_PAGE_UI.SECTION_USERS },
     ],
     [],
   );
-  const isLoading = productReportsQuery.isPending || storyReportsQuery.isPending;
-  const queryError = productReportsQuery.error ?? storyReportsQuery.error;
+  const isLoading =
+    productReportsQuery.isPending ||
+    storyReportsQuery.isPending ||
+    ugcReportsQuery.isPending;
+  const queryError =
+    productReportsQuery.error ?? storyReportsQuery.error ?? ugcReportsQuery.error;
   const error =
     queryError instanceof Error
       ? queryError.message
@@ -54,10 +81,15 @@ export function ProductReportsPage({
       await onQueueChanged();
       return;
     }
-    await Promise.all([productReportsQuery.refetch(), storyReportsQuery.refetch()]);
-  }, [onQueueChanged, productReportsQuery, storyReportsQuery]);
+    await Promise.all([
+      productReportsQuery.refetch(),
+      storyReportsQuery.refetch(),
+      ugcReportsQuery.refetch(),
+    ]);
+  }, [onQueueChanged, productReportsQuery, storyReportsQuery, ugcReportsQuery]);
 
-  const isEmpty = productGroups.length === 0 && storyGroups.length === 0;
+  const isEmpty =
+    productGroups.length === 0 && storyGroups.length === 0 && ugcGroups.length === 0;
 
   if (phase === "loading") {
     return (
@@ -165,6 +197,33 @@ export function ProductReportsPage({
               </ul>
             </section>
           ) : null}
+
+          {[
+            [PRODUCT_REPORTS_PAGE_UI.SECTION_REVIEWS, visibleReviewGroups],
+            [PRODUCT_REPORTS_PAGE_UI.SECTION_QUESTIONS, visibleQuestionGroups],
+            [PRODUCT_REPORTS_PAGE_UI.SECTION_USERS, visibleUserGroups],
+          ].map(([title, groups]) =>
+            groups.length > 0 ? (
+              <section
+                key={title}
+                className="product-reports-page__section"
+                aria-label={title}
+              >
+                <h2 className="product-reports-page__section-title">{title}</h2>
+                <ul className="product-reports-page__list" role="list">
+                  {groups.map((group) => (
+                    <li key={`${group.targetType}:${group.targetId}`} role="listitem">
+                      <UgcReportGroupCard
+                        group={group}
+                        onResolved={() => void reloadQueue()}
+                        onOpenUser={(userId) => onSellerNameClick?.(userId)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null,
+          )}
         </>
       )}
     </div>

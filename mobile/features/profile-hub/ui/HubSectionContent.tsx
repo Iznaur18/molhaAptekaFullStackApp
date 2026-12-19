@@ -1,4 +1,5 @@
 import { WishlistPage } from "@/features/wishlist-page/ui/WishlistPage";
+import { BlockedUsersPage } from "@/features/blocked-users-page/ui/BlockedUsersPage";
 import { SubscriptionsPage } from "@/features/subscriptions-page/ui/SubscriptionsPage";
 import { MyOrdersPage } from "@/features/my-orders-page/ui/MyOrdersPage";
 import { MyProductsPage } from "@/features/my-products-page/ui/MyProductsPage";
@@ -50,6 +51,8 @@ export const HubSectionContent = ({
       return <ProfileOverviewPage />;
     case "wishlist":
       return <WishlistPage />;
+    case "blocked-users":
+      return <BlockedUsersPage />;
     case "subscriptions":
       return <SubscriptionsPage />;
     case "my-products":

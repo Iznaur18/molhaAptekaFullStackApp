@@ -42,6 +42,7 @@ import {
   PROFILE_TAB_POPULAR_PRODUCTS_ADMIN,
   PROFILE_TAB_SUBSCRIPTIONS,
   PROFILE_TAB_WISHLIST,
+  PROFILE_TAB_BLOCKED_USERS,
 } from "./profileTabs.js";
 
 /** @typedef {import("../../../shared/lib/homeMainViewPaths.js").HomeMainView} HomeMainView */
@@ -55,6 +56,7 @@ export const PROFILE_TAB_TO_MAIN_VIEW = {
   [PROFILE_TAB_AUCTION]: "auction",
   [PROFILE_TAB_SUBSCRIPTIONS]: "subscriptions",
   [PROFILE_TAB_WISHLIST]: "wishlist",
+  [PROFILE_TAB_BLOCKED_USERS]: "blocked-users",
   [PROFILE_TAB_DATA_CONFIRMATION]: "data-confirmation",
   [PROFILE_TAB_PREMIUM]: "premium",
   [PROFILE_TAB_LOYALTY_POINTS]: "loyalty-points",

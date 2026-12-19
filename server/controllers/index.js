@@ -258,6 +258,17 @@ import {
   resolveProductReportsForProductController,
 } from "./Product/productReportControllers.js";
 import {
+  submitProductReviewReportController,
+  getMyProductReviewReportStatusController,
+  submitProductQuestionReportController,
+  getMyProductQuestionReportStatusController,
+  submitUserReportController,
+  getMyUserReportStatusController,
+  getPendingUgcReportsController,
+  getPendingUgcReportsCountController,
+  resolveUgcReportsController,
+} from "./Ugc/ugcReportControllers.js";
+import {
   submitProductPriceOfferController,
   patchMyProductPriceOfferController,
   cancelMyProductPriceOfferController,
@@ -602,6 +613,15 @@ export {
   getPendingProductReportsController,
   getPendingProductReportsCountController,
   resolveProductReportsForProductController,
+  submitProductReviewReportController,
+  getMyProductReviewReportStatusController,
+  submitProductQuestionReportController,
+  getMyProductQuestionReportStatusController,
+  submitUserReportController,
+  getMyUserReportStatusController,
+  getPendingUgcReportsController,
+  getPendingUgcReportsCountController,
+  resolveUgcReportsController,
   submitProductPriceOfferController,
   patchMyProductPriceOfferController,
   cancelMyProductPriceOfferController,

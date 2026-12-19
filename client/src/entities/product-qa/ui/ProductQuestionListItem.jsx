@@ -28,6 +28,8 @@ function formatQaDate(value) {
  *   isAnswerPending?: boolean;
  *   isActionPending?: boolean;
  *   answerError?: string;
+ *   canReport?: boolean;
+ *   onReport?: (questionId: string) => void;
  * }} props
  */
 export function ProductQuestionListItem({
@@ -39,6 +41,8 @@ export function ProductQuestionListItem({
   isAnswerPending = false,
   isActionPending = false,
   answerError = "",
+  canReport = false,
+  onReport,
 }) {
   const [isAnswerOpen, setIsAnswerOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
@@ -98,6 +102,16 @@ export function ProductQuestionListItem({
 
       {isPending && question.isMine && !isSeller ? (
         <p className="product-qa-item__hint">{PRODUCT_QA_UI.PENDING_HINT}</p>
+      ) : null}
+
+      {canReport && onReport && !question.isMine ? (
+        <button
+          type="button"
+          className="product-qa-item__action"
+          onClick={() => onReport(question._id)}
+        >
+          Пожаловаться
+        </button>
       ) : null}
 
       {(canAnswer || canHide || canDelete) && !isAnswerOpen ? (

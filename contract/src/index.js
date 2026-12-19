@@ -127,6 +127,25 @@ export {
   PRODUCT_REPORT_RESOLUTIONS,
   PRODUCT_REPORT_STAFF_NOTE_MAX_CHARS,
 } from "./productReport.js";
+export {
+  inspectUgcPublicationText,
+  normalizeUgcPublicationText,
+  UGC_PUBLICATION_BLOCKED_MESSAGE,
+} from "./ugcPublicationFilter.js";
+export {
+  submitUgcReportBodySchema,
+  resolveUgcReportsBodySchema,
+  ugcReportIdParamsSchema,
+  productReviewReportParamsSchema,
+  productQuestionReportParamsSchema,
+  UGC_REPORT_TARGET_REVIEW,
+  UGC_REPORT_TARGET_QUESTION,
+  UGC_REPORT_TARGET_USER,
+  UGC_REPORT_TARGET_TYPES,
+  UGC_REPORT_RESOLUTION_DISMISS,
+  UGC_REPORT_RESOLUTION_HIDE,
+  UGC_REPORT_RESOLUTIONS,
+} from "./ugcReport.js";
 export { rejectProductModerationBodySchema } from "./productModeration.js";
 export {
   productModerationTrustParamsSchema,

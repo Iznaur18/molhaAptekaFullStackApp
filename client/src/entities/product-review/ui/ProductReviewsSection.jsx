@@ -6,6 +6,8 @@ import { PRODUCT_REVIEW_UI } from "../../../shared/config/appUiCopy.js";
 import { ProductReviewForm } from "./ProductReviewForm.jsx";
 import { ProductReviewListItem } from "./ProductReviewListItem.jsx";
 import { ProductReviewSummary } from "./ProductReviewSummary.jsx";
+import { ReportUgcModal } from "../../ugc-report/ui/ReportUgcModal.jsx";
+import { submitProductReviewReport } from "../../ugc-report/api/ugcReportApi.js";
 
 import "./ProductReviewsSection.css";
 
@@ -52,6 +54,9 @@ export function ProductReviewsSection({
   const { submitMutation } = useProductReviewMutations(productId);
   const summary = summaryQuery.data ?? null;
   const [errorMessage, setErrorMessage] = useState("");
+  const [reportReviewId, setReportReviewId] = useState(
+    /** @type {string | null} */ (null),
+  );
   const isSubmitting = submitMutation.isPending;
   const lastPushedStatsRef = useRef(
     /** @type {{ averageRating: number; reviewCount: number } | null} */ (null),
@@ -231,7 +236,17 @@ export function ProductReviewsSection({
         <ul className="product-reviews-section__list">
           {otherReviews.map((review) => (
             <li key={review._id}>
-              <ProductReviewListItem review={review} />
+              <ProductReviewListItem
+                review={review}
+                canReport={isAuthorized}
+                onReport={(reviewId) => {
+                  if (!isAuthorized) {
+                    onRequestLogin();
+                    return;
+                  }
+                  setReportReviewId(reviewId);
+                }}
+              />
             </li>
           ))}
         </ul>
@@ -247,6 +262,16 @@ export function ProductReviewsSection({
           {isLoadingMore ? PRODUCT_REVIEW_UI.LOADING : PRODUCT_REVIEW_UI.LOAD_MORE}
         </button>
       ) : null}
+
+      <ReportUgcModal
+        isOpen={Boolean(reportReviewId)}
+        title="Пожаловаться на отзыв"
+        onSubmit={(reportText) =>
+          submitProductReviewReport(productId, String(reportReviewId), reportText)
+        }
+        onClose={() => setReportReviewId(null)}
+        onSubmitted={() => setReportReviewId(null)}
+      />
     </section>
   );
 }

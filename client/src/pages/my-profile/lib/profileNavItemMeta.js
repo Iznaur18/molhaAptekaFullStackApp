@@ -53,6 +53,7 @@ export const PROFILE_NAV_ITEM_META = {
   "installment-sales": { icon: Wallet },
   subscriptions: { icon: Users },
   wishlist: { icon: Heart },
+  "blocked-users": { icon: Users },
   "data-confirmation": { icon: ShieldCheck },
   premium: { icon: Crown },
   "loyalty-points": { icon: Sparkles },

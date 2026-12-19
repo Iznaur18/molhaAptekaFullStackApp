@@ -19,6 +19,7 @@ import {
 import { buildProductPatchSet } from "./buildProductPatchSet.js";
 import { formatLogError, logServerEvent } from "../../utils/logServerEvent.js";
 import { resetBuyNFreeProgressForProduct } from "./applyBuyNFreeFields.js";
+import { assertUgcPublicationAllowed } from "../ugc/assertUgcPublicationAllowed.js";
 import {
   loadProductWithSellerSnapshot,
   runProductPatchSideEffects,
@@ -75,6 +76,13 @@ export async function patchMyProduct({ userId, productId, body }) {
   const existing = await ProductModel.findOne(ownerFilter);
   if (!existing) {
     throw new AppError(404, "Товар не найден или нет прав на изменение");
+  }
+
+  if (body?.productName != null || body?.productDescription != null) {
+    assertUgcPublicationAllowed(
+      body.productName ?? existing.productName,
+      body.productDescription ?? existing.productDescription,
+    );
   }
 
   if (

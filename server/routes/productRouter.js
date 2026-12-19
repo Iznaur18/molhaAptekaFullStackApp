@@ -59,6 +59,13 @@ import {
   getPendingProductReportsController,
   getPendingProductReportsCountController,
   resolveProductReportsForProductController,
+  submitProductReviewReportController,
+  getMyProductReviewReportStatusController,
+  submitProductQuestionReportController,
+  getMyProductQuestionReportStatusController,
+  getPendingUgcReportsController,
+  getPendingUgcReportsCountController,
+  resolveUgcReportsController,
   submitProductPriceOfferController,
   patchMyProductPriceOfferController,
   cancelMyProductPriceOfferController,
@@ -145,6 +152,10 @@ import {
   rejectProductModerationValidation,
   submitProductReportValidation,
   resolveProductReportsValidation,
+  submitUgcReportValidation,
+  resolveUgcReportsValidation,
+  productReviewReportParamsValidation,
+  productQuestionReportParamsValidation,
   submitProductPriceOfferValidation,
   patchProductPriceOfferValidation,
   productPriceOfferIdParamValidation,
@@ -685,6 +696,25 @@ router.patch(
   resolveProductReportsForProductController,
 );
 router.get(
+  "/ugc-reports/pending/count",
+  checkAuthMW,
+  checkProductModeratorMW,
+  getPendingUgcReportsCountController,
+);
+router.get(
+  "/ugc-reports/pending",
+  checkAuthMW,
+  checkProductModeratorMW,
+  getPendingUgcReportsController,
+);
+router.patch(
+  "/ugc-reports/:reportId/resolve",
+  checkAuthMW,
+  checkProductModeratorMW,
+  resolveUgcReportsValidation,
+  resolveUgcReportsController,
+);
+router.get(
   "/:productId/installment-program",
   checkOptionalAuthMW,
   productIdParamValidation,
@@ -817,6 +847,20 @@ router.delete(
   deleteMyProductReviewController,
 );
 router.get(
+  "/:productId/reviews/:reviewId/report/me",
+  checkAuthMW,
+  productReviewReportParamsValidation,
+  getMyProductReviewReportStatusController,
+);
+router.post(
+  "/:productId/reviews/:reviewId/report",
+  checkAuthMW,
+  productReportRateLimiter,
+  productReviewReportParamsValidation,
+  submitUgcReportValidation,
+  submitProductReviewReportController,
+);
+router.get(
   "/:productId/questions/summary",
   productIdParamValidation,
   checkOptionalAuthMW,
@@ -855,6 +899,20 @@ router.delete(
   checkAuthMW,
   productQuestionIdParamValidation,
   deleteMyProductQuestionController,
+);
+router.get(
+  "/:productId/questions/:questionId/report/me",
+  checkAuthMW,
+  productQuestionReportParamsValidation,
+  getMyProductQuestionReportStatusController,
+);
+router.post(
+  "/:productId/questions/:questionId/report",
+  checkAuthMW,
+  productReportRateLimiter,
+  productQuestionReportParamsValidation,
+  submitUgcReportValidation,
+  submitProductQuestionReportController,
 );
 router.get(
   "/:productId/report/me",

@@ -44,6 +44,7 @@ export function buildProfileNavGroups({
   canUsePopularProductsAdmin,
   canUseSubscriptions,
   canUseWishlist,
+  canUseBlockedUsers,
   canUseDataConfirmation,
   isUserDataConfirmed,
   canUsePremium,
@@ -98,6 +99,7 @@ export function buildProfileNavGroups({
   onPopularProductsAdminClick,
   onSubscriptionsClick,
   onWishlistClick,
+  onBlockedUsersClick,
   onDataConfirmationClick,
   onPremiumClick,
   onLoyaltyPointsClick,
@@ -214,6 +216,12 @@ export function buildProfileNavGroups({
             label: MY_PROFILE_PAGE_UI.TAB_WISHLIST,
             disabled: !canUseWishlist,
             onClick: () => selectTab("wishlist", onWishlistClick),
+          },
+          {
+            tab: "blocked-users",
+            label: MY_PROFILE_PAGE_UI.TAB_BLOCKED_USERS,
+            disabled: !canUseBlockedUsers,
+            onClick: () => selectTab("blocked-users", onBlockedUsersClick),
           },
           ...(canUseDataConfirmation
             ? [

@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { PRODUCT_REPORTS_PAGE_UI } from "@/shared/config";
 import { useProductReportsPageStyles } from "@/shared/theme/productReportsPageStyles";
 
-type SectionFilter = "" | "products" | "stories";
+type SectionFilter = "" | "products" | "stories" | "reviews" | "questions" | "users";
 
 type ProductReportsToolbarProps = {
   sectionFilter: SectionFilter;
@@ -15,6 +15,9 @@ const SECTION_FILTER_OPTIONS: Array<{ value: SectionFilter; label: string }> = [
   { value: "", label: PRODUCT_REPORTS_PAGE_UI.SECTION_FILTER_ALL },
   { value: "products", label: PRODUCT_REPORTS_PAGE_UI.SECTION_PRODUCTS },
   { value: "stories", label: PRODUCT_REPORTS_PAGE_UI.SECTION_STORIES },
+  { value: "reviews", label: PRODUCT_REPORTS_PAGE_UI.SECTION_REVIEWS },
+  { value: "questions", label: PRODUCT_REPORTS_PAGE_UI.SECTION_QUESTIONS },
+  { value: "users", label: PRODUCT_REPORTS_PAGE_UI.SECTION_USERS },
 ];
 
 export const ProductReportsToolbar = ({

@@ -95,6 +95,7 @@ export function AccountMainContent({
   handleSubscriptionsFromProfile,
   handleFollowersFromProfile,
   handleWishlistFromProfile,
+  handleBlockedUsersFromProfile,
   refreshUserProfileActionBadgeCounts,
   refreshPendingModerationCount,
   refreshPendingIntroAdModerationCount,
@@ -257,6 +258,7 @@ export function AccountMainContent({
         onSubscriptionsClick={isAuthorized ? handleSubscriptionsFromProfile : undefined}
         onFollowersClick={isAuthorized ? handleFollowersFromProfile : undefined}
         onWishlistClick={isAuthorized ? handleWishlistFromProfile : undefined}
+        onBlockedUsersClick={isAuthorized ? handleBlockedUsersFromProfile : undefined}
         pendingModerationCount={pendingModerationCount}
         pendingIntroAdModerationCount={pendingIntroAdModerationCount}
         pendingSellerPersonalCategoryModerationCount={

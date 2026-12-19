@@ -147,6 +147,13 @@ import {
   submitUserStoryReportValidation,
   resolveUserStoryReportsValidation,
 } from "./user/userStoryValidation.js";
+import {
+  submitUgcReportValidation,
+  resolveUgcReportsValidation,
+  productReviewReportParamsValidation,
+  productQuestionReportParamsValidation,
+  ugcReportIdParamValidation,
+} from "./ugc/ugcReportValidation.js";
 
 import {
   productCategorySlugParamValidation,
@@ -307,6 +314,11 @@ export {
   createUserStoryValidation,
   submitUserStoryReportValidation,
   resolveUserStoryReportsValidation,
+  submitUgcReportValidation,
+  resolveUgcReportsValidation,
+  productReviewReportParamsValidation,
+  productQuestionReportParamsValidation,
+  ugcReportIdParamValidation,
   productCategorySlugParamValidation,
   patchProductCategoryDisplayValidation,
   patchProductCategoryNodeDisplayValidation,

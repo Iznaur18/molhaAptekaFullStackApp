@@ -13,6 +13,7 @@ import {
 import { ProductModel, ProductQuestionModel, UserModel } from "../../models/index.js";
 import { AppError } from "../../errors/AppError.js";
 import { canModerateProductsRole } from "../../utils/productModeration.js";
+import { assertUgcPublicationAllowed } from "../ugc/assertUgcPublicationAllowed.js";
 import { createUserInAppNotification } from "../user/userInAppNotifications.js";
 import { logServerEvent } from "../../utils/logServerEvent.js";
 import {
@@ -188,6 +189,7 @@ export async function askProductQuestion({ authorUserId, productId, body }) {
   if (!text) {
     throw new AppError(400, "Введите вопрос");
   }
+  assertUgcPublicationAllowed(text);
 
   const product = await ProductModel.findById(productId)
     .select("productSeller productModerationStatus productQaEnabled")
@@ -291,6 +293,7 @@ export async function answerProductQuestion({
   if (!text) {
     throw new AppError(400, "Введите ответ");
   }
+  assertUgcPublicationAllowed(text);
 
   const product = await ProductModel.findById(productId).select("productSeller").lean();
 

@@ -48,7 +48,7 @@ export const FaqScreen = () => {
                   key={item.id}
                   item={item}
                   expanded={expandedId === item.id}
-                  href={linksByItemId.get(item.id) ?? null}
+                  href={linksByItemId.get(item.id) ?? item.href ?? null}
                   isAdmin={isAdmin}
                   onToggle={() => handleToggle(item.id)}
                 />

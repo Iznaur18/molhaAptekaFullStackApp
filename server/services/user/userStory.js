@@ -19,6 +19,8 @@ import {
   normalizeUserStoryMediaType,
   resolvePendingUserStoryReports,
 } from "./userStoryHelpers.js";
+import { assertUgcPublicationAllowed } from "../ugc/assertUgcPublicationAllowed.js";
+import { assertStoredStoryMedia } from "../ugc/assertStoredStoryMedia.js";
 
 /**
  * @param {{ viewerUserId: string | null }} input
@@ -81,6 +83,8 @@ export async function createUserStory({ authorUserId, body }) {
   const mediaType = normalizeUserStoryMediaType(body?.mediaType);
   const mediaUrl = String(body?.mediaUrl ?? "").trim();
   const captionText = String(body?.captionText ?? "").trim();
+  assertUgcPublicationAllowed(captionText);
+  await assertStoredStoryMedia({ mediaType, mediaUrl });
 
   try {
     const story = await createUserStoryRecord({

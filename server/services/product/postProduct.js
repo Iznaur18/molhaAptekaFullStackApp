@@ -20,6 +20,7 @@ import { assertSellerCanCreateProduct } from "./sellerProductsLimit.js";
 import { notifyFollowersOfSellerNewCatalogProduct } from "../user/userFollowHelpers.js";
 import { notifyFollowersOfSellerProductDiscount } from "./productDiscount.js";
 import { resolveProductStockQuantityForWrite } from "./productStock.js";
+import { assertUgcPublicationAllowed } from "../ugc/assertUgcPublicationAllowed.js";
 import {
   assertProductOldPricePair,
   normalizeProductOldPriceRub,
@@ -200,6 +201,7 @@ export async function postProduct({
 }) {
   const { productName, productDescription, productIsAvailable, productAuctionEnabled } =
     body;
+  assertUgcPublicationAllowed(productName, productDescription);
 
   const { productPrice, productOldPrice } = resolveCreatePrices(body);
 

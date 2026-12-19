@@ -1,7 +1,7 @@
 import { LEGAL_CONTACT_EMAIL } from "../../legal/model/legalSharedConstants.js";
 
 /**
- * @typedef {{ id: string; question: string; answer: string }} FaqItem
+ * @typedef {{ id: string; question: string; answer: string; href?: string }} FaqItem
  * @typedef {{ id: string; title: string; items: FaqItem[] }} FaqSection
  */
 
@@ -507,7 +507,7 @@ export const FAQ_SECTIONS = [
         id: "delete-account",
         question: "Как удалить аккаунт?",
         answer:
-          "«Мой профиль» → «Удалить аккаунт». Подтвердите действие вводом указанного слова. Безвозвратно удалятся профиль, товары, отзывы, подписки, избранное и корзина. История заказов и договоры рассрочки сохраняются по требованиям отчётности. Восстановление невозможно.",
+          "«Мой профиль» → «Удалить аккаунт». Подтвердите действие вводом указанного слова. Безвозвратно удалятся профиль, товары, отзывы, вопросы, сторис, подписки, избранное и корзина. История заказов и договоры рассрочки сохраняются по требованиям отчётности. Восстановление невозможно.",
       },
       {
         id: "legal-documents",
@@ -543,6 +543,7 @@ export const FAQ_SECTIONS = [
         id: "support",
         question: "Как связаться с поддержкой?",
         answer: `Напишите на ${LEGAL_CONTACT_EMAIL} с email вашего аккаунта и кратким описанием проблемы. Укажите номер заказа или ссылку на товар, если вопрос по сделке.`,
+        href: `mailto:${LEGAL_CONTACT_EMAIL}`,
       },
     ],
   },
