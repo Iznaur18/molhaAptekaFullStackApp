@@ -39,6 +39,7 @@ import { AffiliatePercentModal } from "@/entities/product/ui/AffiliatePercentMod
 import { ProductLoyaltyPointsModal } from "@/entities/product/ui/ProductLoyaltyPointsModal";
 import { ProductBuyNFreeModal } from "@/entities/product/ui/ProductBuyNFreeModal";
 import { ProductPointsSaleModal } from "@/entities/product/ui/ProductPointsSaleModal";
+import { isDimColorScheme } from "@izibuy/design-tokens";
 import {
   PRODUCT_POINTS_SALE_PROMOTION_FORBIDDEN_MESSAGE,
   isProductPointsSaleActive,
@@ -47,7 +48,7 @@ import { ProductOutOfStockLabelModal } from "@/entities/product/ui/ProductOutOfS
 import { ProductManageToggleRow } from "@/entities/product/ui/ProductManageToggleRow";
 import { ProductPromotionModalTabs } from "@/features/product-promotion/ui/ProductPromotionModalTabs";
 import { PRODUCT_CARD_UI, PRODUCT_PROMOTION_UI } from "@/shared/config";
-import { useAppTheme } from "@/shared/theme/AppThemeProvider";
+import { useAppThemeSettings } from "@/shared/theme/AppThemeProvider";
 import { useProductPromotionModalStyles } from "@/shared/theme/modalChromeStyles";
 import { ProductModalShell } from "@/shared/ui/ProductModalShell";
 import { ScreenErrorState, ScreenLoadingState } from "@/shared/ui/ScreenStates";
@@ -200,7 +201,7 @@ export const ProductPromotionModal = ({
   onInstallmentProgramSaved,
 }: ProductPromotionModalProps) => {
   const styles = useProductPromotionModalStyles();
-  const theme = useAppTheme();
+  const { theme, colorScheme } = useAppThemeSettings();
   const { width: windowWidth } = useWindowDimensions();
   /** Паритет web `@media (max-width: 480px)` — чипы срока в колонку. */
   const durationRowStacked = windowWidth <= 480;
@@ -443,8 +444,9 @@ export const ProductPromotionModal = ({
               <Text
                 style={[
                   styles.summaryTotalValue,
-                  selectedTier === PRODUCT_PROMOTION_TIER_BANNER && {
-                    color: theme.colors.danger,
+                  {
+                    color: getProductPromotionTierChrome(selectedTier, theme.colors)
+                      .badgeText,
                   },
                 ]}
               >
@@ -472,7 +474,22 @@ export const ProductPromotionModal = ({
         <View style={styles.payToggle}>
           <ProductManageToggleRow
             title={PRODUCT_PROMOTION_UI.PAY_WITH_POINTS_LABEL}
-            description={`${PRODUCT_PROMOTION_UI.PAY_WITH_POINTS_HINT}. ${PRODUCT_PROMOTION_UI.POINTS_BALANCE(loyaltyPointsAvailable)}`}
+            description={
+              <>
+                {PRODUCT_PROMOTION_UI.PAY_WITH_POINTS_HINT}. Доступно:{" "}
+                <Text
+                  style={{
+                    color: isDimColorScheme(colorScheme)
+                      ? "#ffffff"
+                      : theme.colors.text,
+                    fontWeight: "700",
+                  }}
+                >
+                  {loyaltyPointsAvailable}
+                </Text>{" "}
+                баллов
+              </>
+            }
             checked={payWithPoints}
             disabled={isSubmitting}
             onCheckedChange={(next) => {

@@ -60,6 +60,35 @@ test("RaffleProductsPage: web parity hero/organizers/progress/manage", () => {
   assert.match(styles, /headerCardWide:/);
   assert.match(styles, /progressWide:/);
   assert.match(layout, /summarySideHeaderMarginTopWide: 0/);
+  assert.match(layout, /descriptionDesktopMarginTop: 0/);
+  assert.match(styles, /summarySideChildFlush/);
+  assert.match(page, /lucide-react-native\/icons\/shopping-bag/);
+  assert.match(page, /lucide-react-native\/icons\/users/);
+  assert.match(styles, /statBody:/);
+  assert.match(styles, /statIcon:/);
+  assert.match(styles, /textAlign: "left"/);
+  {
+    const webPage = readFileSync(
+      join(MOBILE_ROOT, "../client/src/pages/raffle/ui/RaffleProductsPage.jsx"),
+      "utf8",
+    );
+    assert.match(webPage, /ShoppingBag/);
+    assert.match(webPage, /\bUsers\b/);
+    assert.match(webPage, /stat-body/);
+  }
+  {
+    const css = readFileSync(
+      join(MOBILE_ROOT, "../client/src/pages/raffle/ui/RaffleProductsPage.css"),
+      "utf8",
+    );
+    assert.match(css, /summary-description-desktop[\s\S]*margin:\s*0/);
+    /* Desktop margin:0 должен быть ПОСЛЕ базового progress margin 1rem. */
+    const baseIdx = css.indexOf(".raffle-products-page__progress {");
+    const desktopFlushIdx = css.indexOf(
+      "После базового margin — иначе 1rem снизу бьёт desktop gap",
+    );
+    assert.ok(baseIdx >= 0 && desktopFlushIdx > baseIdx);
+  }
   assert.match(page, /Чипы на всю ширину/);
   assert.match(media, /blurBackground/);
   assert.match(media, /mediaBlurBgVideo/);

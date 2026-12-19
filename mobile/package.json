@@ -113,6 +113,7 @@
     "test:users-page-layout": "node --test scripts/users-page-layout.test.mjs",
     "test:raffle-featured-slide": "node --test scripts/raffle-featured-slide-layout.test.mjs",
     "test:raffle-featured-banner": "npm run build --prefix ../packages/shared-lib && node --test scripts/raffle-featured-banner-layout.test.mjs",
+    "test:raffle-products-page-parity": "node --test scripts/raffle-products-page-parity.test.mjs",
     "test:catalog-tier3-banner": "npm run build --prefix ../packages/shared-lib && node --test scripts/catalog-tier3-banner.test.mjs",
     "test:product-card-promotion-frame": "node --test scripts/product-card-promotion-frame.test.mjs",
     "test:user-profile-parity": "node --test scripts/user-profile-parity.test.mjs",

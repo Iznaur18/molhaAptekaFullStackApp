@@ -48,8 +48,10 @@ export const ProductDetailsFeatureCard = ({
         />
       </View>
       <View style={styles.textWrap}>
-        <Text style={[styles.title, isDark && styles.titleDark]}>{title}</Text>
-        <Text style={styles.subtitle}>{subtitle}</Text>
+        {title ? (
+          <Text style={[styles.title, isDark && styles.titleDark]}>{title}</Text>
+        ) : null}
+        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
       <View style={[styles.chevronWrap, { opacity: FC.chevronOpacity }]}>
         <ChevronRight

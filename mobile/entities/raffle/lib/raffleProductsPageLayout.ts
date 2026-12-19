@@ -25,9 +25,11 @@ export const RAFFLE_PRODUCTS_PAGE_LAYOUT = {
   progressPaddingWideHorizontal: 11,
   statsGapWide: 6,
   statPaddingWideVertical: 7,
-  statPaddingWideHorizontal: 6,
+  /** web desktop padding ~0.55rem horizontal with icon row. */
+  statPaddingWideHorizontal: 9,
   productsBlockMarginTop: 10,
   manageDesktopMarginBottom: 14,
   descriptionMarginBottom: 12,
-  descriptionDesktopMarginTop: 9,
+  /** web summary-description-desktop margin: 0 — только gap summary-side. */
+  descriptionDesktopMarginTop: 0,
 } as const;

@@ -1,4 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
+import ShoppingBag from "lucide-react-native/icons/shopping-bag";
+import Users from "lucide-react-native/icons/users";
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
 import {
   ActivityIndicator,
@@ -10,6 +12,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ThemedRefreshControl } from "@/shared/ui/ThemedRefreshControl";
+import { useAppTheme } from "@/shared/theme/AppThemeProvider";
 
 import { useUserAccess } from "@/entities/access/model/useUserAccess";
 import { buildFeaturedRaffleProgress } from "@/entities/raffle/lib/buildFeaturedRaffleProgressLabel";
@@ -93,9 +96,14 @@ const RaffleProductsProgressBlock = ({
   onOpenParticipants: () => void;
 }) => {
   const styles = useRaffleProductsPageStyles();
+  const theme = useAppTheme();
   return (
     <View
-      style={[styles.progress, isWide && styles.progressWide]}
+      style={[
+        styles.progress,
+        isWide && styles.progressWide,
+        isWide && styles.summarySideChildFlush,
+      ]}
       accessibilityLabel={progressUi.label}
     >
       <View
@@ -118,14 +126,25 @@ const RaffleProductsProgressBlock = ({
       ) : null}
 
       <View style={[styles.stats, isWide && styles.statsWide]}>
-        <View style={[styles.stat, styles.statAccent, isWide && styles.statWide]}>
-          <Text style={styles.statLabel}>{RAFFLE_FEATURED_BANNER_UI.STAT_SOLD}</Text>
-          <Text style={[styles.statValue, styles.statValueAccent]}>
-            {RAFFLE_FEATURED_BANNER_UI.STAT_SOLD_VALUE(
-              progressUi.progress,
-              progressUi.target,
-            )}
-          </Text>
+        <View style={[styles.stat, isWide && styles.statWide]}>
+          <View style={[styles.statIcon, styles.statIconAccent]}>
+            <ShoppingBag
+              size={18}
+              strokeWidth={2.25}
+              color={theme.colors.action}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+            />
+          </View>
+          <View style={styles.statBody}>
+            <Text style={styles.statLabel}>{RAFFLE_FEATURED_BANNER_UI.STAT_SOLD}</Text>
+            <Text style={[styles.statValue, styles.statValueAccent]}>
+              {RAFFLE_FEATURED_BANNER_UI.STAT_SOLD_VALUE(
+                progressUi.progress,
+                progressUi.target,
+              )}
+            </Text>
+          </View>
         </View>
         <Pressable
           style={[styles.stat, isWide && styles.statWide]}
@@ -135,15 +154,22 @@ const RaffleProductsProgressBlock = ({
           )}
           onPress={onOpenParticipants}
         >
-          <Text style={styles.statLabel}>
-            {RAFFLE_FEATURED_BANNER_UI.STAT_PARTICIPANTS}
-          </Text>
-          <Text style={styles.statValue}>{progressUi.participantsCount}</Text>
+          <View style={styles.statIcon}>
+            <Users
+              size={18}
+              strokeWidth={2.25}
+              color="rgba(255,255,255,0.72)"
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+            />
+          </View>
+          <View style={styles.statBody}>
+            <Text style={styles.statLabel}>
+              {RAFFLE_FEATURED_BANNER_UI.STAT_PARTICIPANTS}
+            </Text>
+            <Text style={styles.statValue}>{progressUi.participantsCount}</Text>
+          </View>
         </Pressable>
-        <View style={[styles.stat, isWide && styles.statWide]}>
-          <Text style={styles.statLabel}>{RAFFLE_FEATURED_BANNER_UI.STAT_GOAL}</Text>
-          <Text style={styles.statValue}>{progressUi.target}</Text>
-        </View>
       </View>
     </View>
   );
@@ -382,7 +408,13 @@ export const RaffleProductsPage = () => {
         {progressUi ? (
           <View style={[styles.summarySide, isWide && styles.summarySideWide]}>
             {isWide ? (
-              <View style={[styles.headerCard, styles.headerCardWide]}>
+              <View
+                style={[
+                  styles.headerCard,
+                  styles.headerCardWide,
+                  styles.summarySideChildFlush,
+                ]}
+              >
                 <RaffleProductsSummaryCopy
                   raffle={raffle}
                   showManage={false}
@@ -397,7 +429,13 @@ export const RaffleProductsPage = () => {
               onOpenParticipants={openParticipants}
             />
             {isWide && description ? (
-              <Text style={[styles.description, styles.descriptionDesktop]}>
+              <Text
+                style={[
+                  styles.description,
+                  styles.descriptionDesktop,
+                  styles.summarySideChildFlush,
+                ]}
+              >
                 {description}
               </Text>
             ) : null}
