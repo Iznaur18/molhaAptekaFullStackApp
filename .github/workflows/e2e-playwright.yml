@@ -25,6 +25,7 @@ on:
       - "mobile/**"
       - ".github/workflows/b27c3-prod-correctness.yml"
       - ".github/workflows/mobile-checks.yml"
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
