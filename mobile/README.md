@@ -6,7 +6,7 @@ Roadmap: [`docs/clients/mobile-development.md`](../docs/clients/mobile-developme
 
 ## Требования
 
-- Node.js 20+
+- Node.js 24.24.0 (корневой `engines`)
 - Dev UI: **web** (`npm run web`) или **Expo Go** SDK 54 на телефоне в той же LAN
 - Dev client (полный native): [`docs/SAMSUNG-ANDROID-DEV.md`](docs/SAMSUNG-ANDROID-DEV.md)
 - Запущенный `server/` на порту **4444**
@@ -15,8 +15,9 @@ Roadmap: [`docs/clients/mobile-development.md`](../docs/clients/mobile-developme
 ## Установка
 
 ```bash
+# из корня монорепозитория — канонический lock: корневой package-lock.json
+npm ci
 cd mobile
-npm install
 cp .env.example .env
 # отредактируй EXPO_PUBLIC_API_URL — LAN IP хоста, не 127.0.0.1
 ```

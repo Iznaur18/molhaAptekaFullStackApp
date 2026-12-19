@@ -136,6 +136,7 @@
     "test:product-pickup-locations": "node --import tsx --test scripts/product-pickup-locations.test.mjs",
     "test:product-details-badge-sort": "node --import tsx --test scripts/product-details-badge-sort.test.mjs",
     "test:promo-return-streak-prices": "node --test scripts/promo-return-streak-prices.test.mjs scripts/promo-return-streak-dock.test.mjs",
+    "test:deterministic": "node scripts/run-deterministic-tests.mjs",
     "smoke:buyer-path": "node scripts/buyer-path-api-smoke.mjs"
   },
   "private": true

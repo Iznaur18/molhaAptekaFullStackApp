@@ -4,15 +4,19 @@ on:
   push:
     paths:
       - "mobile/**"
+      - "client/**"
       - "packages/**"
       - "contract/**"
+      - "patches/**"
       - "package-lock.json"
       - ".github/workflows/mobile-checks.yml"
   pull_request:
     paths:
       - "mobile/**"
+      - "client/**"
       - "packages/**"
       - "contract/**"
+      - "patches/**"
       - "package-lock.json"
       - ".github/workflows/mobile-checks.yml"
   workflow_dispatch:
@@ -46,16 +50,7 @@ jobs:
 
       - name: Mobile unit tests
         working-directory: mobile
-        run: |
-          npm run test:product-card-gallery
-          npm run test:screen-layout
-          npm run test:screen-content-layout
-          npm run test:product-detail-chrome
-          npm run test:product-detail-keyboard
-          npm run test:home-catalog-search-row
-          npm run test:cart-line-selection
-          npm run test:price-offer-api-parity
-          npm run test:shared-lib-metro-resolve
+        run: npm run test:deterministic
 
       - name: Expo Doctor
         working-directory: mobile

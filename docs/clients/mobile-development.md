@@ -326,8 +326,9 @@ Premium покупается за **loyalty points**, не за реальные
 ## 15. Полезные команды
 
 ```bash
-# из mobile/
-npm install
+# из корня монорепозитория
+npm ci
+cd mobile
 npx expo start
 
 # dev на устройстве (замени IP на свой LAN)
