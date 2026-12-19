@@ -32,7 +32,7 @@ test("12.1 auction stackGap/toolbar/chips/overview/thumb + accept/reject", () =>
   assert.match(layout, /AUCTION_PAGE_LAYOUT[\s\S]*toolbarRadius: 16/);
 
   assert.match(webCss, /overview-tile[\s\S]*border-radius:\s*16px/);
-  assert.match(styles, /OVERVIEW_TILE_RADIUS = 16/);
+  assert.doesNotMatch(styles, /overviewTile:/);
 
   assert.match(webDash, /thumb[\s\S]*width:\s*3\.25rem/);
   assert.match(webDash, /thumb[\s\S]*border-radius:\s*12px/);
@@ -45,9 +45,9 @@ test("12.1 auction stackGap/toolbar/chips/overview/thumb + accept/reject", () =>
   assert.match(styles, /ROW_GAP = 10\.4/);
 
   assert.match(webChip, /auction-page__chip_active/);
-  assert.match(webChip, /warning-surface/);
-  assert.match(styles, /viewChipActive:[\s\S]*warningSurface/);
-  assert.match(styles, /viewChipTextActive:[\s\S]*warningText/);
+  assert.match(webChip, /near-black/);
+  assert.match(styles, /viewSwitchTabActive:[\s\S]*nearBlack/);
+  assert.match(styles, /viewSwitchTabTextActive:[\s\S]*onContrast/);
 
   assert.match(webActions, /onAccept/);
   assert.match(webActions, /onReject/);

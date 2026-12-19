@@ -109,39 +109,29 @@ export const resolveProductPromotionDurationChipStyle = (
   selectedTier: number,
   colors: PromotionChromeColors,
 ): { chip: ViewStyle; price: TextStyle } => {
+  const chrome = getProductPromotionTierChrome(selectedTier, colors);
+
   if (!isSelected) {
     return {
       chip: {
         borderColor: colors.border,
         backgroundColor: colors.surface,
       },
+      /* Цена чипов всегда в цвете выбранного тира (web parity). */
       price: {
-        color: colors.link,
-      },
-    };
-  }
-
-  if (selectedTier === PRODUCT_PROMOTION_TIER_BANNER) {
-    return {
-      chip: {
-        borderColor: colors.danger,
-        backgroundColor: colors.dangerSurface,
-        borderWidth: 2,
-      },
-      price: {
-        color: colors.danger,
+        color: chrome.badgeText,
       },
     };
   }
 
   return {
     chip: {
-      borderColor: colors.action,
-      backgroundColor: colors.actionSoft,
+      borderColor: chrome.accent,
+      backgroundColor: chrome.soft,
       borderWidth: 2,
     },
     price: {
-      color: colors.link,
+      color: chrome.badgeText,
     },
   };
 };

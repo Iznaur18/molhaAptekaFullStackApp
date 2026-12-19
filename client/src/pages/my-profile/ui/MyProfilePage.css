@@ -886,7 +886,7 @@
 }
 
 .my-profile-page__overview-footer {
-  display: none;
+  display: flex;
   flex-direction: column;
   gap: 0.75rem;
   margin-top: 0.5rem;
@@ -1078,10 +1078,6 @@
   .my-profile-page__body .user-details-modal__banner {
     border-radius: var(--modal-profile-banner-radius);
     overflow: hidden;
-  }
-
-  .my-profile-page__overview-footer {
-    display: flex;
   }
 }
 

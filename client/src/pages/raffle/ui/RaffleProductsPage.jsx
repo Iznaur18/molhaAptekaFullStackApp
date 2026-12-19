@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ShoppingBag, Users } from "lucide-react";
 
 import { buildFeaturedRaffleProgress } from "../../../entities/raffle/lib/buildFeaturedRaffleProgressLabel.js";
 import { canSellerEditRaffle } from "../../../entities/raffle/lib/canSellerEditRaffle.js";
@@ -296,15 +297,20 @@ export function RaffleProductsPage({
 
               <div className="raffle-products-page__stats">
                 <div className="raffle-products-page__stat raffle-products-page__stat_accent">
-                  <span className="raffle-products-page__stat-label">
-                    {RAFFLE_FEATURED_BANNER_UI.STAT_SOLD}
+                  <span className="raffle-products-page__stat-icon" aria-hidden="true">
+                    <ShoppingBag size={18} strokeWidth={2.25} />
                   </span>
-                  <strong className="raffle-products-page__stat-value">
-                    {RAFFLE_FEATURED_BANNER_UI.STAT_SOLD_VALUE(
-                      progressUi.progress,
-                      progressUi.target,
-                    )}
-                  </strong>
+                  <span className="raffle-products-page__stat-body">
+                    <span className="raffle-products-page__stat-label">
+                      {RAFFLE_FEATURED_BANNER_UI.STAT_SOLD}
+                    </span>
+                    <strong className="raffle-products-page__stat-value">
+                      {RAFFLE_FEATURED_BANNER_UI.STAT_SOLD_VALUE(
+                        progressUi.progress,
+                        progressUi.target,
+                      )}
+                    </strong>
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -315,21 +321,18 @@ export function RaffleProductsPage({
                   )}
                   onClick={() => setIsParticipantsOpen(true)}
                 >
-                  <span className="raffle-products-page__stat-label">
-                    {RAFFLE_FEATURED_BANNER_UI.STAT_PARTICIPANTS}
+                  <span className="raffle-products-page__stat-icon" aria-hidden="true">
+                    <Users size={18} strokeWidth={2.25} />
                   </span>
-                  <strong className="raffle-products-page__stat-value">
-                    {progressUi.participantsCount}
-                  </strong>
+                  <span className="raffle-products-page__stat-body">
+                    <span className="raffle-products-page__stat-label">
+                      {RAFFLE_FEATURED_BANNER_UI.STAT_PARTICIPANTS}
+                    </span>
+                    <strong className="raffle-products-page__stat-value">
+                      {progressUi.participantsCount}
+                    </strong>
+                  </span>
                 </button>
-                <div className="raffle-products-page__stat">
-                  <span className="raffle-products-page__stat-label">
-                    {RAFFLE_FEATURED_BANNER_UI.STAT_GOAL}
-                  </span>
-                  <strong className="raffle-products-page__stat-value">
-                    {progressUi.target}
-                  </strong>
-                </div>
               </div>
             </section>
 

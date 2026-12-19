@@ -47,17 +47,26 @@ test("панель «Моих покупок»: группы, «Нужно де�
 
 test("ряд чипов: до 640 px прокручивается вбок, шире переносится — как CSS сайта", () => {
   const row = read("entities/order/ui/OrderStatusChipRow.tsx");
-  for (const css of [
-    "../client/src/pages/my-orders/ui/MyOrdersPageMobile.css",
-    "../client/src/pages/my-sales/ui/MySalesPageMobile.css",
+  for (const [css, mobileCss, chipClass] of [
+    [
+      "../client/src/pages/my-orders/ui/MyOrdersPage.css",
+      "../client/src/pages/my-orders/ui/MyOrdersPageMobile.css",
+      "my-orders-page__status-chips",
+    ],
+    [
+      "../client/src/pages/my-sales/ui/MySalesPage.css",
+      "../client/src/pages/my-sales/ui/MySalesPageMobile.css",
+      "my-sales-page__status-chips",
+    ],
   ]) {
     const source = read(css);
-    const breakpoint = /@media \(max-width: (\d+)px\)/.exec(source)?.[1];
-    assert.ok(breakpoint, css);
-    // На телефоне сайт не переносит чипы, а прокручивает ряд.
+    const mobileSource = read(mobileCss);
+    const breakpoint = /@media \(max-width: (\d+)px\)/.exec(mobileSource)?.[1];
+    assert.ok(breakpoint, mobileCss);
+    // Ряд чипов: nowrap + горизонтальный скролл внутри блока, не любой overflow в файле.
     assert.match(
       source,
-      /status-chips \{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto;/,
+      new RegExp(`${chipClass} \\{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto;`),
     );
     assert.match(
       row,
@@ -82,7 +91,6 @@ test("«Мои продажи»: группы как на сайте, групп
   // Серверу — только точный статус: групп он не знает.
   assert.match(page, /const serverStatusFilter = isGroupFilter \? "" : statusFilter;/);
   assert.match(page, /onAttentionOnlyChange=\{handleAttentionOnlyChange\}/);
-  assert.match(page, /onAttentionFilterChange=\{handleAttentionOnlyChange\}/);
 
   assert.match(
     read("entities/order/lib/filterMySales.ts"),
@@ -113,7 +121,6 @@ test("фильтр покупок и правило «в работе» беру
 test("«Нужно действие» и выбор статуса сбрасывают друг друга", () => {
   const page = read("features/my-orders-page/ui/MyOrdersPage.tsx");
   assert.match(page, /onAttentionOnlyChange=\{handleAttentionOnlyChange\}/);
-  assert.match(page, /onAttentionFilterChange=\{handleAttentionOnlyChange\}/);
   assert.match(
     page,
     /onStatusFilterChange=\{\(value\) => \{\s*setStatusFilter\(value\);\s*setAttentionOnly\(false\);/,

@@ -6,7 +6,7 @@ Roadmap: [`docs/clients/mobile-development.md`](../docs/clients/mobile-developme
 
 ## Требования
 
-- Node.js 20+
+- Node.js 24.24.0 (корневой `engines`)
 - Dev UI: **web** (`npm run web`) или **Expo Go** SDK 54 на телефоне в той же LAN
 - Dev client (полный native): [`docs/SAMSUNG-ANDROID-DEV.md`](docs/SAMSUNG-ANDROID-DEV.md)
 - Запущенный `server/` на порту **4444**
@@ -15,8 +15,9 @@ Roadmap: [`docs/clients/mobile-development.md`](../docs/clients/mobile-developme
 ## Установка
 
 ```bash
+# из корня монорепозитория — канонический lock: корневой package-lock.json
+npm ci
 cd mobile
-npm install
 cp .env.example .env
 # отредактируй EXPO_PUBLIC_API_URL — LAN IP хоста, не 127.0.0.1
 ```
@@ -151,14 +152,15 @@ Legacy in-app не расширять; баги — P3, фикс только е
 ## Сборка (фаза 5)
 
 ```bash
-npm install -g eas-cli
-eas login
-eas build:configure   # один раз, если проект не привязан к Expo
-eas build --platform android --profile development
-eas build --platform android --profile preview
-eas build --platform all --profile production
+npm run eas -- login
+npm run eas -- build:configure   # один раз, если проект не привязан к Expo
+npm run build:dev:android
+npm run build:preview:android
+npm run build:production
 ```
+
+Поддерживаемый запуск CLI: `npm run eas -- <args>` → `npx --yes eas-cli@20.1.0`. Не ставить `eas-cli` в зависимости проекта и не опираться на глобальную версию.
 
 Профили в `eas.json`: `development` (dev client), `preview` (internal APK), `production` (AAB/IPA).
 
-Перед prod: `EXPO_PUBLIC_API_URL` и `EXPO_PUBLIC_UPLOAD_BASE_URL` на HTTPS в EAS secrets.
+Перед prod: `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_UPLOAD_BASE_URL` и `EXPO_PUBLIC_WEB_APP_URL` = `https://gitorg.ru` (профиль `production` в `eas.json`). Установка зависимостей EAS в monorepo идёт из корня (`resolveWorkspaceRoot` → корневой `package-lock.json`, `npm ci`).

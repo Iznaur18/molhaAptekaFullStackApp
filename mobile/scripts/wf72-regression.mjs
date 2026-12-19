@@ -275,7 +275,7 @@ const PROFILE_NAV_CHROME_CHECKS = [
   },
   {
     file: "features/profile-hub/ui/ProfileHubNavItem.tsx",
-    mustInclude: ["MaterialIcons", "buildProfileNavItemPresentation"],
+    mustInclude: ["item.icon", "buildProfileNavItemPresentation"],
   },
   {
     file: "features/profile-hub/ui/ProfileHubMenu.tsx",

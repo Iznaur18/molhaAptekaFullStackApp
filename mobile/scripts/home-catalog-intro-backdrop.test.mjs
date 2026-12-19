@@ -64,7 +64,9 @@ test("LoopingCoverVideo shared by splash and product preview", () => {
   assert.match(preview, /LoopingCoverVideo/);
   assert.match(looping, /instance\.loop = loop/);
   assert.match(looping, /isPlaying/);
-  assert.match(looping, /contentFit="cover"/);
+  // contentFit стал пропом с дефолтом cover: splash/preview по-прежнему cover.
+  assert.match(looping, /contentFit = "cover"/);
+  assert.match(looping, /contentFit=\{contentFit\}/);
   assert.match(looping, /Platform\.OS === "android"/);
 });
 

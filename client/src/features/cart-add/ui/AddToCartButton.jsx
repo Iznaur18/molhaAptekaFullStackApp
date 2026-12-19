@@ -87,11 +87,13 @@ export function AddToCartButton({
       <button
         type="button"
         className="add-to-cart add-to-cart--in-cart"
+        aria-label={ADD_TO_CART_UI.GO_TO_CART}
         onClick={() => {
           navigate(HOME_MAIN_VIEW_PATH.cart);
         }}
       >
-        {ADD_TO_CART_UI.GO_TO_CART}
+        <span className="add-to-cart__go-full">{ADD_TO_CART_UI.GO_TO_CART}</span>
+        <span className="add-to-cart__go-short">{ADD_TO_CART_UI.GO_TO_CART_SHORT}</span>
       </button>
     );
   }

@@ -3,11 +3,10 @@
  * приходит сюда параметром `config`, мы дополняем его тем, что зависит от
  * профиля сборки.
  *
- * Зачем: `usesCleartextTraffic`, `NSAllowsLocalNetworking` и dev-launcher нужны
- * только когда API отдаётся по http (LAN-бэкенд в development/preview). В
- * релизе API — https://api.gitorg.ru, а разрешённый cleartext попадает в отчёт
- * Google Play о безопасности и держит в манифесте дыру, которой никто не
- * пользуется. Раньше эти три вещи стояли в `app.json` безусловно.
+ * Зачем: cleartext, `NSAllowsLocalNetworking` и dev-launcher нужны только когда
+ * API отдаётся по http (LAN-бэкенд в development/preview). В релизе API —
+ * https://gitorg.ru. `android.usesCleartextTraffic` в SDK 54 в схеме app.json
+ * нет — флаг задаём через `expo-build-properties`.
  */
 
 const PRODUCTION_BUILD_PROFILE = "production";
@@ -39,6 +38,23 @@ const resolveIncludeDevClientPlugin = () => {
 };
 
 /**
+ * @param {import('expo/config').ExpoConfig['plugins']} plugins
+ * @param {boolean} includeDevClient
+ * @param {boolean} allowCleartextTraffic
+ * @returns {import('expo/config').ExpoConfig['plugins']}
+ */
+const resolvePlugins = (plugins, includeDevClient, allowCleartextTraffic) => {
+  const next = [...(plugins ?? [])];
+  if (includeDevClient) {
+    next.unshift("expo-dev-client");
+  }
+  if (allowCleartextTraffic) {
+    next.push(["expo-build-properties", { android: { usesCleartextTraffic: true } }]);
+  }
+  return next;
+};
+
+/**
  * @param {{ config: import('expo/config').ExpoConfig }} params
  * @returns {import('expo/config').ExpoConfig}
  */
@@ -52,9 +68,7 @@ module.exports = ({ config }) => {
 
   return {
     ...config,
-    plugins: includeDevClient
-      ? ["expo-dev-client", ...(config.plugins ?? [])]
-      : config.plugins,
+    plugins: resolvePlugins(config.plugins, includeDevClient, allowCleartextTraffic),
     ios: allowCleartextTraffic
       ? {
           ...config.ios,
@@ -67,11 +81,5 @@ module.exports = ({ config }) => {
           },
         }
       : config.ios,
-    android: allowCleartextTraffic
-      ? {
-          ...config.android,
-          usesCleartextTraffic: true,
-        }
-      : config.android,
   };
 };

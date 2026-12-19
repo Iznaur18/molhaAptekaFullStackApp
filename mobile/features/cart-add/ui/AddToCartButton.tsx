@@ -1,6 +1,12 @@
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
-import { ActivityIndicator, Alert, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 
 import { useCartActions } from "@/entities/cart/model/useCartActions";
 import { useIsAuthorized } from "@/entities/session/model/useIsAuthorized";
@@ -46,8 +52,11 @@ export const AddToCartButton = ({
   const router = useRouter();
   const theme = useAppTheme();
   const styles = useAddToCartButtonStyles();
+  const { width: windowWidth } = useWindowDimensions();
   const isAuthorized = useIsAuthorized();
   const cartQuery = useMyCartQuery();
+  const goToCartLabel =
+    windowWidth <= 420 ? ADD_TO_CART_UI.GO_TO_CART_SHORT : ADD_TO_CART_UI.GO_TO_CART;
   const { addItem, setItemQuantity, removeItem, isUpdating } = useCartActions();
   const isDetailDock = variant === "detailDock";
   const isCard = variant === "card";
@@ -296,7 +305,7 @@ export const AddToCartButton = ({
           radius={ADD_TO_CART_BUTTON_LAYOUT.borderRadius}
           style={[styles.addButton, styles.cardButton, styles.cardGoToCartButton]}
         >
-          <Text style={styles.cardGoToCartButtonText}>{ADD_TO_CART_UI.GO_TO_CART}</Text>
+          <Text style={styles.cardGoToCartButtonText}>{goToCartLabel}</Text>
         </SquircleView>
       </PressableScale>
     );
@@ -311,9 +320,7 @@ export const AddToCartButton = ({
         accessibilityLabel={ADD_TO_CART_UI.GO_TO_CART}
       >
         <View style={styles.bannerGoToCartButton}>
-          <Text style={styles.bannerGoToCartButtonText}>
-            {ADD_TO_CART_UI.GO_TO_CART}
-          </Text>
+          <Text style={styles.bannerGoToCartButtonText}>{goToCartLabel}</Text>
         </View>
       </PressableScale>
     );

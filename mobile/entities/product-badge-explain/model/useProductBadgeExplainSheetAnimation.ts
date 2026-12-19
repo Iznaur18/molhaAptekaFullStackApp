@@ -4,6 +4,7 @@ import { Easing } from "react-native-reanimated";
 
 import { PRODUCT_BADGE_EXPLAIN_SHEET_LAYOUT } from "@/shared/lib/productBadgeExplainSheetLayout";
 import { scheduleOpenAfterPaint } from "@/shared/lib/scheduleOpenAfterPaint";
+import type { WebViewStyle } from "@/shared/lib/webViewStyle";
 import { useAdminEditModalAnimation } from "@/shared/model/useAdminEditModalAnimation";
 
 const {
@@ -88,7 +89,7 @@ export const useProductBadgeExplainSheetAnimation = (
   }, [isWeb, visible, webMounted]);
 
   const webBackdropStyle = useMemo(
-    (): ViewStyle => ({
+    (): WebViewStyle => ({
       opacity: webOpen ? 1 : 0,
       transitionProperty: "opacity",
       transitionDuration: `${webOpen ? enterMs : exitMs}ms`,
@@ -98,7 +99,7 @@ export const useProductBadgeExplainSheetAnimation = (
   );
 
   const webSheetStyle = useMemo(
-    (): ViewStyle => ({
+    (): WebViewStyle => ({
       transform: webOpen ? "translateY(0px)" : "translateY(100%)",
       transitionProperty: "transform",
       transitionDuration: `${webOpen ? enterMs : exitMs}ms`,

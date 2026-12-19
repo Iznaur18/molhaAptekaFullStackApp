@@ -112,6 +112,15 @@
   overflow: hidden;
 }
 
+.product-manage-toggle-row__description-em {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+:root:not([data-theme="dark"]) .product-manage-toggle-row__description-em {
+  color: var(--iz-color-text);
+}
+
 .product-manage-toggle-row__switch {
   position: relative;
   flex: 0 0 auto;

@@ -1,5 +1,5 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Platform, Pressable, Switch, Text, View } from "react-native";
 
 import type { ProductManageToggleRowVariant } from "@/entities/product/lib/resolveProductManageToggleRowVisualStyles";
@@ -20,7 +20,7 @@ type ToggleChangeHandler = (
 
 type ProductManageToggleRowProps = {
   title: string;
-  description: string;
+  description: ReactNode;
   checked?: boolean;
   onCheckedChange?: ToggleChangeHandler;
   onPress?: () => void;

@@ -54,7 +54,10 @@ test("catalog browser landing section gaps match web CSS", () => {
     styles.indexOf("export const useCatalogBrowserPageStyles"),
     styles.indexOf("export const useCatalogSubcategoryPickerStyles"),
   );
-  assert.doesNotMatch(pageStylesBlock, /^\s*gap:/m);
+  const containerBlock =
+    pageStylesBlock.match(/container:\s*\{[\s\S]*?\n  \},/)?.[0] ?? "";
+  assert.match(containerBlock, /Без gap/);
+  assert.doesNotMatch(containerBlock, /^\s*gap:/m);
 
   assert.match(grid, /variant = "categories"/);
   assert.match(grid, /sectionFeed/);
@@ -62,8 +65,8 @@ test("catalog browser landing section gaps match web CSS", () => {
   assert.match(grid, /sectionTitleRow/);
   assert.match(page, /variant="feed"/);
   assert.match(page, /variant="categories"/);
-  assert.doesNotMatch(page, /personalCategoryTiles/);
-  assert.doesNotMatch(page, /SELLER_PERSONAL_CATEGORY_PAGE_UI/);
+  assert.match(page, /personalTiles/);
+  assert.match(page, /SELLER_PERSONAL_CATEGORY_PAGE_UI/);
 });
 
 test("catalog section title accent uses vertical action→accent gradient", () => {

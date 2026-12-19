@@ -53,7 +53,7 @@ const useStyles = createThemedStyles((theme) => ({
     alignItems: "center",
     justifyContent: "space-between",
     gap: L.shelvesToggleGap,
-    paddingVertical: 14,
+    paddingVertical: L.shelvesPaddingY,
     paddingHorizontal: 16,
   },
   toggleMain: {

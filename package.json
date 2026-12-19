@@ -48,6 +48,11 @@
     "node": "24.24.0",
     "npm": ">=11.21.3 <12"
   },
+  "allowScripts": {
+    "@sentry/cli": true,
+    "esbuild": true,
+    "unrs-resolver": true
+  },
   "overrides": {
     "cross-spawn": "7.1.2",
     "shell-quote": "^1.12.0",

@@ -44,10 +44,13 @@ export function RaffleProductsPageSkeleton() {
           <section className="raffle-products-page__progress">
             <span className="iz-skeleton raffle-products-skeleton__bar" />
             <div className="raffle-products-page__stats">
-              {[0, 1, 2].map((index) => (
+              {[0, 1].map((index) => (
                 <div key={index} className="raffle-products-page__stat">
-                  <span className="iz-skeleton iz-skeleton_line raffle-products-skeleton__stat-label" />
-                  <span className="iz-skeleton iz-skeleton_line raffle-products-skeleton__stat-value" />
+                  <span className="iz-skeleton raffle-products-skeleton__stat-icon" />
+                  <span className="raffle-products-page__stat-body">
+                    <span className="iz-skeleton iz-skeleton_line raffle-products-skeleton__stat-label" />
+                    <span className="iz-skeleton iz-skeleton_line raffle-products-skeleton__stat-value" />
+                  </span>
                 </div>
               ))}
             </div>

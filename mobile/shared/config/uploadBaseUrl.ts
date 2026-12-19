@@ -3,8 +3,8 @@ import { API_BASE_URL } from "./apiBaseUrl";
 const trimTrailingSlash = (url: string) => url.replace(/\/$/, "");
 
 /**
- * CDN или API origin для `/uploads/...`.
- * Prod: EXPO_PUBLIC_UPLOAD_BASE_URL=https://cdn.gitorg.ru
+ * Origin для `/uploads/...`. Если env пустой — берём API_BASE_URL.
+ * Prod: EXPO_PUBLIC_UPLOAD_BASE_URL=https://gitorg.ru
  */
 export const UPLOAD_BASE_URL = (() => {
   const fromEnv = process.env.EXPO_PUBLIC_UPLOAD_BASE_URL?.trim();

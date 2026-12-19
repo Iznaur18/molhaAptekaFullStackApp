@@ -30,10 +30,10 @@ test("итог корзины: цена доставки продавцом вм
   const section = read("entities/cart/ui/CartFulfillmentSection.tsx");
   assert.match(section, /export const CartCheckoutDock/);
   // Цена доставки продавцом встаёт на место «К оплате»; у товаров за баллы
-  // рублёвой строки нет вовсе — сумма в баллах идёт отдельной строкой.
+  // рублёвой строки нет, кроме курьерского тарифа Gitorg.
   assert.match(
     section,
-    /\{deliveryCost \?\?\s*\(pointsTotal != null \? null : \(\s*<View style=\{styles\.totalRow\}>\s*<Text style=\{styles\.payableLabel\}>\{CART_PAGE_UI\.PAYABLE_LABEL\}/,
+    /\{deliveryCost \?\?\s*\(pointsTotal != null \? \(\s*showGitorgCourierFeeInTotal \? \(\s*<View style=\{styles\.totalRow\}>\s*<Text style=\{styles\.payableLabel\}>\s*\{CART_PAGE_UI\.DELIVERY_FEE_LABEL\}[\s\S]*?\) : null\s*\) : \(\s*<View style=\{styles\.totalRow\}>\s*<Text style=\{styles\.payableLabel\}>\{CART_PAGE_UI\.PAYABLE_LABEL\}/,
   );
   assert.match(section, /CART_PAGE_UI\.POINTS_PAYABLE_LABEL/);
   assert.match(section, /CART_PAGE_UI\.CHECKOUT_SELLER/);

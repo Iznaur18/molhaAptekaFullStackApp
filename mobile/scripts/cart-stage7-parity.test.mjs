@@ -75,8 +75,16 @@ test("cart line prize badge/hint + game promo labels parity", () => {
   assert.match(webCopy, /PRIZE_LINE_HINT:/);
   assert.match(copy, /PRIZE_LINE_BADGE: "🎁 Приз"/);
   assert.match(copy, /PRIZE_LINE_HINT:/);
-  assert.match(copy, /CART_LINE_LABEL: "Коробки удачи"/);
-  assert.match(copy, /CART_LINE_LABEL: "Колесо фортуны"/);
+  assert.match(copy, /CART_LINE_LABEL: "Коробки удачи · на этот товар"/);
+  assert.match(copy, /CART_LINE_LABEL: "Колесо фортуны · на этот товар"/);
+  assert.match(
+    readClient("shared/config/copy/lucky-box.js"),
+    /CART_LINE_LABEL: "Коробки удачи · на этот товар"/,
+  );
+  assert.match(
+    readClient("shared/config/copy/fortune-wheel.js"),
+    /CART_LINE_LABEL: "Колесо фортуны · на этот товар"/,
+  );
 
   assert.match(webLine, /PRIZE_LINE_BADGE/);
   assert.match(webLine, /PRIZE_LINE_HINT/);

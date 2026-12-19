@@ -157,11 +157,17 @@ test("ключи категории доезжают от API до мастер�
     "features/create-product/ui/CreateProductCategoryPicker.tsx",
   );
   assert.ok(
-    picker.includes("onSelect(categoryId, fullLabel, defaultCharacteristicKeys)"),
-    "пикер не отдаёт ключи наверх",
+    picker.includes(
+      "onSelect(categoryId, fullLabel, defaultCharacteristicKeys, dealType)",
+    ),
+    "пикер не отдаёт ключи и dealType наверх",
   );
 
   const screen = readMobileFile("features/create-product/ui/CreateProductScreen.tsx");
+  assert.ok(
+    screen.includes("categoryDealType: normalizeCategoryDealType(dealType)"),
+    "мастер не сохраняет dealType выбранной категории",
+  );
   assert.ok(
     screen.includes("resolveCategoryDefaultCharacteristicRows({"),
     "мастер не подставляет ключи категории",

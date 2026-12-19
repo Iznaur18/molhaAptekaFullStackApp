@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Platform, type ViewStyle } from "react-native";
+import { Platform } from "react-native";
 import {
   Easing,
   interpolate,
@@ -17,6 +17,7 @@ import {
   resolveHomeCatalogUsersStretchMenuHeight,
 } from "@/shared/lib/homeCatalogHeaderLayout";
 import { scheduleOpenAfterPaint } from "@/shared/lib/scheduleOpenAfterPaint";
+import type { WebViewStyle } from "@/shared/lib/webViewStyle";
 
 const stretchEasing = Easing.bezier(0.33, 1, 0.68, 1);
 
@@ -123,7 +124,7 @@ export const useHomeCatalogUsersStretchMenuAnimation = ({
   }));
 
   const webShellStyle = useMemo(
-    (): ViewStyle => ({
+    (): WebViewStyle => ({
       height: menuExpanded ? expandedHeight : HOME_CATALOG_HEADER_CIRCLE_BUTTON_SIZE,
       backgroundColor: menuExpanded ? openBackgroundColor : closedBackgroundColor,
       borderColor: menuExpanded ? openBorderColor : closedBorderColor,
@@ -142,7 +143,7 @@ export const useHomeCatalogUsersStretchMenuAnimation = ({
   );
 
   const webItemsStyle = useMemo(
-    (): ViewStyle => ({
+    (): WebViewStyle => ({
       opacity: menuExpanded ? 1 : 0,
       transform: [{ scale: menuExpanded ? 1 : 0.92 }],
       transitionProperty: "opacity, transform",

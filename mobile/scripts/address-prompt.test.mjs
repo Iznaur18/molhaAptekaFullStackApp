@@ -61,7 +61,11 @@ test("address prompt host, CTA focus and CMS fallback are wired", () => {
   assert.match(limitModal, /useRegisterBlockingOverlay/);
   assert.match(regionSheet, /useRegisterBlockingOverlay/);
   assert.match(regionSheet, /transparent/);
-  assert.match(regionSheet, /useAdminEditModalAnimation/);
+  assert.match(regionSheet, /useViewerRegionPickerSheetAnimation/);
+  assert.match(
+    readMobileFile("entities/region/model/useViewerRegionPickerSheetAnimation.ts"),
+    /useAdminEditModalAnimation/,
+  );
   assert.match(regionSheet, /SHEET_DESKTOP_MAX_WIDTH_PX|416/);
   assert.match(regionSelect, /RuRegionPickerSheet/);
   assert.match(host, /useBlockingOverlayCount/);

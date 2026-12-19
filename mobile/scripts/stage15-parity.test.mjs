@@ -63,9 +63,9 @@ test("15.3 safe-deal header/form chrome = web 18/16", () => {
   assert.match(styles, /header:[\s\S]*?paddingVertical:\s*18/);
   assert.match(styles, /header:[\s\S]*?paddingHorizontal:\s*16/);
   assert.match(styles, /header:[\s\S]*?borderRadius:\s*18/);
-  assert.match(styles, /card:[\s\S]*?padding:\s*18/);
-  assert.match(styles, /card:[\s\S]*?borderRadius:\s*18/);
-  assert.match(styles, /card:[\s\S]*?gap:\s*16/);
+  assert.match(styles, /form:[\s\S]*?padding:\s*18/);
+  assert.match(styles, /form:[\s\S]*?borderRadius:\s*18/);
+  assert.match(styles, /form:[\s\S]*?gap:\s*16/);
   assert.match(page, /useSafeDealPageStyles/);
   assert.match(page, /normalizeSafeDealInnInput/);
 });

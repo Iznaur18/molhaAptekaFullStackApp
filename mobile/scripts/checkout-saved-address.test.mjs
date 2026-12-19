@@ -152,10 +152,24 @@ test("форма чекаута показывает список и слуша�
   assert.match(form, /userSavedAddressesFromUser\(defaultUser\)/);
 });
 
-test("пункт «другой» очищает поле, а не оставляет прошлый адрес", () => {
+test("пункт «другой» оставляет текущий адрес и открывает карту, как web", () => {
   const form = readMobileFile("features/checkout/ui/CheckoutForm.tsx");
+  const webForm = readRepoFile("client/src/shared/ui/CheckoutForm/CheckoutForm.jsx");
+  // Web: текущий адрес остаётся стартовой точкой карты, поле не очищается.
+  assert.match(
+    webForm,
+    /CHECKOUT_SAVED_ADDRESS_CUSTOM_ID\)\s*\{[\s\S]{0,220}setDeliveryMapOpen\(true\)/,
+  );
+  assert.doesNotMatch(
+    webForm,
+    /CHECKOUT_SAVED_ADDRESS_CUSTOM_ID\)\s*\{[\s\S]{0,220}line: ""/,
+  );
   assert.match(
     form,
-    /nextId === CHECKOUT_SAVED_ADDRESS_CUSTOM_ID\)\s*\{[\s\S]{0,220}line: ""/,
+    /nextId === CHECKOUT_SAVED_ADDRESS_CUSTOM_ID\)\s*\{[\s\S]{0,280}openMap\(\)/,
+  );
+  assert.doesNotMatch(
+    form,
+    /nextId === CHECKOUT_SAVED_ADDRESS_CUSTOM_ID\)\s*\{[\s\S]{0,280}line: ""/,
   );
 });

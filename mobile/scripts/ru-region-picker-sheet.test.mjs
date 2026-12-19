@@ -27,8 +27,9 @@ test("RuRegionPickerSheet: Squircle shadow outer has bounded height (sheetFill)"
   assert.match(sheet, /useViewerRegionPickerSheetAnimation/);
   assert.match(sheet, /useCssTransition \? View : Animated\.View/);
   assert.match(animation, /VIEWER_REGION_PICKER_SHEET_ANIMATION/);
-  assert.match(animation, /scheduleOpenAfterPaint/);
-  assert.match(animation, /transitionProperty: "transform"/);
+  assert.match(animation, /useAdminEditModalAnimation/);
+  assert.match(animation, /deferEnterUntilPaint: true/);
+  assert.match(animation, /useCssTransition: false/);
   assert.match(timing, /enterMs: 300/);
   assert.match(timing, /exitMs: 240/);
   assert.match(timing, /enterEasingCss: "cubic-bezier\(0.215, 0.61, 0.355, 1\)"/);

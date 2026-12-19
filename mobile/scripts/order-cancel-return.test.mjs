@@ -97,24 +97,25 @@ test("карточка: отмена до отгрузки, возврат по�
   assert.match(card, /ORDER_CARD_UI\.ACTION_RETURN\s*:\s*ORDER_CARD_UI\.ACTION_REFUSE/);
   assert.match(
     card,
-    /onCancelOrder\?\.\(\{ orderId: order\._id, sellerId: shipment\.sellerId \}\)/,
+    /onCancelOrder\?\.\(\{\s*orderId: order\._id,\s*sellerId: shipment\.sellerId,\s*\}\)/,
   );
   assert.match(card, /ORDER_CARD_UI\.ACTION_CANCEL_ORDER/);
   assert.match(card, /ORDER_CARD_UI\.ITEM_RETURNED_BY_BUYER/);
 });
 
 test("покупатель и продавец: подтверждение текстами сайта", () => {
+  const card = read("entities/order/ui/OrderCard.tsx");
+  assert.match(card, /ORDER_CARD_UI\.ITEM_CANCEL_CONFIRM/);
+  assert.match(card, /ORDER_CARD_UI\.ACTION_REFUSE_CONFIRM/);
+  assert.match(card, /ORDER_CARD_UI\.BUYER_CANCEL_CONFIRM/);
+  assert.match(card, /ORDER_CARD_UI\.ACTION_RETURN_CONFIRM/);
+  assert.match(card, /ORDER_CARD_UI\.CANCEL_CONFIRM/);
+
   const buyer = read("features/my-orders-page/ui/MyOrdersPage.tsx");
-  assert.match(buyer, /ORDER_CARD_UI\.ITEM_CANCEL_CONFIRM/);
-  assert.match(buyer, /ORDER_CARD_UI\.ACTION_REFUSE_CONFIRM/);
-  assert.match(buyer, /ORDER_CARD_UI\.BUYER_CANCEL_CONFIRM/);
   assert.match(buyer, /onMarkReturned=\{handleMarkReturned\}/);
   assert.match(buyer, /onCancelOrder=\{handleCancelOrder\}/);
 
   const seller = read("features/my-sales-page/ui/MySalesPage.tsx");
-  assert.match(seller, /ORDER_CARD_UI\.ITEM_CANCEL_CONFIRM/);
-  assert.match(seller, /ORDER_CARD_UI\.ACTION_RETURN_CONFIRM/);
-  assert.match(seller, /ORDER_CARD_UI\.CANCEL_CONFIRM/);
   assert.match(seller, /onMarkReturned=\{handleMarkReturned\}/);
   assert.match(seller, /onCancelOrder=\{handleCancelOrder\}/);
 });

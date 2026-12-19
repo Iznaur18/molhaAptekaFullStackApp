@@ -28,6 +28,10 @@
   background: var(--iz-color-success);
 }
 
+.add-to-cart__go-short {
+  display: none;
+}
+
 .add-to-cart--in-cart:hover {
   border-color: color-mix(in srgb, var(--iz-color-success) 85%, var(--iz-color-ink));
   background: color-mix(in srgb, var(--iz-color-success) 85%, var(--iz-color-ink));

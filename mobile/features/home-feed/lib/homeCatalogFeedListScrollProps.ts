@@ -1,5 +1,7 @@
 import { Platform, type StyleProp, type ViewStyle } from "react-native";
 
+import type { WebViewStyle } from "@/shared/lib/webViewStyle";
+
 /**
  * Bounce нужен для pull-to-refresh (`RefreshControl`).
  * На web overscroll отключаем — иначе появляется rubber-band без нативного PTR.
@@ -20,5 +22,10 @@ export const homeCatalogFeedListPerformanceProps = {
 
 export const resolveHomeCatalogFeedListStyle = (
   ...styles: StyleProp<ViewStyle>[]
-): StyleProp<ViewStyle>[] =>
-  Platform.OS === "web" ? [...styles, { overscrollBehavior: "none" }] : styles;
+): StyleProp<ViewStyle>[] => {
+  if (Platform.OS !== "web") {
+    return styles;
+  }
+  const overscrollStyle: WebViewStyle = { overscrollBehavior: "none" };
+  return [...styles, overscrollStyle];
+};

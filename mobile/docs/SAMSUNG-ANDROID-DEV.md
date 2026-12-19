@@ -27,8 +27,8 @@ ipconfig
 
 ```powershell
 cd mobile
-npx eas-cli login          # один раз
-npx eas-cli build:configure # один раз → projectId в app.json
+npm run eas -- login          # один раз
+npm run eas -- build:configure # один раз → projectId в app.json
 $env:EAS_BUILD_AUTOCOMMIT = "1"
 npm run build:dev:android
 ```

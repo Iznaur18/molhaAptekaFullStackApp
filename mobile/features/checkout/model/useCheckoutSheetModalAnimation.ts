@@ -4,6 +4,7 @@ import { Easing } from "react-native-reanimated";
 
 import { CHECKOUT_SHEET_MODAL_ANIMATION } from "@/features/checkout/lib/checkoutSheetModalAnimation";
 import { scheduleOpenAfterPaint } from "@/shared/lib/scheduleOpenAfterPaint";
+import type { WebViewStyle } from "@/shared/lib/webViewStyle";
 import { useAdminEditModalAnimation } from "@/shared/model/useAdminEditModalAnimation";
 
 const { enterMs, exitMs, enterEasingCss, exitEasingCss } =
@@ -66,7 +67,7 @@ export const useCheckoutSheetModalAnimation = (
   }, [isWeb, visible, webMounted]);
 
   const webBackdropStyle = useMemo(
-    (): ViewStyle => ({
+    (): WebViewStyle => ({
       opacity: webOpen ? 1 : 0,
       transitionProperty: "opacity",
       transitionDuration: `${webOpen ? enterMs : exitMs}ms`,
@@ -76,7 +77,7 @@ export const useCheckoutSheetModalAnimation = (
   );
 
   const webSheetStyle = useMemo(
-    (): ViewStyle => ({
+    (): WebViewStyle => ({
       transform: [{ translateY: webOpen ? 0 : slideDistance }],
       transitionProperty: "transform",
       transitionDuration: `${webOpen ? enterMs : exitMs}ms`,
