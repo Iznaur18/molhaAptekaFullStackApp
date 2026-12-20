@@ -41,6 +41,9 @@ const useOpenFaqHref = () => {
       router.push(resolved.route as Href);
       return;
     }
+    if (resolved.kind === "blocked") {
+      return;
+    }
 
     await Linking.openURL(resolved.href);
   };

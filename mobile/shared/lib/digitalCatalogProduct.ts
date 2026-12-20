@@ -13,6 +13,10 @@ const DIGITAL_BREADCRUMB_MARKERS = [
   "подписки и карты оплаты",
   "карты пополнения",
   "игровые подписки",
+  "электронн",
+  "ebook",
+  "e-book",
+  "аудиокниг",
 ];
 
 const readTrimmed = (value: unknown): string =>
@@ -24,7 +28,11 @@ export const isDigitalCategorySlug = (slug: unknown): boolean => {
     return false;
   }
   return (
-    DIGITAL_CATEGORY_SLUGS.has(normalized) || normalized.startsWith("gaming-digital")
+    DIGITAL_CATEGORY_SLUGS.has(normalized) ||
+    normalized.startsWith("gaming-digital") ||
+    normalized.includes("ebook") ||
+    normalized.includes("e-book") ||
+    normalized.includes("audiobook")
   );
 };
 
@@ -95,6 +103,10 @@ export const isNonCartDealType = (
   return dealType === "service" || dealType === "viewing";
 };
 
+export const isExplicitGoodsDealType = (
+  product: Record<string, unknown> | null | undefined,
+): boolean => readTrimmed(product?.productDealType) === "goods";
+
 export const isDigitalBreadcrumbLabel = (label: unknown): boolean => {
   const breadcrumb = readTrimmed(label);
   return DIGITAL_BREADCRUMB_MARKERS.some((marker) => breadcrumb.includes(marker));
@@ -108,8 +120,30 @@ export const isKnownPhysicalCategoryRootSlug = (slug: unknown): boolean => {
   return (PRODUCT_CATEGORY_VALUES as readonly string[]).includes(normalized);
 };
 
+export const readBreadcrumbRootSlug = (breadcrumb: {
+  slug?: unknown;
+  items?: { slug?: unknown }[];
+}): string => {
+  const first = breadcrumb.items?.[0]?.slug;
+  const root = readTrimmed(first) || readTrimmed(breadcrumb.slug);
+  return root;
+};
+
 export const hasPositivePhysicalCategoryProof = (slugs: unknown[]): boolean =>
   slugs.some(isKnownPhysicalCategoryRootSlug);
+
+export const hasMatchingPhysicalRootProof = (
+  productCategory: unknown,
+  breadcrumbRoot: unknown,
+): boolean => {
+  const productRoot = readTrimmed(productCategory);
+  const treeRoot = readTrimmed(breadcrumbRoot);
+  return (
+    isKnownPhysicalCategoryRootSlug(productRoot) &&
+    isKnownPhysicalCategoryRootSlug(treeRoot) &&
+    productRoot === treeRoot
+  );
+};
 
 export const isIosDigitalPurchaseMobileRoute = (route: string): boolean => {
   const path = route.split("?")[0] ?? route;

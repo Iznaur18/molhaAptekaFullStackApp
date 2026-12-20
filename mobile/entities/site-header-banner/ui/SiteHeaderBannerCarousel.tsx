@@ -279,6 +279,9 @@ export const SiteHeaderBannerCarousel = ({
           router.push(resolved.route as never);
           return;
         }
+        if (resolved.kind === "blocked") {
+          return;
+        }
         void Linking.openURL(resolved.href);
         return;
       }

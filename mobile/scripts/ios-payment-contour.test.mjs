@@ -12,7 +12,9 @@ import {
   resolvePlatformFeatureAccess,
 } from "../shared/config/platformFeatureAccess.ts";
 import {
+  hasMatchingPhysicalRootProof,
   hasPositivePhysicalCategoryProof,
+  isExplicitGoodsDealType,
   isKnownPhysicalCategoryRootSlug,
 } from "../shared/lib/digitalCatalogProduct.ts";
 import { assertCatalogPurchaseAllowedForAccess } from "../shared/lib/iosCatalogPurchaseGate.ts";
@@ -186,6 +188,102 @@ test("iOS баннер на премиум остаётся внутри при�
 
 test("Android внешняя ссылка не переписывается iOS-контуром", () => {
   const href = "https://gitorg.ru/premium";
+  assert.deepEqual(resolveIosSafeExternalHref(href, android), {
+    kind: "external",
+    href,
+  });
+});
+
+test("iOS отклоняет ebook внутри корня books", async () => {
+  await assert.rejects(
+    () =>
+      assertCatalogPurchaseAllowedForAccess(
+        {
+          productCategory: "books",
+          productCategoryId: "cat-ebook",
+          productDealType: "goods",
+        },
+        ios,
+        async () => ({
+          breadcrumb: {
+            categoryId: "cat-ebook",
+            slug: "books-ebooks",
+            labelRu: "Электронные книги",
+            items: [
+              { categoryId: "cat-books", slug: "books", labelRu: "Книги" },
+              {
+                categoryId: "cat-ebook",
+                slug: "books-ebooks",
+                labelRu: "Электронные книги",
+              },
+            ],
+          },
+        }),
+      ),
+    { message: PLATFORM_FEATURE_BLOCKED_MESSAGE.digitalGoods },
+  );
+});
+
+test("iOS отклоняет несовпадающие корневые категории", async () => {
+  await assert.rejects(
+    () =>
+      assertCatalogPurchaseAllowedForAccess(
+        {
+          productCategory: "electronics",
+          productCategoryId: "cat-books-leaf",
+          productDealType: "goods",
+        },
+        ios,
+        async () => ({
+          breadcrumb: {
+            categoryId: "cat-books-leaf",
+            slug: "books-paper",
+            labelRu: "Бумажные книги",
+            items: [
+              { categoryId: "cat-books", slug: "books", labelRu: "Книги" },
+              {
+                categoryId: "cat-books-leaf",
+                slug: "books-paper",
+                labelRu: "Бумажные книги",
+              },
+            ],
+          },
+        }),
+      ),
+    { message: PLATFORM_FEATURE_BLOCKED_MESSAGE.unconfirmedPhysical },
+  );
+});
+
+test("iOS отклоняет товар без явного dealType goods", async () => {
+  assert.equal(isExplicitGoodsDealType({}), false);
+  await assert.rejects(
+    () =>
+      assertCatalogPurchaseAllowedForAccess(
+        {
+          productCategory: "electronics",
+          productCategoryId: "cat-electronics",
+        },
+        ios,
+        async () => electronicsBreadcrumb,
+      ),
+    { message: PLATFORM_FEATURE_BLOCKED_MESSAGE.unconfirmedPhysical },
+  );
+});
+
+test("совпадающий физический корень подтверждается", () => {
+  assert.equal(hasMatchingPhysicalRootProof("electronics", "electronics"), true);
+  assert.equal(hasMatchingPhysicalRootProof("electronics", "books"), false);
+});
+
+test("iOS произвольный URL баннера не открывается снаружи", () => {
+  assert.deepEqual(
+    resolveIosSafeExternalHref("https://pay.example.com/checkout", ios),
+    { kind: "blocked" },
+  );
+});
+
+test("Android произвольный URL баннера остаётся внешней ссылкой", () => {
+  const href = "https://pay.example.com/checkout";
   assert.deepEqual(resolveIosSafeExternalHref(href, android), {
     kind: "external",
     href,

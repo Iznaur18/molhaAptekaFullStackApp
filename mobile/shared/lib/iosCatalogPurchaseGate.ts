@@ -5,12 +5,14 @@ import {
 } from "../config/platformFeatureAccess";
 
 import {
-  hasPositivePhysicalCategoryProof,
+  hasMatchingPhysicalRootProof,
   isDigitalBreadcrumbLabel,
   isDigitalCatalogProductByFields,
   isDigitalCategorySlug,
+  isExplicitGoodsDealType,
   isKnownPhysicalCategoryRootSlug,
   isNonCartDealType,
+  readBreadcrumbRootSlug,
 } from "./digitalCatalogProduct";
 
 const readCategoryId = (
@@ -50,6 +52,10 @@ export const assertCatalogPurchaseAllowedForAccess = async (
     throw new Error(PLATFORM_FEATURE_BLOCKED_MESSAGE.serviceCheckout);
   }
 
+  if (!isExplicitGoodsDealType(product)) {
+    throw new Error(PLATFORM_FEATURE_BLOCKED_MESSAGE.unconfirmedPhysical);
+  }
+
   if (isDigitalCatalogProductByFields(product)) {
     throw new Error(PLATFORM_FEATURE_BLOCKED_MESSAGE.digitalGoods);
   }
@@ -87,7 +93,9 @@ export const assertCatalogPurchaseAllowedForAccess = async (
   if (slugs.some(isDigitalCategorySlug) || labels.some(isDigitalBreadcrumbLabel)) {
     throw new Error(PLATFORM_FEATURE_BLOCKED_MESSAGE.digitalGoods);
   }
-  if (!hasPositivePhysicalCategoryProof(slugs)) {
+  if (
+    !hasMatchingPhysicalRootProof(productCategory, readBreadcrumbRootSlug(breadcrumb))
+  ) {
     throw new Error(PLATFORM_FEATURE_BLOCKED_MESSAGE.unconfirmedPhysical);
   }
 };
