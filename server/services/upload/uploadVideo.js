@@ -73,6 +73,7 @@ export async function uploadVideo({ file, transcodeOptions, uploaderId }) {
       mediaUrl: url,
       ownerUserId: String(uploaderId),
       mode: MEDIA_RELEASE_MODE_ROLLBACK,
+      createdInThisRequest: true,
     });
     throw ownerError;
   }

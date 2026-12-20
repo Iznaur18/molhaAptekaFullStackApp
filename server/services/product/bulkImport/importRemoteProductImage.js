@@ -7,6 +7,7 @@ import { compressUploadedImageFile } from "../../upload/compressUploadedImageFil
 import { finalizeUploadedFile } from "../../upload/finalizeUploadedFile.js";
 import { buildPublicUploadUrl } from "../../upload/buildPublicUploadUrl.js";
 import { createPublicUploadImageThumbnailSafe } from "../../upload/uploadImageThumbnail.js";
+import { rememberImportedPublicUploadOwner } from "../../upload/publicUploadOwnership.js";
 import { UPLOADS_DIR } from "../../upload/uploadsDir.js";
 import { PRODUCT_BULK_IMPORT_IMAGE_URL_TIMEOUT_MS } from "../../../constants/productBulkImportConstants.js";
 import { logServerEvent } from "../../../utils/logServerEvent.js";
@@ -16,9 +17,10 @@ const MAX_DOWNLOAD_BYTES = 12 * 1024 * 1024;
 
 /**
  * @param {string} url
+ * @param {string} uploaderId
  * @returns {Promise<string>}
  */
-export async function importRemoteProductImage(url) {
+export async function importRemoteProductImage(url, uploaderId) {
   const parsedUrl = await assertPublicHttpUrl(url);
   const safeUrl = parsedUrl.toString();
   const controller = new AbortController();
@@ -91,6 +93,10 @@ export async function importRemoteProductImage(url) {
       filename: storedFilename,
       buffer: file.buffer,
       filePath: file.path,
+    });
+    await rememberImportedPublicUploadOwner({
+      filename: storedFilename,
+      uploaderId: String(uploaderId),
     });
     return buildPublicUploadUrl({ filename: storedFilename });
   } catch (error) {

@@ -16,6 +16,7 @@ import {
   PASSWORD_CHANGE_VIA_AUTH_MESSAGE,
   PASSWORD_LIKE_PROFILE_FIELDS,
 } from "./updateProfileConstants.js";
+import { releaseReplacedUploadFile } from "../upload/safelyReleaseUploadFile.js";
 import { withCoordinatedMediaLinks } from "../upload/withCoordinatedMediaLinks.js";
 
 /**
@@ -102,6 +103,21 @@ export async function updateProfile({
     isCurrentUserOwner,
     wasPremium,
   });
+
+  if (updateData.userAvatarUrl !== undefined) {
+    await releaseReplacedUploadFile({
+      previousUrl: targetUserBeforeUpdate.userAvatarUrl,
+      nextUrl: userDataUpdated.userAvatarUrl,
+      ownerUserId: String(targetUserId),
+    });
+  }
+  if (updateData.userBackgroundUrl !== undefined) {
+    await releaseReplacedUploadFile({
+      previousUrl: targetUserBeforeUpdate.userBackgroundUrl,
+      nextUrl: userDataUpdated.userBackgroundUrl,
+      ownerUserId: String(targetUserId),
+    });
+  }
 
   return {
     user: userDataUpdated,

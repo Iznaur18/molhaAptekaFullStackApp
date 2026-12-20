@@ -115,6 +115,7 @@ export async function uploadImage({ file, uploaderId, purpose: purposeRaw }) {
         mediaUrl: url,
         ownerUserId: String(uploaderId),
         mode: MEDIA_RELEASE_MODE_ROLLBACK,
+        createdInThisRequest: true,
       });
       throw ownerError;
     }
@@ -155,6 +156,7 @@ export async function uploadImage({ file, uploaderId, purpose: purposeRaw }) {
       mediaUrl: url,
       ownerUserId: String(uploaderId),
       mode: MEDIA_RELEASE_MODE_ROLLBACK,
+      createdInThisRequest: true,
     });
     throw ownerError;
   }

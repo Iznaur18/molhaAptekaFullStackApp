@@ -9,6 +9,7 @@ import { buildUploadFilename } from "../../upload/buildUploadFilename.js";
 import { compressUploadedImageFile } from "../../upload/compressUploadedImageFile.js";
 import { finalizeUploadedFile } from "../../upload/finalizeUploadedFile.js";
 import { createPublicUploadImageThumbnailSafe } from "../../upload/uploadImageThumbnail.js";
+import { rememberImportedPublicUploadOwner } from "../../upload/publicUploadOwnership.js";
 import { UPLOADS_DIR } from "../../upload/uploadsDir.js";
 import { logServerEvent } from "../../../utils/logServerEvent.js";
 
@@ -27,10 +28,10 @@ export function hashImageBuffer(buffer) {
  * каждой полной выгрузке кладёт в архив все картинки заново, и без сверки
  * хэшей S3 обрастал бы копией каталога на каждый обмен.
  *
- * @param {{ filePath: string }} params
+ * @param {{ filePath: string; uploaderId: string }} params
  * @returns {Promise<{ url: string; hash: string } | null>} `null` — файл не картинка
  */
-export async function importOneCLocalImage({ filePath }) {
+export async function importOneCLocalImage({ filePath, uploaderId }) {
   const buffer = await readFile(filePath);
   if (buffer.length === 0 || buffer.length > ONEC_IMPORT_MAX_IMAGE_BYTES) {
     return null;
@@ -78,6 +79,10 @@ export async function importOneCLocalImage({ filePath }) {
     filename: storedFilename,
     buffer: file.buffer,
     filePath: file.path,
+  });
+  await rememberImportedPublicUploadOwner({
+    filename: storedFilename,
+    uploaderId: String(uploaderId),
   });
   return { url: buildPublicUploadUrl({ filename: storedFilename }), hash };
 }

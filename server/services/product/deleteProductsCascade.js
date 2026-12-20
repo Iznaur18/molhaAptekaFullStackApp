@@ -21,7 +21,7 @@ import { rejectAllPendingOffersForProduct } from "../../utils/productPriceOfferH
 import { resetBuyNFreeProgressForProduct } from "./applyBuyNFreeFields.js";
 import { getProductIdsWithOpenSales } from "./productOrderLocks.js";
 import { dismissPendingReportsForProduct } from "./productReportHelpers.js";
-import { safelyReleaseUploadFile } from "../upload/safelyReleaseUploadFile.js";
+import { releaseUploadFileAfterCommit } from "../upload/safelyReleaseUploadFile.js";
 
 /**
  * @param {string[]} productIds
@@ -109,7 +109,7 @@ export async function deleteProductsCascade(products) {
     if (!previewVideoUrl) {
       continue;
     }
-    await safelyReleaseUploadFile({
+    await releaseUploadFileAfterCommit({
       mediaUrl: previewVideoUrl,
       ownerUserId: product.productSeller ? String(product.productSeller) : null,
     });

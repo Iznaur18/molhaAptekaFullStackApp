@@ -15,3 +15,13 @@ export const buildUploadFilename = (file) => {
   const token = randomBytes(16).toString("hex");
   return `${Date.now()}-${token}.${extension}`;
 };
+
+const CREATED_UPLOAD_FILENAME_RE = /^\d{10,}-[a-f0-9]{32}\.[a-z0-9]{1,10}$/i;
+
+/**
+ * Имя, которое могла выдать только текущая схема `buildUploadFilename`.
+ *
+ * @param {string | null | undefined} filename
+ */
+export const isCreatedUploadFilename = (filename) =>
+  typeof filename === "string" && CREATED_UPLOAD_FILENAME_RE.test(filename);

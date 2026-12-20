@@ -362,13 +362,22 @@ test("cleanup job переживает рестарт и не удаляет ф�
   job.status = "running";
   await job.save();
 
-  await processAccountMediaCleanupJobs();
-  const done = await AccountMediaCleanupJobModel.findById(job._id).lean();
-  assert.equal(done.status, "completed");
-  assert.equal(done.physicalDeleteActivated, false);
+  const skipped = await processAccountMediaCleanupJobs();
+  assert.equal(skipped.skipped, true);
+  const afterRestart = await AccountMediaCleanupJobModel.findById(job._id).lean();
+  assert.equal(afterRestart.status, "running");
+  assert.notEqual(afterRestart.status, "completed");
+  assert.equal(afterRestart.physicalDeleteActivated, false);
+  const row = await PublicUploadModel.findOne({ filename }).lean();
+  assert.notEqual(row.status, MEDIA_UPLOAD_STATUS_PENDING_DELETE);
   assert.equal(await fileExists(filename), true);
 
-  await processAccountMediaCleanupJobs();
+  await Promise.all([
+    processAccountMediaCleanupJobs(),
+    processAccountMediaCleanupJobs(),
+  ]);
+  const afterRetry = await AccountMediaCleanupJobModel.findById(job._id).lean();
+  assert.equal(afterRetry.status, "running");
   assert.equal(await fileExists(filename), true);
 });
 

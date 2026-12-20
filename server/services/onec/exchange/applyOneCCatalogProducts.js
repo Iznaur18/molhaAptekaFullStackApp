@@ -55,6 +55,7 @@ const EXISTING_PRODUCT_FIELDS = [
  *   imagePaths: string[];
  *   resolveImagePath: (relativePath: string) => string | null;
  *   onIssue: (message: string) => void;
+ *   sellerId: string;
  * }} params
  * @returns {Promise<{ urls: string[]; hashes: string[]; uploaded: number } | null>}
  */
@@ -63,6 +64,7 @@ async function resolveProductImages({
   imagePaths,
   resolveImagePath,
   onIssue,
+  sellerId,
 }) {
   if (!Array.isArray(imagePaths) || imagePaths.length === 0) return null;
 
@@ -102,7 +104,10 @@ async function resolveProductImages({
         continue;
       }
 
-      const imported = await importOneCLocalImage({ filePath: absolutePath });
+      const imported = await importOneCLocalImage({
+        filePath: absolutePath,
+        uploaderId: sellerId,
+      });
       if (!imported) {
         onIssue(`Не картинка или слишком большой файл: ${relativePath}`);
         continue;
@@ -304,6 +309,7 @@ export function createOneCCatalogApplier({
         product: existing,
         imagePaths: item.imagePaths,
         resolveImagePath,
+        sellerId,
         onIssue: (message) =>
           onIssue({ externalId: item.externalId, name: item.name, message }),
       });

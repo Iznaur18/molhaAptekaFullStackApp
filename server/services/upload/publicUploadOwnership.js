@@ -1,13 +1,17 @@
 import { AppError } from "../../errors/AppError.js";
+import { MEDIA_RELEASE_MODE_ROLLBACK } from "../../constants/mediaUploadCoordinationConstants.js";
 import {
   PUBLIC_UPLOAD_FOREIGN_MESSAGE,
   PUBLIC_UPLOAD_OWNER_SAVE_FAILED_MESSAGE,
+  PUBLIC_UPLOAD_PURPOSE_IMAGE,
   PUBLIC_UPLOAD_REUPLOAD_MESSAGE,
 } from "../../constants/publicUploadConstants.js";
 import { PublicUploadModel } from "../../models/index.js";
 import { logServerEvent } from "../../utils/logServerEvent.js";
+import { buildPublicUploadUrl } from "./buildPublicUploadUrl.js";
 import { parsePrivateUploadFilenameFromUrl } from "./privateUploadPaths.js";
 import { parseUploadFilenameFromMediaUrl } from "./parseUploadFilenameFromMediaUrl.js";
+import { safelyReleaseUploadFile } from "./safelyReleaseUploadFile.js";
 
 /**
  * @param {string | null | undefined} mediaUrl
@@ -42,6 +46,29 @@ export async function rememberPublicUploadOwner({ filename, uploaderId, purpose 
       error: error instanceof Error ? error.message : String(error),
     });
     throw new AppError(500, PUBLIC_UPLOAD_OWNER_SAVE_FAILED_MESSAGE);
+  }
+}
+
+/**
+ * Реестр для файла, который только что создал импорт 1С или bulk.
+ *
+ * @param {{ filename: string; uploaderId: string }} input
+ */
+export async function rememberImportedPublicUploadOwner({ filename, uploaderId }) {
+  try {
+    await rememberPublicUploadOwner({
+      filename,
+      uploaderId,
+      purpose: PUBLIC_UPLOAD_PURPOSE_IMAGE,
+    });
+  } catch (error) {
+    await safelyReleaseUploadFile({
+      mediaUrl: buildPublicUploadUrl({ filename }),
+      ownerUserId: String(uploaderId),
+      mode: MEDIA_RELEASE_MODE_ROLLBACK,
+      createdInThisRequest: true,
+    });
+    throw error;
   }
 }
 

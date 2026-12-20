@@ -31,7 +31,9 @@ import {
   ProductModel,
   PublicUploadModel,
   UserDataConfirmationRequestModel,
+  UserModel,
 } from "../models/index.js";
+import { patchMyProduct } from "../services/product/patchMyProduct.js";
 import { rememberPublicUploadOwner } from "../services/upload/publicUploadOwnership.js";
 import { retryPendingPhysicalDeletes } from "../services/upload/retryPendingPhysicalDeletes.js";
 import { safelyReleaseUploadFile } from "../services/upload/safelyReleaseUploadFile.js";
@@ -58,6 +60,12 @@ process.env.JWT_SECRET =
 process.env.NODE_ENV = "test";
 process.env.UPLOAD_STORAGE = "disk";
 process.env.MEDIA_PHYSICAL_DELETE_ENABLED = "true";
+
+let createdNameSeq = 0;
+const createdFilename = (ext = "jpg") => {
+  createdNameSeq += 1;
+  return `${Date.now()}-${createdNameSeq.toString(16).padStart(32, "0")}.${ext}`;
+};
 
 const JPEG_BYTES = Buffer.from([
   0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9,
@@ -121,6 +129,7 @@ before(async () => {
 
 afterEach(async () => {
   process.env.MEDIA_PHYSICAL_DELETE_ENABLED = "true";
+  process.env.UPLOAD_STORAGE = "disk";
   await clearMongoCollections();
 });
 
@@ -232,13 +241,14 @@ test("общий файл сохраняется, пока есть потреб
 
 test("rollback только что созданного orphan без реестра удаляет файл", async () => {
   const seller = await registerSeller("rel-rollback");
-  const filename = "rel-rollback.jpg";
+  const filename = createdFilename();
   await writePublic(filename);
 
   const result = await safelyReleaseUploadFile({
     mediaUrl: `/uploads/${filename}`,
     ownerUserId: String(seller.user._id),
     mode: MEDIA_RELEASE_MODE_ROLLBACK,
+    createdInThisRequest: true,
   });
   assert.equal(result.outcome, MEDIA_RELEASE_OUTCOME_DELETED);
   assert.equal(await exists(publicPath(filename)), false);
@@ -554,8 +564,9 @@ test("удаление аккаунта не трогает селфи из сн
   );
 });
 
-test("при выключенном gate owned файл помечается, но не unlink", async () => {
+test("при выключенном gate owned файл остаётся active и снова линкуется", async () => {
   process.env.MEDIA_PHYSICAL_DELETE_ENABLED = "false";
+  await ensureProductCategoryTreeSeeded();
   const seller = await registerSeller("rel-gate");
   const filename = "rel-gate.jpg";
   await writePublic(filename);
@@ -572,24 +583,31 @@ test("при выключенном gate owned файл помечается, н
   assert.equal(result.outcome, MEDIA_RELEASE_OUTCOME_KEPT_PHYSICAL_DISABLED);
   assert.equal(await exists(publicPath(filename)), true);
   const row = await PublicUploadModel.findOne({ filename }).lean();
-  assert.equal(row.status, MEDIA_UPLOAD_STATUS_PENDING_DELETE);
-  assert.ok(row.physicalDeleteStartedAt);
+  assert.equal(row.status, MEDIA_UPLOAD_STATUS_ACTIVE);
+  assert.equal(row.pendingDeleteAt ?? null, null);
+  assert.equal(row.physicalDeleteStartedAt ?? null, null);
 
   const skipped = await retryPendingPhysicalDeletes();
   assert.equal(skipped.skipped, true);
   assert.equal(await exists(publicPath(filename)), true);
+
+  const created = await createProductViaApi(request, seller.cookie, {
+    productImageUrls: [`/uploads/${filename}`],
+  });
+  assert.equal(created.productImageUrls[0], `/uploads/${filename}`);
 });
 
 test("rollback unpublished orphan проходит даже при выключенном gate", async () => {
   process.env.MEDIA_PHYSICAL_DELETE_ENABLED = "false";
   const seller = await registerSeller("rel-rb-gate");
-  const filename = "rel-rb-gate.jpg";
+  const filename = createdFilename();
   await writePublic(filename);
 
   const result = await safelyReleaseUploadFile({
     mediaUrl: `/uploads/${filename}`,
     ownerUserId: String(seller.user._id),
     mode: MEDIA_RELEASE_MODE_ROLLBACK,
+    createdInThisRequest: true,
   });
   assert.equal(result.outcome, MEDIA_RELEASE_OUTCOME_DELETED);
   assert.equal(await exists(publicPath(filename)), false);
@@ -613,6 +631,7 @@ test("rollback не удаляет уже опубликованный общи�
     mediaUrl: `/uploads/${filename}`,
     ownerUserId: String(seller.user._id),
     mode: MEDIA_RELEASE_MODE_ROLLBACK,
+    createdInThisRequest: true,
   });
   assert.equal(result.outcome, MEDIA_RELEASE_OUTCOME_KEPT_SHARED);
   assert.equal(await exists(publicPath(filename)), true);
@@ -744,4 +763,89 @@ test("новая ссылка после pendingDelete отклоняется, �
   });
   assert.equal(result.outcome, MEDIA_RELEASE_OUTCOME_KEPT_SHARED);
   assert.equal(await exists(publicPath(filename)), true);
+});
+
+test("legacy rollback без доказательства операции не удаляет файл", async () => {
+  const filename = createdFilename();
+  await writePublic(filename);
+
+  const result = await safelyReleaseUploadFile({
+    mediaUrl: `/uploads/${filename}`,
+    ownerUserId: "aaaaaaaaaaaaaaaaaaaaaaaa",
+    mode: MEDIA_RELEASE_MODE_ROLLBACK,
+  });
+  assert.equal(result.outcome, MEDIA_RELEASE_OUTCOME_KEPT_LEGACY);
+  assert.equal(await exists(publicPath(filename)), true);
+});
+
+test("S3 rollback не удаляет disk-файл и не считает отсутствие объекта доказательством создания", async () => {
+  process.env.UPLOAD_STORAGE = "s3";
+  delete process.env.S3_BUCKET;
+  const filename = createdFilename();
+  await writePublic(filename);
+
+  const withoutProof = await safelyReleaseUploadFile({
+    mediaUrl: `/uploads/${filename}`,
+    mode: MEDIA_RELEASE_MODE_ROLLBACK,
+  });
+  assert.equal(withoutProof.outcome, MEDIA_RELEASE_OUTCOME_KEPT_LEGACY);
+  assert.equal(await exists(publicPath(filename)), true);
+
+  const missingObject = await safelyReleaseUploadFile({
+    mediaUrl: `/uploads/${filename}`,
+    ownerUserId: "aaaaaaaaaaaaaaaaaaaaaaaa",
+    mode: MEDIA_RELEASE_MODE_ROLLBACK,
+    createdInThisRequest: true,
+  });
+  assert.equal(missingObject.outcome, MEDIA_RELEASE_OUTCOME_ALREADY_DELETED);
+  assert.equal(await exists(publicPath(filename)), true);
+});
+
+test("ошибка очистки после сохранения товара не откатывает PATCH", async () => {
+  process.env.MEDIA_PHYSICAL_DELETE_ENABLED = "true";
+  const seller = await UserModel.create({
+    userName: "rel_cleanup_fail",
+    email: `rel-cleanup-fail-${Date.now()}@t.local`,
+    passwordHash: "h",
+  });
+  const stamp = Date.now();
+  const imageName = `rel-cleanup-fail-${stamp}.jpg`;
+  const oldVideo = `rel-cleanup-fail-old-${stamp}.mp4`;
+  const nextVideo = `rel-cleanup-fail-new-${stamp}.mp4`;
+  await writePublic(imageName);
+  await writePublic(nextVideo);
+  await fs.rm(publicPath(oldVideo), { recursive: true, force: true });
+  await fs.mkdir(publicPath(oldVideo));
+  await PublicUploadModel.create({
+    filename: imageName,
+    uploaderId: seller._id,
+    purpose: PUBLIC_UPLOAD_PURPOSE_IMAGE,
+  });
+  await PublicUploadModel.create({
+    filename: oldVideo,
+    uploaderId: seller._id,
+    purpose: PUBLIC_UPLOAD_PURPOSE_VIDEO,
+  });
+  await PublicUploadModel.create({
+    filename: nextVideo,
+    uploaderId: seller._id,
+    purpose: PUBLIC_UPLOAD_PURPOSE_VIDEO,
+  });
+  const product = await ProductModel.create({
+    productName: "Cleanup fail",
+    productPrice: 10,
+    productSeller: seller._id,
+    productCategory: "electronics",
+    productImageUrls: [`/uploads/${imageName}`],
+    productPreviewVideoUrl: `/uploads/${oldVideo}`,
+  });
+
+  await patchMyProduct({
+    userId: String(seller._id),
+    productId: String(product._id),
+    body: { productPreviewVideoUrl: `/uploads/${nextVideo}` },
+  });
+  const stored = await ProductModel.findById(product._id).lean();
+  assert.equal(stored.productPreviewVideoUrl, `/uploads/${nextVideo}`);
+  await fs.rmdir(publicPath(oldVideo));
 });
