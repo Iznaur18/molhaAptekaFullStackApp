@@ -8,6 +8,9 @@ import {
   PRODUCT_SERVICE_PRICE_UNIT_DEFAULT,
   PRODUCT_SERVICE_PRICE_UNITS,
   PRODUCT_VIEWING_SCHEDULE_MAX_LENGTH,
+  PRODUCT_FULFILLMENT_CLASS_UNKNOWN,
+  PRODUCT_FULFILLMENT_CLASS_VALUES,
+  PRODUCT_FULFILLMENT_CLASS_SOURCES,
 } from "@molha/api-contract";
 
 import {
@@ -416,6 +419,29 @@ const ProductSchema = new Schema(
       type: String,
       enum: CATEGORY_DEAL_TYPE_VALUES,
       default: CATEGORY_DEAL_TYPE_DEFAULT,
+    },
+    /**
+     * Серверный тип исполнения: physical / digital / unknown.
+     * Продавец и покупатель это поле не пишут. Нет значения = unknown.
+     */
+    productFulfillmentClass: {
+      type: String,
+      enum: PRODUCT_FULFILLMENT_CLASS_VALUES,
+      default: PRODUCT_FULFILLMENT_CLASS_UNKNOWN,
+    },
+    productFulfillmentClassSource: {
+      type: String,
+      enum: PRODUCT_FULFILLMENT_CLASS_SOURCES,
+      default: null,
+    },
+    productFulfillmentClassConfirmedAt: {
+      type: Date,
+      default: null,
+    },
+    productFulfillmentClassConfirmedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
     },
     /** Услуга: цена точная, «от» или договорная (тогда число не показываем). */
     productServicePriceMode: {

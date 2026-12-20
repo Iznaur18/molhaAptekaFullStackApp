@@ -17,12 +17,7 @@ import { resolveProductSellerClosedPurchaseState } from "@/entities/product/lib/
 import { ADD_TO_CART_BUTTON_LAYOUT } from "@/entities/product/lib/addToCartButtonLayout";
 import { ADD_TO_CART_UI } from "@/shared/config";
 import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
-import { PLATFORM_FEATURE_BLOCKED_MESSAGE } from "@/shared/config/platformFeatureAccess";
-import {
-  hasCatalogProductCategoryProof,
-  isDigitalCatalogProductByFields,
-  isNonCartDealType,
-} from "@/shared/lib/digitalCatalogProduct";
+import { resolveIosCatalogPurchaseBlockMessage } from "@/shared/lib/iosCatalogPurchaseGate";
 import { BlockedPurchaseButton } from "@/shared/ui/BlockedPurchaseButton";
 import { FIXED_FONT_PROPS } from "@/shared/lib/fixedTypography";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
@@ -103,32 +98,12 @@ export const AddToCartButton = ({
     return <BlockedPurchaseButton label={sellerClosedLabel} variant={blockedVariant} />;
   }
 
-  if (!getMobilePlatformFeatureAccess().digitalGoodsCheckoutEnabled) {
-    const catalogProduct = product as Record<string, unknown> | null | undefined;
-    if (isNonCartDealType(catalogProduct)) {
-      return (
-        <BlockedPurchaseButton
-          label={PLATFORM_FEATURE_BLOCKED_MESSAGE.serviceCheckout}
-          variant={blockedVariant}
-        />
-      );
-    }
-    if (isDigitalCatalogProductByFields(catalogProduct)) {
-      return (
-        <BlockedPurchaseButton
-          label={PLATFORM_FEATURE_BLOCKED_MESSAGE.digitalGoods}
-          variant={blockedVariant}
-        />
-      );
-    }
-    if (!hasCatalogProductCategoryProof(catalogProduct)) {
-      return (
-        <BlockedPurchaseButton
-          label={PLATFORM_FEATURE_BLOCKED_MESSAGE.unconfirmedPhysical}
-          variant={blockedVariant}
-        />
-      );
-    }
+  const iosPurchaseBlock = resolveIosCatalogPurchaseBlockMessage(
+    product as Record<string, unknown> | null | undefined,
+    getMobilePlatformFeatureAccess(),
+  );
+  if (iosPurchaseBlock) {
+    return <BlockedPurchaseButton label={iosPurchaseBlock} variant={blockedVariant} />;
   }
 
   const handleLogin = () => {

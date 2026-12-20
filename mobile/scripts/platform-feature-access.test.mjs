@@ -51,10 +51,10 @@ test("digital slug и gaming-digital не считаются физически�
   assert.equal(isDigitalCatalogProductByFields({ productCategory: "digital" }), true);
   assert.equal(
     isDigitalCatalogProductByFields({
-      productCategory: "games",
-      categoryBreadcrumbRu: "Игры / Подписки и карты оплаты / Карты пополнения",
+      productCategory: "electronics",
+      categoryBreadcrumbRu: "Электроника",
     }),
-    true,
+    false,
   );
   assert.equal(
     isDigitalCatalogProductByFields({

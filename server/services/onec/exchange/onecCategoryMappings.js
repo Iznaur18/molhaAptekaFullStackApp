@@ -310,6 +310,13 @@ export async function remapOneCProductsForSeller(sellerId) {
             categoryBreadcrumbRu: { $literal: categoryWrite.categoryBreadcrumbRu },
             productIsAvailable: availability,
             productOutOfStock: { $lte: ["$productStockQuantity", 0] },
+            productFulfillmentClass:
+              categoryWrite.productCategory === "digital" ? "digital" : "unknown",
+            productFulfillmentClassSource:
+              categoryWrite.productCategory === "digital" ? "server_digital" : null,
+            productFulfillmentClassConfirmedAt:
+              categoryWrite.productCategory === "digital" ? new Date() : null,
+            productFulfillmentClassConfirmedBy: null,
           },
         },
       ],

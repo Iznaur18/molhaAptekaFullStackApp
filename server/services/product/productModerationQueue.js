@@ -26,6 +26,10 @@ import {
   resolveDefaultLeafIdForLegacyCategory,
   resolveProductCategoryWriteFromId,
 } from "./resolveProductCategoryWrite.js";
+import {
+  confirmProductFulfillmentClass,
+  resolveInitialProductFulfillmentClass,
+} from "./productFulfillmentClass.js";
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 20;
@@ -80,7 +84,12 @@ export async function countPendingModerationProducts() {
 /**
  * @param {{ productId: string; requestId?: string }} args
  */
-export async function approveProductModeration({ productId, requestId }) {
+export async function approveProductModeration({
+  productId,
+  requestId,
+  productFulfillmentClass,
+  actorUserId,
+}) {
   const product = await ProductModel.findById(productId);
   if (!product) {
     throw new AppError(404, "Товар не найден");
@@ -177,6 +186,16 @@ export async function approveProductModeration({ productId, requestId }) {
   // изменилось ли с тех пор содержимое карточки, или приезжали только цена и
   // остаток из обмена.
   product.productModerationApprovedHash = buildProductModerationFingerprint(product);
+
+  if (productFulfillmentClass) {
+    confirmProductFulfillmentClass({
+      product,
+      productFulfillmentClass,
+      actorUserId,
+    });
+  } else if (!product.productFulfillmentClassConfirmedAt) {
+    Object.assign(product, resolveInitialProductFulfillmentClass(product));
+  }
 
   await product.save();
   emitProductPublishedEvent({

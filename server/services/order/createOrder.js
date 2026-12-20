@@ -33,6 +33,7 @@ import {
 import { SHIPPING_CARRIER_DISABLED_MESSAGE } from "../../constants/loboConstants.js";
 import { isCarrierAvailable } from "../shipping/shippingCarrierSettings.js";
 
+import { buildOrderLineFulfillmentSnapshot } from "./buildOrderLineFulfillmentSnapshot.js";
 import { assertCreateOrderSingleSeller } from "./assertCreateOrderSingleSeller.js";
 import { buildStoredShipments } from "./orderShipments.js";
 import { resolveOrderFulfillmentSplit } from "./resolveOrderFulfillmentSplit.js";
@@ -226,6 +227,7 @@ const buildItemsWithPriceSnapshot = (
       buyNFreeProgressCountBefore: 0,
       productNameAtOrder: snapshot.name,
       sellerIdAtOrder: snapshot.sellerId ?? null,
+      ...buildOrderLineFulfillmentSnapshot(snapshot),
       promoCodeAtOrder: promo?.code ?? null,
       promoDiscountPercentAtOrder: promo?.discountPercent ?? null,
       pickupLocationIdAtOrder: pickup?.id ?? null,
@@ -262,6 +264,7 @@ const buildPointsSaleLineSnapshot = (item, snapshot, pickupByProductId) => {
     buyNFreeProgressCountBefore: 0,
     productNameAtOrder: snapshot.name,
     sellerIdAtOrder: snapshot.sellerId ?? null,
+    ...buildOrderLineFulfillmentSnapshot(snapshot),
     promoCodeAtOrder: null,
     promoDiscountPercentAtOrder: null,
     pickupLocationIdAtOrder: pickup?.id ?? null,
@@ -412,7 +415,7 @@ export const fetchAvailableProductsForOrder = async (productIds) => {
       // productDeliveryCarrier обязателен: у ЛОБО оба старых флага сняты,
       // и без явного поля resolveProductDeliveryCarrier возвращал null —
       // заказ падал с «Доставка недоступна для одного из товаров».
-      "_id productPrice productName loyaltyPointsPerUnit productSeller productPickupAddress productPickupLat productPickupLon productPickupLocations productPickupEnabled productDeliveryEnabled productCourierDeliveryEnabled productDeliveryCarrier productRegionCode productWholesaleEnabled productWholesaleMinQty productWholesalePrice affiliateEnabled affiliatePercent affiliatePayoutMode productBuyNFreeEnabled productBuyNFreeThreshold productPointsSaleEnabled productPointsPrice productPointsPerBuyerLimit",
+      "_id productPrice productName loyaltyPointsPerUnit productSeller productPickupAddress productPickupLat productPickupLon productPickupLocations productPickupEnabled productDeliveryEnabled productCourierDeliveryEnabled productDeliveryCarrier productRegionCode productWholesaleEnabled productWholesaleMinQty productWholesalePrice affiliateEnabled affiliatePercent affiliatePayoutMode productBuyNFreeEnabled productBuyNFreeThreshold productPointsSaleEnabled productPointsPrice productPointsPerBuyerLimit productFulfillmentClass productCategory productDealType productCategoryId",
     )
     .lean();
 
@@ -448,6 +451,10 @@ export const fetchAvailableProductsForOrder = async (productIds) => {
         product.affiliatePayoutMode === "rubDebt" ? "rubDebt" : "points",
       buyNFreeEnabled: product.productBuyNFreeEnabled === true,
       buyNFreeThreshold: product.productBuyNFreeThreshold ?? null,
+      fulfillmentClass: product.productFulfillmentClass,
+      productCategory: product.productCategory,
+      productDealType: product.productDealType,
+      productCategoryId: product.productCategoryId ?? null,
     };
   }
   return byId;

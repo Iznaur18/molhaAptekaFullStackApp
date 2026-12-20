@@ -13,6 +13,9 @@ import {
   getStaffShippingCarrierInfoController,
   putStaffShippingCarrierInfoController,
   patchSellerProductModerationTrustController,
+  getStaffAccountMediaCleanupJobsController,
+  getStaffAccountMediaCleanupJobController,
+  patchStaffAccountMediaCleanupFileController,
 } from "../controllers/index.js";
 import {
   staffCourierListValidation,
@@ -24,6 +27,8 @@ import {
   shippingCarrierToggleValidation,
   shippingCarrierInfoValidation,
   productModerationTrustValidation,
+  accountMediaCleanupJobIdValidation,
+  accountMediaCleanupReviewValidation,
 } from "../validations/index.js";
 import { checkProductModeratorMW } from "../middlewares/checkProductModeratorMW.js";
 import { staffBroadcastNotificationValidation } from "../validations/user/staffBroadcastNotificationValidation.js";
@@ -133,6 +138,27 @@ router.patch(
   checkAdminMW,
   productModerationTrustValidation,
   patchSellerProductModerationTrustController,
+);
+
+router.get(
+  "/account-media-cleanup",
+  checkAuthMW,
+  checkAdminMW,
+  getStaffAccountMediaCleanupJobsController,
+);
+router.get(
+  "/account-media-cleanup/:jobId",
+  checkAuthMW,
+  checkAdminMW,
+  accountMediaCleanupJobIdValidation,
+  getStaffAccountMediaCleanupJobController,
+);
+router.patch(
+  "/account-media-cleanup/:jobId/files",
+  checkAuthMW,
+  checkAdminMW,
+  accountMediaCleanupReviewValidation,
+  patchStaffAccountMediaCleanupFileController,
 );
 
 export { router as staffRouter };

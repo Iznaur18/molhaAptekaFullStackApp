@@ -63,7 +63,10 @@ export const createOrderPayment = async ({
 }) => {
   try {
     await assertIosExistingOrderPaymentAllowed(orderId);
-    const { data } = await apiClient.post(`/payments/order/${orderId}`, { returnUrl });
+    const paymentPath = getMobilePlatformFeatureAccess().digitalGoodsCheckoutEnabled
+      ? `/payments/order/${orderId}`
+      : `/payments/order/${orderId}/ios-physical`;
+    const { data } = await apiClient.post(paymentPath, { returnUrl });
     return parseApiContractData(data, createdPaymentDataSchema).payment;
   } catch (error) {
     throw new Error(formatApiErrorMessage(error, PAYMENT_UI.CREATE_FALLBACK));

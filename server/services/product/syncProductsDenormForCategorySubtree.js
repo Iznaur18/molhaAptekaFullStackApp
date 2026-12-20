@@ -1,6 +1,7 @@
 import ProductCategoryModel from "../../models/ProductCategoryModel.js";
 import ProductModel from "../../models/ProductModel.js";
 import { applyProductSearchBlobToSet } from "./applyProductSearchBlobToProductWrite.js";
+import { applyFulfillmentClassResetOnCategoryChange } from "./productFulfillmentClass.js";
 import { resolveProductCategoryWriteFromId } from "./resolveProductCategoryWrite.js";
 
 /**
@@ -48,6 +49,7 @@ export const syncProductsDenormForCategorySubtree = async (rootCategoryId) => {
         categoryPathIds: categoryWrite.categoryPathIds,
         categoryBreadcrumbRu: categoryWrite.categoryBreadcrumbRu,
       };
+      applyFulfillmentClassResetOnCategoryChange($set, categoryWrite);
 
       applyProductSearchBlobToSet($set, {
         productName: product.productName,

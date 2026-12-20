@@ -54,6 +54,7 @@ import {
   getPendingModerationProductsCountController,
   approveProductModerationController,
   rejectProductModerationController,
+  classifyProductFulfillmentController,
   submitProductReportController,
   getMyProductReportStatusController,
   getPendingProductReportsController,
@@ -150,6 +151,8 @@ import {
   catalogProductsByIdsValidation,
   patchMyProductValidation,
   rejectProductModerationValidation,
+  approveProductModerationValidation,
+  classifyProductFulfillmentValidation,
   submitProductReportValidation,
   resolveProductReportsValidation,
   submitUgcReportValidation,
@@ -939,7 +942,16 @@ router.patch(
   checkAuthMW,
   checkProductModeratorMW,
   productIdParamValidation,
+  approveProductModerationValidation,
   approveProductModerationController,
+);
+router.patch(
+  "/:productId/moderation/fulfillment-class",
+  checkAuthMW,
+  checkProductModeratorMW,
+  productIdParamValidation,
+  classifyProductFulfillmentValidation,
+  classifyProductFulfillmentController,
 );
 router.patch(
   "/:productId/moderation/reject",

@@ -19,6 +19,7 @@ import { normalizeProductInstagramPostUrl } from "./productInstagramPostUrl.js";
 import { assertSellerCanCreateProduct } from "./sellerProductsLimit.js";
 import { notifyFollowersOfSellerNewCatalogProduct } from "../user/userFollowHelpers.js";
 import { notifyFollowersOfSellerProductDiscount } from "./productDiscount.js";
+import { resolveInitialProductFulfillmentClass } from "./productFulfillmentClass.js";
 import { resolveProductStockQuantityForWrite } from "./productStock.js";
 import { assertUgcPublicationAllowed } from "../ugc/assertUgcPublicationAllowed.js";
 import {
@@ -372,6 +373,7 @@ export async function postProduct({
             productCategory: categoryWrite.productCategory,
             productCategoryId: categoryWrite.productCategoryId,
             productDealType: categoryWrite.productDealType,
+            ...resolveInitialProductFulfillmentClass(categoryWrite),
             ...resolveProductDealTermsWrite(body),
             categoryPathIds: categoryWrite.categoryPathIds,
             categoryBreadcrumbRu: categoryWrite.categoryBreadcrumbRu,

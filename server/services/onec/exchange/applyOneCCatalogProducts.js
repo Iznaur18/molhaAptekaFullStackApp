@@ -8,6 +8,7 @@ import { PRODUCT_MODERATION_APPROVED } from "../../../constants/productModeratio
 import { ONEC_IMPORT_MAX_IMAGES_PER_PRODUCT } from "../../../constants/onecExchangeConstants.js";
 import { ProductModel } from "../../../models/index.js";
 import { productHasImages } from "../../product/productImagePresence.js";
+import { resolveInitialProductFulfillmentClass } from "../../product/productFulfillmentClass.js";
 import { importOneCLocalImage } from "./importOneCLocalImage.js";
 import {
   dropHeldOneCProducts,
@@ -45,6 +46,7 @@ const EXISTING_PRODUCT_FIELDS = [
   "productIsAvailable",
   "product1cContentHash",
   "product1cHeld",
+  "productCategoryId",
 ].join(" ");
 
 /**
@@ -363,6 +365,15 @@ export function createOneCCatalogApplier({
         }
 
         commonFields.product1cContentHash = contentHash;
+        if (
+          String(existing.productCategoryId ?? "") !==
+          String(commonFields.productCategoryId ?? "")
+        ) {
+          Object.assign(
+            commonFields,
+            resolveInitialProductFulfillmentClass(commonFields),
+          );
+        }
         if (needsUnlist) commonFields.productIsAvailable = false;
         if (needsUnhold) commonFields.product1cHeld = false;
         if (needsPickupDefaults) Object.assign(commonFields, sellerDefaults);

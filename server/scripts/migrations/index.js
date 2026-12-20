@@ -55,6 +55,9 @@ import { up as servicesRepairSubcategoriesUp } from "./20261020-services-repair-
 import { up as publicUploadUgcReportIndexesUp } from "./20261220-public-upload-ugc-report-indexes.js";
 import { up as mediaUploadCoordinationUp } from "./20261220-media-upload-coordination.js";
 import { up as mediaSafeReleaseUp } from "./20261220-media-safe-release.js";
+import { up as productFulfillmentClassUp } from "./20261221-product-fulfillment-class.js";
+import { up as orderLineFulfillmentSnapshotUp } from "./20261221-order-line-fulfillment-snapshot.js";
+import { up as accountMediaCleanupOperatorUp } from "./20261221-account-media-cleanup-operator.js";
 
 export const MIGRATIONS = [
   {
@@ -363,5 +366,22 @@ export const MIGRATIONS = [
     description:
       "Index PublicUpload/PrivateUpload safe-release fields without deleting files",
     up: mediaSafeReleaseUp,
+  },
+  {
+    id: "20261221-product-fulfillment-class",
+    description:
+      "Add product fulfillment class; missing values become unknown, digital roots digital; no physical backfill",
+    up: productFulfillmentClassUp,
+  },
+  {
+    id: "20261221-order-line-fulfillment-snapshot",
+    description:
+      "Ensure order indexes after additive fulfillment snapshot fields; do not backfill old orders",
+    up: orderLineFulfillmentSnapshotUp,
+  },
+  {
+    id: "20261221-account-media-cleanup-operator",
+    description: "Expand AccountMediaCleanupJob operator states without deleting files",
+    up: accountMediaCleanupOperatorUp,
   },
 ];

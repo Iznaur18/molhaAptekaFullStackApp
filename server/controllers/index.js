@@ -77,6 +77,7 @@ import {
   createLoyaltyPointsPaymentController,
   createUsersMonthlyDonationPaymentController,
   createOrderPaymentController,
+  createIosPhysicalOrderPaymentController,
   getMyPaymentController,
   postYookassaWebhookController,
 } from "./Payment/paymentController.js";
@@ -248,8 +249,15 @@ import {
   getPendingModerationProductsCountController,
   approveProductModerationController,
   rejectProductModerationController,
+  classifyProductFulfillmentController,
   patchSellerProductModerationTrustController,
 } from "./Product/productModerationControllers.js";
+import { getIosPhysicalPaymentEligibilityController } from "./Order/getIosPhysicalPaymentEligibilityController.js";
+import {
+  getStaffAccountMediaCleanupJobsController,
+  getStaffAccountMediaCleanupJobController,
+  patchStaffAccountMediaCleanupFileController,
+} from "./Staff/accountMediaCleanupControllers.js";
 import {
   submitProductReportController,
   getMyProductReportStatusController,
@@ -526,6 +534,7 @@ export {
   createLoyaltyPointsPaymentController,
   createUsersMonthlyDonationPaymentController,
   createOrderPaymentController,
+  createIosPhysicalOrderPaymentController,
   getMyPaymentController,
   postYookassaWebhookController,
   acceptShipmentController,
@@ -607,7 +616,12 @@ export {
   getPendingModerationProductsCountController,
   approveProductModerationController,
   rejectProductModerationController,
+  classifyProductFulfillmentController,
   patchSellerProductModerationTrustController,
+  getIosPhysicalPaymentEligibilityController,
+  getStaffAccountMediaCleanupJobsController,
+  getStaffAccountMediaCleanupJobController,
+  patchStaffAccountMediaCleanupFileController,
   submitProductReportController,
   getMyProductReportStatusController,
   getPendingProductReportsController,

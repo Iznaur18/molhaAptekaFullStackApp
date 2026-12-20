@@ -42,6 +42,9 @@ export function ProductModerationPage({
   const [cardErrors, setCardErrors] = useState(
     /** @type {Record<string, string>} */ ({}),
   );
+  const [fulfillmentClasses, setFulfillmentClasses] = useState(
+    /** @type {Record<string, string>} */ ({}),
+  );
   const [openProductId, setOpenProductId] = useState(
     /** @type {string | null} */ (null),
   );
@@ -89,7 +92,10 @@ export function ProductModerationPage({
       setPendingProductId(productId);
       setActionError("");
       setCardErrors((prev) => ({ ...prev, [productId]: "" }));
-      await approveMutation.mutateAsync(productId);
+      await approveMutation.mutateAsync({
+        productId,
+        productFulfillmentClass: fulfillmentClasses[productId] ?? "unknown",
+      });
       removeFromQueue(productId);
       onQueueChanged?.();
     } catch (e) {
@@ -151,6 +157,9 @@ export function ProductModerationPage({
         setRejectComments((prev) => ({ ...prev, [id]: value })),
       onApprove: () => void handleApprove(id),
       onReject: () => void handleReject(id),
+      fulfillmentClass: fulfillmentClasses[id] ?? "unknown",
+      onFulfillmentClassChange: (value) =>
+        setFulfillmentClasses((prev) => ({ ...prev, [id]: value })),
       onDelete: isAdmin ? () => void handleDelete(id) : undefined,
       canDelete: isAdmin,
       hasOpenSales: product.hasOpenSales === true,

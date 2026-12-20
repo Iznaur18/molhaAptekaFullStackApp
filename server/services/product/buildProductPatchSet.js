@@ -15,6 +15,7 @@ import {
   buildLegacyDeliveryFlags,
   resolveProductDeliveryCarrier,
 } from "@molha/api-contract";
+import { applyFulfillmentClassResetOnCategoryChange } from "./productFulfillmentClass.js";
 
 import {
   buildProductFieldsFromSellerDefaults,
@@ -563,6 +564,7 @@ const applyCategoryFields = async (body, $set, existing) => {
     $set.categoryBreadcrumbRu = categoryWrite.categoryBreadcrumbRu;
     $set.productCategory = categoryWrite.productCategory;
     $set.productDealType = categoryWrite.productDealType;
+    applyFulfillmentClassResetOnCategoryChange($set, categoryWrite);
   } catch (error) {
     throwFieldError(error, "Некорректная категория товара");
   }

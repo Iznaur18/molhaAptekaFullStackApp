@@ -1,27 +1,10 @@
-import { fetchCatalogProductById } from "@/entities/product/api/fetchCatalogProductById";
+import { iosPhysicalPaymentEligibilitySchema } from "@molha/api-contract";
+
+import { apiClient, parseApiContractData } from "@/shared/api";
 import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
-import { assertIosCatalogPurchaseAllowed } from "@/shared/lib/assertIosCatalogPurchaseAllowed";
+import { PLATFORM_FEATURE_BLOCKED_MESSAGE } from "@/shared/config/platformFeatureAccess";
 import { shouldRunIosCatalogPurchaseCheck } from "@/shared/lib/iosCatalogPurchaseGate";
-
-import { fetchMyOrdersPage } from "../api/fetchMyOrdersPage";
-import { assertExistingOrderPaymentAllowedForAccess } from "./iosOrderPaymentGate";
-
-const MY_ORDERS_PAGE_SCAN_MAX = 50;
-const MY_ORDERS_PAGE_LIMIT = 100;
-
-const findMyOrderById = async (orderId: string) => {
-  for (let page = 1; page <= MY_ORDERS_PAGE_SCAN_MAX; page += 1) {
-    const orders = await fetchMyOrdersPage(page);
-    const match = orders.find((order) => String(order._id) === orderId);
-    if (match) {
-      return match;
-    }
-    if (orders.length < MY_ORDERS_PAGE_LIMIT) {
-      return null;
-    }
-  }
-  return null;
-};
+import { formatApiErrorMessage } from "@/shared/lib";
 
 export const assertIosExistingOrderPaymentAllowed = async (
   orderId: string,
@@ -31,11 +14,22 @@ export const assertIosExistingOrderPaymentAllowed = async (
     return;
   }
 
-  const order = await findMyOrderById(String(orderId).trim());
-  await assertExistingOrderPaymentAllowedForAccess({
-    access,
-    order,
-    fetchProduct: fetchCatalogProductById,
-    assertProduct: assertIosCatalogPurchaseAllowed,
-  });
+  try {
+    const { data } = await apiClient.get(
+      `/order/${String(orderId).trim()}/ios-physical-payment`,
+    );
+    const eligibility = parseApiContractData(data, iosPhysicalPaymentEligibilitySchema);
+    if (!eligibility.allowed) {
+      throw new Error(
+        eligibility.reason ?? PLATFORM_FEATURE_BLOCKED_MESSAGE.unconfirmedPhysical,
+      );
+    }
+  } catch (error) {
+    throw new Error(
+      formatApiErrorMessage(
+        error,
+        PLATFORM_FEATURE_BLOCKED_MESSAGE.unconfirmedPhysical,
+      ),
+    );
+  }
 };

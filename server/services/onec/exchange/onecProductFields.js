@@ -11,6 +11,7 @@ import {
   hashStableValue,
 } from "../../product/productContentFingerprint.js";
 import { withCoordinatedMediaLinks } from "../../upload/withCoordinatedMediaLinks.js";
+import { resolveInitialProductFulfillmentClass } from "../../product/productFulfillmentClass.js";
 
 /**
  * Поля карточки, общие для двух путей создания товара из 1С: обычного разбора
@@ -149,6 +150,7 @@ export function createOneCProduct({
         {
           ...sellerDefaults,
           ...commonFields,
+          ...resolveInitialProductFulfillmentClass(commonFields),
           productSeller: sellerId,
           product1cGuid: externalId,
           productPrice: price,

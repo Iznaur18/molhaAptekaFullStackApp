@@ -9,16 +9,6 @@ const DIGITAL_CATEGORY_SLUGS = new Set([
 
 const NON_PHYSICAL_CATEGORY_ROOTS = new Set(["digital", "travel_services"]);
 
-const DIGITAL_BREADCRUMB_MARKERS = [
-  "подписки и карты оплаты",
-  "карты пополнения",
-  "игровые подписки",
-  "электронн",
-  "ebook",
-  "e-book",
-  "аудиокниг",
-];
-
 const readTrimmed = (value: unknown): string =>
   typeof value === "string" ? value.trim().toLowerCase() : "";
 
@@ -71,12 +61,7 @@ export const isDigitalCatalogProductByFields = (
     return false;
   }
 
-  if (collectCatalogProductCategorySlugs(product).some(isDigitalCategorySlug)) {
-    return true;
-  }
-
-  const breadcrumb = readTrimmed(product.categoryBreadcrumbRu);
-  return DIGITAL_BREADCRUMB_MARKERS.some((marker) => breadcrumb.includes(marker));
+  return collectCatalogProductCategorySlugs(product).some(isDigitalCategorySlug);
 };
 
 export const hasCatalogProductCategoryProof = (
@@ -106,11 +91,6 @@ export const isNonCartDealType = (
 export const isExplicitGoodsDealType = (
   product: Record<string, unknown> | null | undefined,
 ): boolean => readTrimmed(product?.productDealType) === "goods";
-
-export const isDigitalBreadcrumbLabel = (label: unknown): boolean => {
-  const breadcrumb = readTrimmed(label);
-  return DIGITAL_BREADCRUMB_MARKERS.some((marker) => breadcrumb.includes(marker));
-};
 
 export const isKnownPhysicalCategoryRootSlug = (slug: unknown): boolean => {
   const normalized = readTrimmed(slug);

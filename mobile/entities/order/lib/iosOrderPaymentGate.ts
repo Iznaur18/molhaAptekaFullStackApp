@@ -3,7 +3,15 @@ import {
   type PlatformFeatureAccess,
 } from "../../../shared/config/platformFeatureAccess";
 import { shouldRunIosCatalogPurchaseCheck } from "../../../shared/lib/iosCatalogPurchaseGate";
-import { resolveOrderLineProductId } from "./resolveOrderLineProductId";
+
+const readSnapshotClass = (item: unknown): string => {
+  if (!item || typeof item !== "object") {
+    return "";
+  }
+  const value = (item as { productFulfillmentClassAtOrder?: unknown })
+    .productFulfillmentClassAtOrder;
+  return typeof value === "string" ? value.trim().toLowerCase() : "";
+};
 
 export const assertCreateOrderItemsAllowedForAccess = async ({
   access,
@@ -33,13 +41,13 @@ export const assertCreateOrderItemsAllowedForAccess = async ({
 export const assertExistingOrderPaymentAllowedForAccess = async ({
   access,
   order,
-  fetchProduct,
-  assertProduct,
 }: {
   access: PlatformFeatureAccess;
   order: { items?: unknown } | null | undefined;
-  fetchProduct: (productId: string) => Promise<unknown>;
-  assertProduct: (product: Record<string, unknown> | null | undefined) => Promise<void>;
+  fetchProduct?: (productId: string) => Promise<unknown>;
+  assertProduct?: (
+    product: Record<string, unknown> | null | undefined,
+  ) => Promise<void>;
 }): Promise<void> => {
   if (!shouldRunIosCatalogPurchaseCheck(access)) {
     return;
@@ -50,18 +58,13 @@ export const assertExistingOrderPaymentAllowedForAccess = async ({
   }
 
   for (const item of order.items) {
-    const productId = resolveOrderLineProductId(item);
-    if (!productId) {
-      throw new Error(PLATFORM_FEATURE_BLOCKED_MESSAGE.unconfirmedPhysical);
+    const snapshotClass = readSnapshotClass(item);
+    if (snapshotClass === "physical") {
+      continue;
     }
-
-    let product: unknown;
-    try {
-      product = await fetchProduct(productId);
-    } catch {
-      throw new Error(PLATFORM_FEATURE_BLOCKED_MESSAGE.unconfirmedPhysical);
+    if (snapshotClass === "digital") {
+      throw new Error(PLATFORM_FEATURE_BLOCKED_MESSAGE.digitalGoods);
     }
-
-    await assertProduct(product as Record<string, unknown> | null | undefined);
+    throw new Error(PLATFORM_FEATURE_BLOCKED_MESSAGE.unconfirmedPhysical);
   }
 };

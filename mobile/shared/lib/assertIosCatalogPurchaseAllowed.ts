@@ -1,4 +1,3 @@
-import { fetchProductCategoryBreadcrumb } from "@/entities/product-category-tree/api/fetchProductCategoryBreadcrumb";
 import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 
 import { assertCatalogPurchaseAllowedForAccess } from "./iosCatalogPurchaseGate";
@@ -9,6 +8,5 @@ export const assertIosCatalogPurchaseAllowed = async (
   await assertCatalogPurchaseAllowedForAccess(
     product,
     getMobilePlatformFeatureAccess(),
-    fetchProductCategoryBreadcrumb,
   );
 };

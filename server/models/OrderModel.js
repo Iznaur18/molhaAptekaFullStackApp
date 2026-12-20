@@ -82,6 +82,25 @@ const OrderLineItemSchema = new mongoose.Schema(
       ref: "User",
       default: null,
     },
+    /** Подтверждённый тип исполнения на момент заказа. Старые заказы без поля. */
+    productFulfillmentClassAtOrder: {
+      type: String,
+      default: null,
+    },
+    productCategoryAtOrder: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+    productDealTypeAtOrder: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+    productCategoryIdAtOrder: {
+      type: mongoose.Schema.Types.ObjectId,
+      default: null,
+    },
     status: {
       type: String,
       required: true,

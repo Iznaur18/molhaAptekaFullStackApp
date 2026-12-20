@@ -1,6 +1,7 @@
 import { AppError } from "../../errors/AppError.js";
+import { AccountMediaCleanupJobModel, UserModel } from "../../models/index.js";
+import { persistAccountMediaCleanupBeforeDelete } from "../account-media/persistAccountMediaCleanupBeforeDelete.js";
 import { logServerEvent } from "../../utils/logServerEvent.js";
-import { UserModel } from "../../models/index.js";
 
 import { assertProfileDeleteAllowed } from "./assertProfileDeleteAllowed.js";
 import { runProfileDeleteCascade } from "./runProfileDeleteCascade.js";
@@ -26,12 +27,19 @@ export async function deleteProfile({ currentUserId, targetUserId }) {
     isSelfDelete,
   });
 
+  await persistAccountMediaCleanupBeforeDelete(targetUserId);
+
   await runProfileDeleteCascade(targetUserId);
 
   const deletedUser = await UserModel.findByIdAndDelete(targetUserId);
   if (!deletedUser) {
     throw new AppError(404, PROFILE_DELETE_ALREADY_REMOVED_MESSAGE);
   }
+
+  await AccountMediaCleanupJobModel.updateOne(
+    { userId: targetUserId },
+    { $set: { accountDeletedAt: new Date() } },
+  );
 
   return { isSelfDelete };
 }
