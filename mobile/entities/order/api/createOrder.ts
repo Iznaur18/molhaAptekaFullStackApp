@@ -11,8 +11,11 @@ import type {
 import { fetchCatalogProductById } from "@/entities/product/api/fetchCatalogProductById";
 import { apiClient, parseCreateOrderData } from "@/shared/api";
 import { API_CLIENT_UI } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 import { formatApiErrorMessage } from "@/shared/lib";
 import { assertIosCatalogPurchaseAllowed } from "@/shared/lib/assertIosCatalogPurchaseAllowed";
+
+import { assertCreateOrderItemsAllowedForAccess } from "../lib/iosOrderPaymentGate";
 
 import type { OrderPaymentMethod } from "../model/constants";
 
@@ -52,17 +55,12 @@ export type CreateOrderPayload = {
 
 export const createOrder = async (payload: CreateOrderPayload) => {
   try {
-    const productIds = [
-      ...new Set(
-        payload.items.map((item) => String(item.productId).trim()).filter(Boolean),
-      ),
-    ];
-    for (const productId of productIds) {
-      const product = await fetchCatalogProductById(productId);
-      await assertIosCatalogPurchaseAllowed(
-        product as Record<string, unknown> | null | undefined,
-      );
-    }
+    await assertCreateOrderItemsAllowedForAccess({
+      access: getMobilePlatformFeatureAccess(),
+      items: payload.items,
+      fetchProduct: fetchCatalogProductById,
+      assertProduct: assertIosCatalogPurchaseAllowed,
+    });
     const body: Record<string, unknown> = {
       ...payload,
       deliveryAddressFlat: payload.deliveryAddressFlat ?? "",

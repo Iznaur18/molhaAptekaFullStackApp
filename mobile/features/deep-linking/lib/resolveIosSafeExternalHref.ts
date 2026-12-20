@@ -1,6 +1,6 @@
-import { parseAppDeepLink } from "@/features/deep-linking/lib/parseAppDeepLink";
-import type { PlatformFeatureAccess } from "@/shared/config/platformFeatureAccess";
-import { isIosDigitalPurchaseMobileRoute } from "@/shared/lib/digitalCatalogProduct";
+import type { PlatformFeatureAccess } from "../../../shared/config/platformFeatureAccess";
+import { isIosDigitalPurchaseMobileRoute } from "../../../shared/lib/digitalCatalogProduct";
+import { parseAppDeepLink } from "./parseAppDeepLink";
 
 export const resolveIosSafeExternalHref = (
   href: string,

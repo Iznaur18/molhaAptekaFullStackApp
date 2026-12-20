@@ -2,7 +2,7 @@ import {
   HOME_ROUTE,
   normalizeWebPath,
   resolveWebPathToMobileRoute,
-} from "@/features/deep-linking/lib/resolveWebPathToMobileRoute";
+} from "./resolveWebPathToMobileRoute";
 
 const APP_SCHEMES = new Set(["gitorg", "izibuy"]);
 const APP_HOSTS = new Set(["gitorg.ru", "www.gitorg.ru", "izibuy.ru", "www.izibuy.ru"]);

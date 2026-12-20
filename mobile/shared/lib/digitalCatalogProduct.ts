@@ -1,9 +1,13 @@
+import { PRODUCT_CATEGORY_VALUES } from "@molha/api-contract";
+
 const DIGITAL_CATEGORY_SLUGS = new Set([
   "digital",
   "gaming-digital",
   "gaming-digital-gift-cards",
   "gaming-digital-subscriptions",
 ]);
+
+const NON_PHYSICAL_CATEGORY_ROOTS = new Set(["digital", "travel_services"]);
 
 const DIGITAL_BREADCRUMB_MARKERS = [
   "подписки и карты оплаты",
@@ -95,6 +99,17 @@ export const isDigitalBreadcrumbLabel = (label: unknown): boolean => {
   const breadcrumb = readTrimmed(label);
   return DIGITAL_BREADCRUMB_MARKERS.some((marker) => breadcrumb.includes(marker));
 };
+
+export const isKnownPhysicalCategoryRootSlug = (slug: unknown): boolean => {
+  const normalized = readTrimmed(slug);
+  if (!normalized || NON_PHYSICAL_CATEGORY_ROOTS.has(normalized)) {
+    return false;
+  }
+  return (PRODUCT_CATEGORY_VALUES as readonly string[]).includes(normalized);
+};
+
+export const hasPositivePhysicalCategoryProof = (slugs: unknown[]): boolean =>
+  slugs.some(isKnownPhysicalCategoryRootSlug);
 
 export const isIosDigitalPurchaseMobileRoute = (route: string): boolean => {
   const path = route.split("?")[0] ?? route;

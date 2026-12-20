@@ -42,6 +42,7 @@ import {
   PAYMENT_UI,
 } from "@/shared/config";
 import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
+import { PLATFORM_FEATURE_BLOCKED_MESSAGE } from "@/shared/config/platformFeatureAccess";
 import { rublesToLoyaltyPoints } from "@/shared/config/loyaltyPointsConstants";
 import { formatApiErrorMessage } from "@/shared/lib";
 import { pluralizeRuBall } from "@/shared/lib/pluralizeRuBall";
@@ -144,6 +145,10 @@ export const LoyaltyPointsPage = () => {
   const handlePurchaseSubmit = async () => {
     setComingSoonMessage("");
     setPaymentError("");
+    if (!getMobilePlatformFeatureAccess().loyaltyTopUpEnabled) {
+      setPaymentError(PLATFORM_FEATURE_BLOCKED_MESSAGE.loyaltyTopUp);
+      return;
+    }
     if (purchaseAmountRub == null) {
       setPurchaseValidationError(LOYALTY_POINTS_PAGE_UI.PURCHASE_AMOUNT_MIN(1));
       return;
