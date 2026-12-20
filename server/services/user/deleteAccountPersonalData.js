@@ -21,7 +21,7 @@ import {
   UserStoryViewerModel,
 } from "../../models/index.js";
 import { recalculateProductReviewAggregates } from "../product/productReviewHelpers.js";
-import { deleteUploadFileByUrl } from "../upload/deleteUploadFileByUrl.js";
+import { safelyReleaseUploadFile } from "../upload/safelyReleaseUploadFile.js";
 
 import { logServerEvent } from "../../utils/logServerEvent.js";
 
@@ -120,12 +120,13 @@ export async function deleteAccountPersonalData(targetUserId) {
   })
     .select("passportSelfiePhotoUrl")
     .lean();
-  await Promise.all(
-    confirmationRequests.map((row) =>
-      deleteUploadFileByUrl(row.passportSelfiePhotoUrl),
-    ),
-  );
   await UserDataConfirmationRequestModel.deleteMany({ userId: userObjectId });
+  for (const row of confirmationRequests) {
+    await safelyReleaseUploadFile({
+      mediaUrl: row.passportSelfiePhotoUrl,
+      ownerUserId: String(targetUserId),
+    });
+  }
 
   await UserInAppNotificationModel.deleteMany({ userId: userObjectId });
   await UserBlockModel.deleteMany({

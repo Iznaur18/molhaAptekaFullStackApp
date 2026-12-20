@@ -32,6 +32,7 @@ import { DealRequestModel, ProductModel, UserModel } from "../../models/index.js
 import { logServerEvent } from "../../utils/logServerEvent.js";
 import { getSellerIdsBlockingBuyer } from "../user/userBlockHelpers.js";
 import { createUserInAppNotification } from "../user/userInAppNotifications.js";
+import { withCoordinatedMediaLinks } from "../upload/withCoordinatedMediaLinks.js";
 
 export const DEAL_REQUEST_NOTIFICATION_KIND = "deal_request";
 
@@ -246,26 +247,35 @@ export const createDealRequest = async ({
 
   let created;
   try {
-    created = await DealRequestModel.create({
-      productId,
-      sellerId,
-      buyerId: userId,
-      kind,
-      preferredAt,
-      comment,
-      // Осмотр проходит у продавца — адрес покупателя там не нужен.
-      address: kind === CATEGORY_DEAL_TYPE_SERVICE ? address : "",
-      expiresAt: new Date(Date.now() + DEAL_REQUEST_RESPONSE_TTL_MS),
-      productNameAtRequest: String(product.productName ?? ""),
-      productImageUrlAtRequest: String(product.productImageUrls?.[0] ?? ""),
-      // «От 1 500 ₽» и «договорная» — не цена сделки: её назовёт исполнитель,
-      // принимая заявку. Число из объявления в заявке только сбивало бы с толку.
-      productPriceRubAtRequest:
-        typeof product.productPrice === "number" &&
-        (kind !== CATEGORY_DEAL_TYPE_SERVICE || isProductServicePriceFixed(product))
-          ? product.productPrice
-          : null,
-    });
+    const productImageUrlAtRequest = String(product.productImageUrls?.[0] ?? "");
+    created = await withCoordinatedMediaLinks([productImageUrlAtRequest], (session) =>
+      DealRequestModel.create(
+        [
+          {
+            productId,
+            sellerId,
+            buyerId: userId,
+            kind,
+            preferredAt,
+            comment,
+            // Осмотр проходит у продавца — адрес покупателя там не нужен.
+            address: kind === CATEGORY_DEAL_TYPE_SERVICE ? address : "",
+            expiresAt: new Date(Date.now() + DEAL_REQUEST_RESPONSE_TTL_MS),
+            productNameAtRequest: String(product.productName ?? ""),
+            productImageUrlAtRequest,
+            // «От 1 500 ₽» и «договорная» — не цена сделки: её назовёт исполнитель,
+            // принимая заявку. Число из объявления в заявке только сбивало бы с толку.
+            productPriceRubAtRequest:
+              typeof product.productPrice === "number" &&
+              (kind !== CATEGORY_DEAL_TYPE_SERVICE ||
+                isProductServicePriceFixed(product))
+                ? product.productPrice
+                : null,
+          },
+        ],
+        { session },
+      ).then(([row]) => row),
+    );
   } catch (error) {
     // Уникальный индекс ловит гонку двух одновременных отправок формы.
     if (error?.code === 11000) {

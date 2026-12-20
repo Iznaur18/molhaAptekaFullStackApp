@@ -107,7 +107,7 @@ export async function cleanupOneCProductsWithoutImagesAndStock({
       ...filter,
       ...(blocked.size > 0 ? { _id: { $nin: [...blocked] } } : {}),
     })
-      .select("_id productPreviewVideoUrl")
+      .select("_id productPreviewVideoUrl productSeller")
       .limit(BATCH_SIZE)
       .lean();
 

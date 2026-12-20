@@ -15,7 +15,10 @@ import { LOBO_POLL_INTERVAL_MS } from "../constants/loboConstants.js";
 import { CDEK_POLL_INTERVAL_MS } from "../constants/cdekConstants.js";
 import { SELLER_PERSONAL_CATEGORY_CRON_INTERVAL_MS } from "../constants/sellerPersonalCategoryConstants.js";
 import { SITE_HEADER_BANNER_CAMPAIGN_CRON_INTERVAL_MS } from "../constants/siteHeaderBannerCampaignConstants.js";
-import { ACCOUNT_MEDIA_CLEANUP_CRON_INTERVAL_MS } from "../constants/mediaUploadCoordinationConstants.js";
+import {
+  ACCOUNT_MEDIA_CLEANUP_CRON_INTERVAL_MS,
+  MEDIA_PHYSICAL_DELETE_RETRY_CRON_INTERVAL_MS,
+} from "../constants/mediaUploadCoordinationConstants.js";
 import {
   JOB_EXPIRE_PRODUCT_PROMOTIONS,
   JOB_EXPIRE_PRODUCT_FLASH_SALES,
@@ -36,6 +39,7 @@ import {
   JOB_PROCESS_SITE_HEADER_BANNER_CAMPAIGN_CRON,
   JOB_PURGE_EXPIRED_BUYER_PASSPORT_SHARES,
   JOB_PROCESS_ACCOUNT_MEDIA_CLEANUP,
+  JOB_RETRY_PENDING_PHYSICAL_DELETES,
 } from "../queues/queueConstants.js";
 
 const USER_STORY_CLEANUP_INTERVAL_MS = 15 * 60 * 1000;
@@ -105,5 +109,9 @@ export const CRON_JOB_DEFINITIONS = [
   {
     name: JOB_PROCESS_ACCOUNT_MEDIA_CLEANUP,
     intervalMs: ACCOUNT_MEDIA_CLEANUP_CRON_INTERVAL_MS,
+  },
+  {
+    name: JOB_RETRY_PENDING_PHYSICAL_DELETES,
+    intervalMs: MEDIA_PHYSICAL_DELETE_RETRY_CRON_INTERVAL_MS,
   },
 ];

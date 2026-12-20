@@ -34,7 +34,11 @@ import { processLoboCronTasks } from "../services/shipping/lobo/loboStatusSync.j
 import { syncCarrierStatuses } from "../services/shipping/carrierStatusSync.js";
 import { processOrderPrepaymentDeadlines } from "../services/payments/orderPrepaymentDeadline.js";
 import { processAccountMediaCleanupJobs } from "../services/account-media/accountMediaCleanupJob.js";
-import { ACCOUNT_MEDIA_CLEANUP_CRON_INTERVAL_MS } from "../constants/mediaUploadCoordinationConstants.js";
+import { retryPendingPhysicalDeletes } from "../services/upload/retryPendingPhysicalDeletes.js";
+import {
+  ACCOUNT_MEDIA_CLEANUP_CRON_INTERVAL_MS,
+  MEDIA_PHYSICAL_DELETE_RETRY_CRON_INTERVAL_MS,
+} from "../constants/mediaUploadCoordinationConstants.js";
 
 import { shouldRunCronOnThisProcess } from "./shouldRunCronOnThisProcess.js";
 
@@ -165,6 +169,11 @@ export function startCronIntervals() {
     "process_account_media_cleanup_jobs",
     ACCOUNT_MEDIA_CLEANUP_CRON_INTERVAL_MS,
     processAccountMediaCleanupJobs,
+  );
+  scheduleCronJob(
+    "retry_pending_physical_deletes",
+    MEDIA_PHYSICAL_DELETE_RETRY_CRON_INTERVAL_MS,
+    retryPendingPhysicalDeletes,
   );
 
   return true;

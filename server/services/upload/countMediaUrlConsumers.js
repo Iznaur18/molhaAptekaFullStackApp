@@ -1,5 +1,6 @@
 import {
   AppIntroSettingsModel,
+  DealRequestModel,
   IntroAdCampaignModel,
   OrderModel,
   PendingRegistrationModel,
@@ -12,6 +13,7 @@ import {
   UserDataConfirmationRequestModel,
   UserModel,
   UserStoryModel,
+  UsersLoyaltyRaffleSettingsModel,
 } from "../../models/index.js";
 import ProductBadgeExplainModel from "../../models/ProductBadgeExplainModel.js";
 import ProductCatalogFeedTileDisplayModel from "../../models/ProductCatalogFeedTileDisplayModel.js";
@@ -126,6 +128,15 @@ export async function countMediaUrlConsumers({ filename, kind, session = null })
     count(ProductBadgeExplainModel, { imageUrl: re }, session),
     count(OrderModel, { "buyerPassportShare.passportSelfiePhotoUrl": re }, session),
     count(UserDataConfirmationRequestModel, { passportSelfiePhotoUrl: re }, session),
+    count(DealRequestModel, { productImageUrlAtRequest: re }, session),
+    count(UsersLoyaltyRaffleSettingsModel, { donationImageUrl: re }, session),
+    count(
+      RaffleModel,
+      {
+        $or: [{ winnerUserAvatarUrl: re }, { "winners.userAvatarUrl": re }],
+      },
+      session,
+    ),
   ]);
 
   return counts.reduce((sum, value) => sum + value, 0);

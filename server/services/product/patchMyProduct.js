@@ -25,6 +25,7 @@ import {
   runProductPatchSideEffects,
 } from "./runProductPatchSideEffects.js";
 import { withCoordinatedMediaLinks } from "../upload/withCoordinatedMediaLinks.js";
+import { releaseReplacedUploadFile } from "../upload/safelyReleaseUploadFile.js";
 
 const buildOwnerFilter = (productId, userId, isAdmin) =>
   isAdmin ? { _id: productId } : { _id: productId, productSeller: userId };
@@ -111,6 +112,7 @@ export async function patchMyProduct({ userId, productId, body }) {
     nextAuctionEnabled,
     flashSaleNowEnabled,
     shouldResetBuyNFreeProgress,
+    replacedPreviewVideoUrl,
   } = await buildProductPatchSet({
     existing,
     body,
@@ -144,6 +146,14 @@ export async function patchMyProduct({ userId, productId, body }) {
 
   if (!product) {
     throw new AppError(404, "Товар не найден или нет прав на изменение");
+  }
+
+  if (replacedPreviewVideoUrl) {
+    await releaseReplacedUploadFile({
+      previousUrl: replacedPreviewVideoUrl,
+      nextUrl: product.productPreviewVideoUrl,
+      ownerUserId: String(existing.productSeller),
+    });
   }
 
   // Пополнение остатка само возвращает товар на витрину — во время паузы

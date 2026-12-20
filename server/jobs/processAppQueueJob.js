@@ -21,6 +21,7 @@ import {
   JOB_PROCESS_CDEK_STATUS_SYNC,
   JOB_PROCESS_PRODUCT_BULK_IMPORT,
   JOB_PROCESS_ACCOUNT_MEDIA_CLEANUP,
+  JOB_RETRY_PENDING_PHYSICAL_DELETES,
   JOB_SEND_EMAIL_VERIFICATION,
 } from "../queues/queueConstants.js";
 import { sendEmailVerificationForUser } from "../services/auth/emailVerification.js";
@@ -49,6 +50,7 @@ import { runAnalyticsReconciliation } from "../services/analytics/index.js";
 import { expireStaleUserStories } from "../utils/userStoryHelpers.js";
 import { processProductBulkImportJob } from "../services/product/bulkImport/processProductBulkImportJob.js";
 import { processAccountMediaCleanupJobs } from "../services/account-media/accountMediaCleanupJob.js";
+import { retryPendingPhysicalDeletes } from "../services/upload/retryPendingPhysicalDeletes.js";
 
 /**
  * @param {import('bullmq').Job} job
@@ -106,6 +108,8 @@ export async function processAppQueueJob(job) {
       return processProductBulkImportJob(job.data.jobId);
     case JOB_PROCESS_ACCOUNT_MEDIA_CLEANUP:
       return processAccountMediaCleanupJobs();
+    case JOB_RETRY_PENDING_PHYSICAL_DELETES:
+      return retryPendingPhysicalDeletes();
     default:
       throw new Error(`Unknown BullMQ job: ${job.name}`);
   }

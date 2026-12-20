@@ -1,7 +1,7 @@
 import ProductBadgeExplainModel from "../../models/ProductBadgeExplainModel.js";
-import { deleteUploadFileByUrl } from "../../services/upload/deleteUploadFileByUrl.js";
 import { successRes } from "../../services/http/index.js";
 import { withCoordinatedMediaLinks } from "../../services/upload/withCoordinatedMediaLinks.js";
+import { releaseReplacedUploadFile } from "../../services/upload/safelyReleaseUploadFile.js";
 
 /**
  * @param {import('mongoose').Document | Record<string, unknown> | null | undefined} row
@@ -40,22 +40,12 @@ export async function patchProductBadgeExplainController(req, res) {
   };
 
   if (resetImageUrl === true) {
-    if (existing?.imageUrl) {
-      await deleteUploadFileByUrl(existing.imageUrl);
-    }
     update.imageUrl = null;
   } else if (imageUrl !== undefined) {
-    const nextUrl =
+    update.imageUrl =
       imageUrl == null || String(imageUrl).trim() === ""
         ? null
         : String(imageUrl).trim();
-    if (existing?.imageUrl && nextUrl && existing.imageUrl !== nextUrl) {
-      await deleteUploadFileByUrl(existing.imageUrl);
-    }
-    if (!nextUrl && existing?.imageUrl) {
-      await deleteUploadFileByUrl(existing.imageUrl);
-    }
-    update.imageUrl = nextUrl;
   }
 
   if (resetDescription === true) {
@@ -75,6 +65,12 @@ export async function patchProductBadgeExplainController(req, res) {
       { upsert: true, returnDocument: "after", runValidators: true, session },
     ).lean(),
   );
+
+  await releaseReplacedUploadFile({
+    previousUrl: existing?.imageUrl,
+    nextUrl: saved?.imageUrl,
+    ownerUserId: String(req.userId),
+  });
 
   successRes(res, {
     display: toProductBadgeExplainPayload(saved),

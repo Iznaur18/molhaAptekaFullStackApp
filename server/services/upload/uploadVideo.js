@@ -1,10 +1,11 @@
 import { unlink } from "node:fs/promises";
 
+import { MEDIA_RELEASE_MODE_ROLLBACK } from "../../constants/mediaUploadCoordinationConstants.js";
 import { PUBLIC_UPLOAD_PURPOSE_VIDEO } from "../../constants/publicUploadConstants.js";
 import { AppError } from "../../errors/AppError.js";
 import { logServerEvent } from "../../utils/logServerEvent.js";
 import { buildPublicUploadUrl } from "./buildPublicUploadUrl.js";
-import { deleteUploadFileByUrl } from "./deleteUploadFileByUrl.js";
+import { safelyReleaseUploadFile } from "./safelyReleaseUploadFile.js";
 import { finalizeUploadedFile } from "./finalizeUploadedFile.js";
 import { prepareUploadedVideoFile } from "./prepareUploadedVideoFile.js";
 import { rememberPublicUploadOwner } from "./publicUploadOwnership.js";
@@ -68,7 +69,11 @@ export async function uploadVideo({ file, transcodeOptions, uploaderId }) {
       purpose: PUBLIC_UPLOAD_PURPOSE_VIDEO,
     });
   } catch (ownerError) {
-    await deleteUploadFileByUrl(url);
+    await safelyReleaseUploadFile({
+      mediaUrl: url,
+      ownerUserId: String(uploaderId),
+      mode: MEDIA_RELEASE_MODE_ROLLBACK,
+    });
     throw ownerError;
   }
 

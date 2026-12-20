@@ -49,28 +49,24 @@ export const patchAppIntroSettingsController = async (req, res) => {
 
   const nextVideoMp4Url = normalizeOptionalMediaUrl(body.videoMp4Url);
   if (nextVideoMp4Url !== undefined) {
-    await cleanupReplacedAppIntroMedia(existing?.videoMp4Url, nextVideoMp4Url);
     update.videoMp4Url = nextVideoMp4Url;
     mediaChanged = true;
 
     const previousVideoMp4Url =
       normalizeOptionalMediaUrl(existing?.videoMp4Url) ?? null;
     if (nextVideoMp4Url !== previousVideoMp4Url) {
-      await cleanupReplacedAppIntroMedia(existing?.videoWebmUrl, null);
       update.videoWebmUrl = null;
     }
   }
 
   const nextVideoWebmUrl = normalizeOptionalMediaUrl(body.videoWebmUrl);
   if (nextVideoWebmUrl !== undefined && update.videoWebmUrl === undefined) {
-    await cleanupReplacedAppIntroMedia(existing?.videoWebmUrl, nextVideoWebmUrl);
     update.videoWebmUrl = nextVideoWebmUrl;
     mediaChanged = true;
   }
 
   const nextPosterUrl = normalizeOptionalMediaUrl(body.posterUrl);
   if (nextPosterUrl !== undefined) {
-    await cleanupReplacedAppIntroMedia(existing?.posterUrl, nextPosterUrl);
     update.posterUrl = nextPosterUrl;
     mediaChanged = true;
   }
@@ -111,6 +107,23 @@ export const patchAppIntroSettingsController = async (req, res) => {
         { $set: update },
         { upsert: true, returnDocument: "after", runValidators: true, session },
       ).lean(),
+  );
+
+  const ownerUserId = String(req.userId);
+  await cleanupReplacedAppIntroMedia(
+    existing?.videoMp4Url,
+    saved?.videoMp4Url,
+    ownerUserId,
+  );
+  await cleanupReplacedAppIntroMedia(
+    existing?.videoWebmUrl,
+    saved?.videoWebmUrl,
+    ownerUserId,
+  );
+  await cleanupReplacedAppIntroMedia(
+    existing?.posterUrl,
+    saved?.posterUrl,
+    ownerUserId,
   );
 
   const settings = resolveAppIntroSettingsPayload(saved);

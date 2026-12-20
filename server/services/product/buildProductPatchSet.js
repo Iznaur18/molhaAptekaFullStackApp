@@ -4,7 +4,6 @@ import {
 } from "../../constants/productModerationConstants.js";
 import { AppError } from "../../errors/AppError.js";
 import { mergeProductImageUrlsFromBody } from "./mergeProductImageUrlsFromBody.js";
-import { deleteUploadFileByUrl } from "../upload/deleteUploadFileByUrl.js";
 import {
   assertProductPreviewVideoRequiresPhotos,
   normalizeProductPreviewVideoUrl,
@@ -672,12 +671,6 @@ const applyPreviewVideoFields = async (body, $set, existing) => {
       throwFieldError(error, "Некорректное превью-видео");
     }
 
-    const prevPreviewVideoUrl = normalizeProductPreviewVideoUrl(
-      existing.productPreviewVideoUrl,
-    );
-    if (prevPreviewVideoUrl && prevPreviewVideoUrl !== nextPreviewVideoUrl) {
-      await deleteUploadFileByUrl(prevPreviewVideoUrl);
-    }
     $set.productPreviewVideoUrl = nextPreviewVideoUrl;
     return;
   }
@@ -886,5 +879,22 @@ export async function buildProductPatchSet({
     ...flashSaleState,
     shouldResetBuyNFreeProgress:
       buyNFreeState.shouldResetProgress === true || availabilityBecameHidden,
+    replacedPreviewVideoUrl: resolveReplacedPreviewVideoUrl($set, existing),
   };
 }
+
+/**
+ * @param {Record<string, unknown>} $set
+ * @param {Record<string, unknown>} existing
+ */
+const resolveReplacedPreviewVideoUrl = ($set, existing) => {
+  if (!hasSetField($set, "productPreviewVideoUrl")) {
+    return null;
+  }
+  const prev = normalizeProductPreviewVideoUrl(existing.productPreviewVideoUrl);
+  const next = normalizeProductPreviewVideoUrl($set.productPreviewVideoUrl);
+  if (prev && prev !== next) {
+    return prev;
+  }
+  return null;
+};

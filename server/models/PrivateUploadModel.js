@@ -55,6 +55,26 @@ const privateUploadSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       default: null,
     },
+    physicalDeleteStartedAt: {
+      type: Date,
+      default: null,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
+    lastDeleteError: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 500,
+    },
+    lastReleaseOutcome: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 32,
+    },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

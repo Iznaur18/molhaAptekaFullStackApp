@@ -19,7 +19,7 @@ import {
   ProductViewModel,
   WishlistModel,
 } from "../models/index.js";
-import { deleteUploadFileByUrl } from "../services/upload/deleteUploadFileByUrl.js";
+import { safelyReleaseUploadFile } from "../services/upload/safelyReleaseUploadFile.js";
 import { normalizeProductPreviewVideoUrl } from "../utils/productPreviewVideo.js";
 
 const KEEP_PRODUCT_ID = "6a5bf6539cfea35f316dd4fc";
@@ -184,7 +184,7 @@ async function main() {
     }
 
     const doomed = await ProductModel.find(productFilter)
-      .select("_id productPreviewVideoUrl")
+      .select("_id productPreviewVideoUrl productSeller")
       .lean();
     const doomedIds = doomed.map((p) => String(p._id));
 
@@ -228,26 +228,28 @@ async function main() {
       `  curated lists updated: ${await stripProductIdsFromCuratedLists(doomedIds)}`,
     );
 
-    console.log("Удаляю preview-video файлы (best-effort)…");
+    console.log("Удаляю товары…");
+    const productsDeleted = await ProductModel.deleteMany(productFilter);
+    console.log(`  products: ${productsDeleted.deletedCount}`);
+
+    console.log("Освобождаю preview-video файлы…");
     let videosRemoved = 0;
     for (const product of doomed) {
       const url = normalizeProductPreviewVideoUrl(product.productPreviewVideoUrl);
       if (!url) continue;
-      try {
-        await deleteUploadFileByUrl(url);
+      const result = await safelyReleaseUploadFile({
+        mediaUrl: url,
+        ownerUserId: product.productSeller ? String(product.productSeller) : null,
+      });
+      if (result.outcome === "deleted" || result.outcome === "already_deleted") {
         videosRemoved += 1;
-      } catch (error) {
+      } else {
         console.warn(
-          `  video skip ${product._id}:`,
-          error instanceof Error ? error.message : error,
+          `  video keep ${product._id}: ${result.outcome}${result.reason ? ` (${result.reason})` : ""}`,
         );
       }
     }
     console.log(`  videos: ${videosRemoved}`);
-
-    console.log("Удаляю товары…");
-    const productsDeleted = await ProductModel.deleteMany(productFilter);
-    console.log(`  products: ${productsDeleted.deletedCount}`);
 
     // Сброс denorm счётчика продаж у оставшегося товара (история заказов уже пуста).
     await ProductModel.updateOne(
