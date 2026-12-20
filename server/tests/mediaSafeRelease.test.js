@@ -13,6 +13,7 @@ import {
   MEDIA_RELEASE_OUTCOME_FAILED,
   MEDIA_RELEASE_OUTCOME_KEPT_LEGACY,
   MEDIA_RELEASE_OUTCOME_KEPT_PHYSICAL_DISABLED,
+  MEDIA_RELEASE_OUTCOME_KEPT_ROLLBACK_UNPROVEN,
   MEDIA_RELEASE_OUTCOME_KEPT_SHARED,
   MEDIA_RELEASE_OUTCOME_KEPT_UNOWNED,
   MEDIA_UPLOAD_STATUS_ACTIVE,
@@ -34,7 +35,10 @@ import {
   UserModel,
 } from "../models/index.js";
 import { patchMyProduct } from "../services/product/patchMyProduct.js";
-import { rememberPublicUploadOwner } from "../services/upload/publicUploadOwnership.js";
+import {
+  rememberImportedPublicUploadOwner,
+  rememberPublicUploadOwner,
+} from "../services/upload/publicUploadOwnership.js";
 import { retryPendingPhysicalDeletes } from "../services/upload/retryPendingPhysicalDeletes.js";
 import { safelyReleaseUploadFile } from "../services/upload/safelyReleaseUploadFile.js";
 import { withCoordinatedMediaLinks } from "../services/upload/withCoordinatedMediaLinks.js";
@@ -239,7 +243,7 @@ test("общий файл сохраняется, пока есть потреб
   assert.equal(await exists(publicPath(filename)), true);
 });
 
-test("rollback только что созданного orphan без реестра удаляет файл", async () => {
+test("rollback только что созданного orphan без реестра сохраняет файл", async () => {
   const seller = await registerSeller("rel-rollback");
   const filename = createdFilename();
   await writePublic(filename);
@@ -250,8 +254,8 @@ test("rollback только что созданного orphan без реест
     mode: MEDIA_RELEASE_MODE_ROLLBACK,
     createdInThisRequest: true,
   });
-  assert.equal(result.outcome, MEDIA_RELEASE_OUTCOME_DELETED);
-  assert.equal(await exists(publicPath(filename)), false);
+  assert.equal(result.outcome, MEDIA_RELEASE_OUTCOME_KEPT_ROLLBACK_UNPROVEN);
+  assert.equal(await exists(publicPath(filename)), true);
 });
 
 test("идентификатор deleted нельзя снова зарегистрировать и прикрепить", async () => {
@@ -597,8 +601,9 @@ test("при выключенном gate owned файл остаётся active 
   assert.equal(created.productImageUrls[0], `/uploads/${filename}`);
 });
 
-test("rollback unpublished orphan проходит даже при выключенном gate", async () => {
+test("rollback unpublished orphan сохраняет файл при обоих выключенных флагах", async () => {
   process.env.MEDIA_PHYSICAL_DELETE_ENABLED = "false";
+  assert.equal(ACCOUNT_MEDIA_PHYSICAL_DELETE_ENABLED, false);
   const seller = await registerSeller("rel-rb-gate");
   const filename = createdFilename();
   await writePublic(filename);
@@ -609,8 +614,8 @@ test("rollback unpublished orphan проходит даже при выключ�
     mode: MEDIA_RELEASE_MODE_ROLLBACK,
     createdInThisRequest: true,
   });
-  assert.equal(result.outcome, MEDIA_RELEASE_OUTCOME_DELETED);
-  assert.equal(await exists(publicPath(filename)), false);
+  assert.equal(result.outcome, MEDIA_RELEASE_OUTCOME_KEPT_ROLLBACK_UNPROVEN);
+  assert.equal(await exists(publicPath(filename)), true);
 });
 
 test("rollback не удаляет уже опубликованный общий файл", async () => {
@@ -774,7 +779,47 @@ test("legacy rollback без доказательства операции не 
     ownerUserId: "aaaaaaaaaaaaaaaaaaaaaaaa",
     mode: MEDIA_RELEASE_MODE_ROLLBACK,
   });
-  assert.equal(result.outcome, MEDIA_RELEASE_OUTCOME_KEPT_LEGACY);
+  assert.equal(result.outcome, MEDIA_RELEASE_OUTCOME_KEPT_ROLLBACK_UNPROVEN);
+  assert.equal(await exists(publicPath(filename)), true);
+});
+
+test("ссылка после подсчёта потребителей не даёт rollback unlink", async () => {
+  const seller = await UserModel.create({
+    userName: "rel_rb_late",
+    email: `rel-rb-late-${Date.now()}@t.local`,
+    passwordHash: "h",
+  });
+  const filename = createdFilename();
+  await writePublic(filename);
+
+  const beforeAttach = await safelyReleaseUploadFile({
+    mediaUrl: `/uploads/${filename}`,
+    ownerUserId: String(seller._id),
+    mode: MEDIA_RELEASE_MODE_ROLLBACK,
+    createdInThisRequest: true,
+  });
+  assert.equal(beforeAttach.outcome, MEDIA_RELEASE_OUTCOME_KEPT_ROLLBACK_UNPROVEN);
+
+  await PublicUploadModel.create({
+    filename,
+    uploaderId: seller._id,
+    purpose: PUBLIC_UPLOAD_PURPOSE_IMAGE,
+  });
+  await ProductModel.create({
+    productName: "Поздний потребитель",
+    productPrice: 10,
+    productSeller: seller._id,
+    productCategory: "electronics",
+    productImageUrls: [`/uploads/${filename}`],
+  });
+
+  const afterAttach = await safelyReleaseUploadFile({
+    mediaUrl: `/uploads/${filename}`,
+    ownerUserId: String(seller._id),
+    mode: MEDIA_RELEASE_MODE_ROLLBACK,
+    createdInThisRequest: true,
+  });
+  assert.equal(afterAttach.outcome, MEDIA_RELEASE_OUTCOME_KEPT_SHARED);
   assert.equal(await exists(publicPath(filename)), true);
 });
 
@@ -788,7 +833,7 @@ test("S3 rollback не удаляет disk-файл и не считает от�
     mediaUrl: `/uploads/${filename}`,
     mode: MEDIA_RELEASE_MODE_ROLLBACK,
   });
-  assert.equal(withoutProof.outcome, MEDIA_RELEASE_OUTCOME_KEPT_LEGACY);
+  assert.equal(withoutProof.outcome, MEDIA_RELEASE_OUTCOME_KEPT_ROLLBACK_UNPROVEN);
   assert.equal(await exists(publicPath(filename)), true);
 
   const missingObject = await safelyReleaseUploadFile({
@@ -797,7 +842,32 @@ test("S3 rollback не удаляет disk-файл и не считает от�
     mode: MEDIA_RELEASE_MODE_ROLLBACK,
     createdInThisRequest: true,
   });
-  assert.equal(missingObject.outcome, MEDIA_RELEASE_OUTCOME_ALREADY_DELETED);
+  assert.equal(missingObject.outcome, MEDIA_RELEASE_OUTCOME_KEPT_ROLLBACK_UNPROVEN);
+  assert.equal(await exists(publicPath(filename)), true);
+});
+
+test("ошибка записи владельца импорта не подтверждает загрузку и сохраняет файл", async () => {
+  const seller = await UserModel.create({
+    userName: "rel_owner_fail",
+    email: `rel-owner-fail-${Date.now()}@t.local`,
+    passwordHash: "h",
+  });
+  const filename = createdFilename();
+  await writePublic(filename);
+  await PublicUploadModel.create({
+    filename,
+    uploaderId: seller._id,
+    purpose: PUBLIC_UPLOAD_PURPOSE_IMAGE,
+  });
+
+  await assert.rejects(
+    () =>
+      rememberImportedPublicUploadOwner({
+        filename,
+        uploaderId: String(seller._id),
+      }),
+    (error) => error instanceof Error,
+  );
   assert.equal(await exists(publicPath(filename)), true);
 });
 

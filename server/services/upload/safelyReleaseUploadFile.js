@@ -6,6 +6,7 @@ import {
   MEDIA_RELEASE_OUTCOME_FAILED,
   MEDIA_RELEASE_OUTCOME_KEPT_LEGACY,
   MEDIA_RELEASE_OUTCOME_KEPT_PHYSICAL_DISABLED,
+  MEDIA_RELEASE_OUTCOME_KEPT_ROLLBACK_UNPROVEN,
   MEDIA_RELEASE_OUTCOME_KEPT_SHARED,
   MEDIA_RELEASE_OUTCOME_KEPT_UNMANAGED,
   MEDIA_RELEASE_OUTCOME_KEPT_UNOWNED,
@@ -16,12 +17,10 @@ import {
 } from "../../constants/mediaUploadCoordinationConstants.js";
 import { PrivateUploadModel, PublicUploadModel } from "../../models/index.js";
 import { logServerEvent } from "../../utils/logServerEvent.js";
-import { isCreatedUploadFilename } from "./buildUploadFilename.js";
 import { resolveCoordinatedUploadRef } from "./claimMediaLinksForWrite.js";
 import { countMediaUrlConsumers } from "./countMediaUrlConsumers.js";
 import { deleteUploadFileByUrl } from "./deleteUploadFileByUrl.js";
 import { runMediaCoordinationTransaction } from "./runMediaCoordinationTransaction.js";
-import { unpublishedUploadExists } from "./unpublishedUploadExists.js";
 
 const ACTIVE_OR_LEGACY_STATUS = {
   $or: [{ status: MEDIA_UPLOAD_STATUS_ACTIVE }, { status: { $exists: false } }],
@@ -110,8 +109,6 @@ async function finishPhysicalDelete({ Model, filename, mediaUrl, kind }) {
  *   kind: "public" | "private";
  *   ownerUserId?: string | null;
  *   mode: string;
- *   mediaUrl: string;
- *   createdInThisRequest?: boolean;
  * }} input
  */
 async function decideRelease(input) {
@@ -121,10 +118,24 @@ async function decideRelease(input) {
       .session(session)
       .lean();
 
-    if (!row) {
-      if (input.mode === MEDIA_RELEASE_MODE_ROLLBACK) {
-        return { action: "rollback_orphan" };
+    if (input.mode === MEDIA_RELEASE_MODE_ROLLBACK) {
+      if (row) {
+        const rollbackConsumers = await countMediaUrlConsumers({
+          filename: input.filename,
+          kind: input.kind,
+          session,
+        });
+        if (rollbackConsumers > 0) {
+          return { action: "keep", outcome: MEDIA_RELEASE_OUTCOME_KEPT_SHARED };
+        }
       }
+      return {
+        action: "keep",
+        outcome: MEDIA_RELEASE_OUTCOME_KEPT_ROLLBACK_UNPROVEN,
+      };
+    }
+
+    if (!row) {
       return { action: "keep", outcome: MEDIA_RELEASE_OUTCOME_KEPT_LEGACY };
     }
 
@@ -139,18 +150,6 @@ async function decideRelease(input) {
         { session },
       );
       return { action: "keep", outcome: MEDIA_RELEASE_OUTCOME_KEPT_UNOWNED };
-    }
-
-    if (input.mode === MEDIA_RELEASE_MODE_ROLLBACK) {
-      const rollbackConsumers = await countMediaUrlConsumers({
-        filename: input.filename,
-        kind: input.kind,
-        session,
-      });
-      if (rollbackConsumers > 0) {
-        return { action: "keep", outcome: MEDIA_RELEASE_OUTCOME_KEPT_SHARED };
-      }
-      return { action: "unlink" };
     }
 
     if (
@@ -237,63 +236,6 @@ async function decideRelease(input) {
 }
 
 /**
- * Rollback unlink только для доказанного unpublished файла этой операции.
- *
- * @param {{
- *   filename: string;
- *   kind: "public" | "private";
- *   mediaUrl: string;
- *   createdInThisRequest?: boolean;
- * }} input
- */
-async function rollbackUnpublishedOrKeep(input) {
-  if (!input.createdInThisRequest || !isCreatedUploadFilename(input.filename)) {
-    logServerEvent("info", {
-      event: "media_release_kept",
-      filename: input.filename,
-      outcome: MEDIA_RELEASE_OUTCOME_KEPT_LEGACY,
-    });
-    return { outcome: MEDIA_RELEASE_OUTCOME_KEPT_LEGACY };
-  }
-
-  const consumers = await countMediaUrlConsumers({
-    filename: input.filename,
-    kind: input.kind,
-  });
-  if (consumers > 0) {
-    logServerEvent("info", {
-      event: "media_release_kept",
-      filename: input.filename,
-      outcome: MEDIA_RELEASE_OUTCOME_KEPT_SHARED,
-    });
-    return { outcome: MEDIA_RELEASE_OUTCOME_KEPT_SHARED };
-  }
-
-  const exists = await unpublishedUploadExists({
-    filename: input.filename,
-    kind: input.kind,
-  });
-  if (!exists) {
-    return { outcome: MEDIA_RELEASE_OUTCOME_ALREADY_DELETED };
-  }
-
-  await deleteUploadFileByUrl(input.mediaUrl);
-  const Model = modelForKind(input.kind);
-  await Model.updateOne(
-    { filename: input.filename },
-    {
-      $set: {
-        status: MEDIA_UPLOAD_STATUS_DELETED,
-        deletedAt: new Date(),
-        lastReleaseOutcome: MEDIA_RELEASE_OUTCOME_DELETED,
-        lastDeleteError: "",
-      },
-    },
-  );
-  return { outcome: MEDIA_RELEASE_OUTCOME_DELETED };
-}
-
-/**
  * Единственная политика безопасного удаления опубликованного файла.
  *
  * @param {{
@@ -307,7 +249,6 @@ export async function safelyReleaseUploadFile({
   mediaUrl,
   ownerUserId = null,
   mode = MEDIA_RELEASE_MODE_OWNED,
-  createdInThisRequest = false,
 }) {
   const ref = resolveCoordinatedUploadRef(mediaUrl);
   if (!ref) {
@@ -319,8 +260,6 @@ export async function safelyReleaseUploadFile({
     kind: ref.kind,
     ownerUserId,
     mode,
-    mediaUrl: String(mediaUrl),
-    createdInThisRequest,
   });
 
   if (decided.action === "keep") {
@@ -330,24 +269,6 @@ export async function safelyReleaseUploadFile({
       outcome: decided.outcome,
     });
     return { outcome: decided.outcome };
-  }
-
-  if (decided.action === "rollback_orphan") {
-    return rollbackUnpublishedOrKeep({
-      filename: ref.filename,
-      kind: ref.kind,
-      mediaUrl: String(mediaUrl),
-      createdInThisRequest,
-    });
-  }
-
-  if (mode === MEDIA_RELEASE_MODE_ROLLBACK) {
-    return rollbackUnpublishedOrKeep({
-      filename: ref.filename,
-      kind: ref.kind,
-      mediaUrl: String(mediaUrl),
-      createdInThisRequest,
-    });
   }
 
   if (!isMediaPhysicalDeleteEnabled()) {

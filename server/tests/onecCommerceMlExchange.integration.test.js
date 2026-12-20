@@ -31,7 +31,10 @@ const {
   OneCPendingProductModel,
   OrderModel,
   ProductModel,
+  PublicUploadModel,
 } = await import("../models/index.js");
+const { parseUploadFilenameFromMediaUrl } =
+  await import("../services/upload/parseUploadFilenameFromMediaUrl.js");
 const { saveOneCCategoryMappings } = await import("../services/onec/exchange/index.js");
 const { createOneCCatalogApplier } =
   await import("../services/onec/exchange/applyOneCCatalogProducts.js");
@@ -102,6 +105,15 @@ describe("CommerceML обмен: каталог", () => {
     );
     assert.equal(aspirin.productImageUrls.length, 1);
     assert.equal(aspirin.product1cImageHashes.length, 1);
+    const aspirinFilename = parseUploadFilenameFromMediaUrl(
+      aspirin.productImageUrls[0],
+    );
+    assert.ok(aspirinFilename, "имя файла 1С читается из URL");
+    const aspirinOwner = await PublicUploadModel.findOne({
+      filename: aspirinFilename,
+    }).lean();
+    assert.ok(aspirinOwner, "у нового файла 1С есть запись владельца");
+    assert.equal(String(aspirinOwner.uploaderId), String(seller._id));
 
     // Торговое предложение с характеристикой — отдельная карточка: вариаций
     // в модели товара нет, `Ид` вида `товар#характеристика` хранится целиком.
@@ -544,6 +556,25 @@ describe("CommerceML обмен: повторная выгрузка без из
     const after = await ProductModel.find({ productSeller: seller._id })
       .sort({ product1cGuid: 1 })
       .lean();
+    assert.equal(after.length, 2, "повторный импорт не создаёт дубликаты карточек");
+
+    const aspirinBefore = before.find((p) => p.product1cGuid === OFFER_GUID_SIMPLE);
+    const aspirinAfter = after.find((p) => p.product1cGuid === OFFER_GUID_SIMPLE);
+    assert.ok(aspirinBefore && aspirinAfter);
+    assert.deepEqual(aspirinAfter.productImageUrls, aspirinBefore.productImageUrls);
+    assert.deepEqual(
+      aspirinAfter.product1cImageHashes,
+      aspirinBefore.product1cImageHashes,
+    );
+    const aspirinFilename = parseUploadFilenameFromMediaUrl(
+      aspirinAfter.productImageUrls[0],
+    );
+    assert.ok(aspirinFilename);
+    assert.equal(
+      await PublicUploadModel.countDocuments({ filename: aspirinFilename }),
+      1,
+      "повторный импорт по MD5 не плодит строки владельца",
+    );
 
     for (const [index, row] of after.entries()) {
       assert.equal(

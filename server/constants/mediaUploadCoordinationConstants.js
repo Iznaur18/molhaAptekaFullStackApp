@@ -37,6 +37,7 @@ export const MEDIA_RELEASE_OUTCOME_KEPT_SHARED = "kept_shared";
 export const MEDIA_RELEASE_OUTCOME_KEPT_LEGACY = "kept_legacy";
 export const MEDIA_RELEASE_OUTCOME_KEPT_UNOWNED = "kept_unowned";
 export const MEDIA_RELEASE_OUTCOME_KEPT_UNMANAGED = "kept_unmanaged";
+export const MEDIA_RELEASE_OUTCOME_KEPT_ROLLBACK_UNPROVEN = "kept_rollback_unproven";
 export const MEDIA_RELEASE_OUTCOME_FAILED = "failed";
 
 export const MEDIA_PHYSICAL_DELETE_RETRY_CRON_INTERVAL_MS = 60_000;
