@@ -2,6 +2,7 @@ import {
   MEDIA_PHYSICAL_DELETE_RETRY_BATCH,
   MEDIA_RELEASE_OUTCOME_FAILED,
   MEDIA_UPLOAD_STATUS_PENDING_DELETE,
+  isMediaPhysicalDeleteEnabled,
 } from "../../constants/mediaUploadCoordinationConstants.js";
 import { PrivateUploadModel, PublicUploadModel } from "../../models/index.js";
 import { logServerEvent } from "../../utils/logServerEvent.js";
@@ -46,7 +47,10 @@ async function retryKind(Model, kind) {
 }
 
 export async function retryPendingPhysicalDeletes() {
+  if (!isMediaPhysicalDeleteEnabled()) {
+    return { retried: 0, skipped: true };
+  }
   const publicRetried = await retryKind(PublicUploadModel, "public");
   const privateRetried = await retryKind(PrivateUploadModel, "private");
-  return { retried: publicRetried + privateRetried };
+  return { retried: publicRetried + privateRetried, skipped: false };
 }

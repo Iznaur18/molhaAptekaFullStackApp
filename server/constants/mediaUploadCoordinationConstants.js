@@ -17,6 +17,17 @@ export const MEDIA_COORDINATION_TX_REQUIRED_MESSAGE =
 /** Физическое удаление файлов аккаунта выключено. Существующие replace/cascade — отдельно. */
 export const ACCOUNT_MEDIA_PHYSICAL_DELETE_ENABLED = false;
 
+export const MEDIA_RELEASE_OUTCOME_KEPT_PHYSICAL_DISABLED = "kept_physical_disabled";
+
+/**
+ * Unlink опубликованных файлов. По умолчанию выключен: rolling API2→API1→worker
+ * не одновременный, старые инстансы не соблюдают протокол.
+ * Включать только после того, как все API и worker уже на новом SHA.
+ */
+export function isMediaPhysicalDeleteEnabled() {
+  return process.env.MEDIA_PHYSICAL_DELETE_ENABLED === "true";
+}
+
 export const MEDIA_RELEASE_MODE_OWNED = "owned";
 export const MEDIA_RELEASE_MODE_ROLLBACK = "rollback";
 

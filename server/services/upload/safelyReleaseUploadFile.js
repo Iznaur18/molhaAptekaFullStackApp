@@ -5,12 +5,14 @@ import {
   MEDIA_RELEASE_OUTCOME_DELETED,
   MEDIA_RELEASE_OUTCOME_FAILED,
   MEDIA_RELEASE_OUTCOME_KEPT_LEGACY,
+  MEDIA_RELEASE_OUTCOME_KEPT_PHYSICAL_DISABLED,
   MEDIA_RELEASE_OUTCOME_KEPT_SHARED,
   MEDIA_RELEASE_OUTCOME_KEPT_UNMANAGED,
   MEDIA_RELEASE_OUTCOME_KEPT_UNOWNED,
   MEDIA_UPLOAD_STATUS_ACTIVE,
   MEDIA_UPLOAD_STATUS_DELETED,
   MEDIA_UPLOAD_STATUS_PENDING_DELETE,
+  isMediaPhysicalDeleteEnabled,
 } from "../../constants/mediaUploadCoordinationConstants.js";
 import { PrivateUploadModel, PublicUploadModel } from "../../models/index.js";
 import { logServerEvent } from "../../utils/logServerEvent.js";
@@ -55,9 +57,20 @@ async function markReleaseOutcome({ Model, filename, outcome, error = "" }) {
  *   Model: typeof PublicUploadModel | typeof PrivateUploadModel;
  *   filename: string;
  *   mediaUrl: string;
+ *   kind: "public" | "private";
  * }} input
  */
-async function finishPhysicalDelete({ Model, filename, mediaUrl }) {
+async function finishPhysicalDelete({ Model, filename, mediaUrl, kind }) {
+  const consumers = await countMediaUrlConsumers({ filename, kind });
+  if (consumers > 0) {
+    await markReleaseOutcome({
+      Model,
+      filename,
+      outcome: MEDIA_RELEASE_OUTCOME_KEPT_SHARED,
+    });
+    return { outcome: MEDIA_RELEASE_OUTCOME_KEPT_SHARED };
+  }
+
   try {
     await deleteUploadFileByUrl(mediaUrl);
   } catch (error) {
@@ -225,10 +238,26 @@ export async function safelyReleaseUploadFile({
     return { outcome: MEDIA_RELEASE_OUTCOME_DELETED };
   }
 
+  const unpublishedRollback = mode === MEDIA_RELEASE_MODE_ROLLBACK;
+  if (!unpublishedRollback && !isMediaPhysicalDeleteEnabled()) {
+    await markReleaseOutcome({
+      Model: modelForKind(ref.kind),
+      filename: ref.filename,
+      outcome: MEDIA_RELEASE_OUTCOME_KEPT_PHYSICAL_DISABLED,
+    });
+    logServerEvent("info", {
+      event: "media_release_kept",
+      filename: ref.filename,
+      outcome: MEDIA_RELEASE_OUTCOME_KEPT_PHYSICAL_DISABLED,
+    });
+    return { outcome: MEDIA_RELEASE_OUTCOME_KEPT_PHYSICAL_DISABLED };
+  }
+
   return finishPhysicalDelete({
     Model: modelForKind(ref.kind),
     filename: ref.filename,
     mediaUrl: String(mediaUrl),
+    kind: ref.kind,
   });
 }
 

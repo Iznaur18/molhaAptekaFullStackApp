@@ -3,6 +3,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { after, afterEach, before, test } from "node:test";
 
+import { buildUploadImageThumbnailFilename } from "@izibuy/shared-lib";
+
 import {
   ACCOUNT_MEDIA_PHYSICAL_DELETE_ENABLED,
   MEDIA_RELEASE_MODE_ROLLBACK,
@@ -10,11 +12,13 @@ import {
   MEDIA_RELEASE_OUTCOME_DELETED,
   MEDIA_RELEASE_OUTCOME_FAILED,
   MEDIA_RELEASE_OUTCOME_KEPT_LEGACY,
+  MEDIA_RELEASE_OUTCOME_KEPT_PHYSICAL_DISABLED,
   MEDIA_RELEASE_OUTCOME_KEPT_SHARED,
   MEDIA_RELEASE_OUTCOME_KEPT_UNOWNED,
   MEDIA_UPLOAD_STATUS_ACTIVE,
   MEDIA_UPLOAD_STATUS_DELETED,
   MEDIA_UPLOAD_STATUS_PENDING_DELETE,
+  isMediaPhysicalDeleteEnabled,
 } from "../constants/mediaUploadCoordinationConstants.js";
 import { PRIVATE_UPLOAD_SUBDIR } from "../constants/privateUploadConstants.js";
 import {
@@ -53,6 +57,7 @@ process.env.JWT_SECRET =
   process.env.JWT_SECRET ?? "integration-test-jwt-secret-min-32-chars";
 process.env.NODE_ENV = "test";
 process.env.UPLOAD_STORAGE = "disk";
+process.env.MEDIA_PHYSICAL_DELETE_ENABLED = "true";
 
 const JPEG_BYTES = Buffer.from([
   0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9,
@@ -115,6 +120,7 @@ before(async () => {
 });
 
 afterEach(async () => {
+  process.env.MEDIA_PHYSICAL_DELETE_ENABLED = "true";
   await clearMongoCollections();
 });
 
@@ -127,6 +133,13 @@ after(async () => {
 
 test("ACCOUNT_MEDIA_PHYSICAL_DELETE_ENABLED остаётся false", () => {
   assert.equal(ACCOUNT_MEDIA_PHYSICAL_DELETE_ENABLED, false);
+});
+
+test("MEDIA_PHYSICAL_DELETE_ENABLED по умолчанию выключен", () => {
+  const previous = process.env.MEDIA_PHYSICAL_DELETE_ENABLED;
+  delete process.env.MEDIA_PHYSICAL_DELETE_ENABLED;
+  assert.equal(isMediaPhysicalDeleteEnabled(), false);
+  process.env.MEDIA_PHYSICAL_DELETE_ENABLED = previous;
 });
 
 test("owned файл без ссылок удаляется, повтор идемпотентен", async () => {
@@ -539,4 +552,196 @@ test("удаление аккаунта не трогает селфи из сн
     }),
     0,
   );
+});
+
+test("при выключенном gate owned файл помечается, но не unlink", async () => {
+  process.env.MEDIA_PHYSICAL_DELETE_ENABLED = "false";
+  const seller = await registerSeller("rel-gate");
+  const filename = "rel-gate.jpg";
+  await writePublic(filename);
+  await PublicUploadModel.create({
+    filename,
+    uploaderId: seller.user._id,
+    purpose: PUBLIC_UPLOAD_PURPOSE_IMAGE,
+  });
+
+  const result = await safelyReleaseUploadFile({
+    mediaUrl: `/uploads/${filename}`,
+    ownerUserId: String(seller.user._id),
+  });
+  assert.equal(result.outcome, MEDIA_RELEASE_OUTCOME_KEPT_PHYSICAL_DISABLED);
+  assert.equal(await exists(publicPath(filename)), true);
+  const row = await PublicUploadModel.findOne({ filename }).lean();
+  assert.equal(row.status, MEDIA_UPLOAD_STATUS_PENDING_DELETE);
+  assert.ok(row.physicalDeleteStartedAt);
+
+  const skipped = await retryPendingPhysicalDeletes();
+  assert.equal(skipped.skipped, true);
+  assert.equal(await exists(publicPath(filename)), true);
+});
+
+test("rollback unpublished orphan проходит даже при выключенном gate", async () => {
+  process.env.MEDIA_PHYSICAL_DELETE_ENABLED = "false";
+  const seller = await registerSeller("rel-rb-gate");
+  const filename = "rel-rb-gate.jpg";
+  await writePublic(filename);
+
+  const result = await safelyReleaseUploadFile({
+    mediaUrl: `/uploads/${filename}`,
+    ownerUserId: String(seller.user._id),
+    mode: MEDIA_RELEASE_MODE_ROLLBACK,
+  });
+  assert.equal(result.outcome, MEDIA_RELEASE_OUTCOME_DELETED);
+  assert.equal(await exists(publicPath(filename)), false);
+});
+
+test("rollback не удаляет уже опубликованный общий файл", async () => {
+  await ensureProductCategoryTreeSeeded();
+  const seller = await registerSeller("rel-rb-shared");
+  const filename = "rel-rb-shared.jpg";
+  await writePublic(filename);
+  await PublicUploadModel.create({
+    filename,
+    uploaderId: seller.user._id,
+    purpose: PUBLIC_UPLOAD_PURPOSE_IMAGE,
+  });
+  await createProductViaApi(request, seller.cookie, {
+    productImageUrls: [`/uploads/${filename}`],
+  });
+
+  const result = await safelyReleaseUploadFile({
+    mediaUrl: `/uploads/${filename}`,
+    ownerUserId: String(seller.user._id),
+    mode: MEDIA_RELEASE_MODE_ROLLBACK,
+  });
+  assert.equal(result.outcome, MEDIA_RELEASE_OUTCOME_KEPT_SHARED);
+  assert.equal(await exists(publicPath(filename)), true);
+});
+
+test("pendingDelete без physicalDeleteStartedAt retry не трогает", async () => {
+  const seller = await registerSeller("rel-gap");
+  const filename = "rel-gap.jpg";
+  await writePublic(filename);
+  await PublicUploadModel.create({
+    filename,
+    uploaderId: seller.user._id,
+    purpose: PUBLIC_UPLOAD_PURPOSE_IMAGE,
+    status: MEDIA_UPLOAD_STATUS_PENDING_DELETE,
+    physicalDeleteStartedAt: null,
+  });
+
+  await retryPendingPhysicalDeletes();
+  assert.equal(await exists(publicPath(filename)), true);
+  const row = await PublicUploadModel.findOne({ filename }).lean();
+  assert.equal(row.status, MEDIA_UPLOAD_STATUS_PENDING_DELETE);
+});
+
+test("рестарт после pendingDelete+startedAt завершает unlink", async () => {
+  const seller = await registerSeller("rel-restart");
+  const filename = "rel-restart.jpg";
+  await writePublic(filename);
+  await PublicUploadModel.create({
+    filename,
+    uploaderId: seller.user._id,
+    purpose: PUBLIC_UPLOAD_PURPOSE_IMAGE,
+    status: MEDIA_UPLOAD_STATUS_PENDING_DELETE,
+    physicalDeleteStartedAt: new Date(),
+  });
+
+  await retryPendingPhysicalDeletes();
+  const row = await PublicUploadModel.findOne({ filename }).lean();
+  assert.equal(row.status, MEDIA_UPLOAD_STATUS_DELETED);
+  assert.equal(await exists(publicPath(filename)), false);
+});
+
+test("сбой превью после удаления оригинала чинится retry", async () => {
+  const seller = await registerSeller("rel-thumb");
+  const filename = "rel-thumb.jpg";
+  const thumbnail = buildUploadImageThumbnailFilename(filename);
+  await writePublic(filename);
+  await fs.mkdir(publicPath(thumbnail));
+  await PublicUploadModel.create({
+    filename,
+    uploaderId: seller.user._id,
+    purpose: PUBLIC_UPLOAD_PURPOSE_IMAGE,
+  });
+
+  await assert.rejects(() =>
+    safelyReleaseUploadFile({
+      mediaUrl: `/uploads/${filename}`,
+      ownerUserId: String(seller.user._id),
+    }),
+  );
+  assert.equal(await exists(publicPath(filename)), false);
+  const failed = await PublicUploadModel.findOne({ filename }).lean();
+  assert.equal(failed.status, MEDIA_UPLOAD_STATUS_PENDING_DELETE);
+  assert.equal(failed.lastReleaseOutcome, MEDIA_RELEASE_OUTCOME_FAILED);
+
+  await fs.rmdir(publicPath(thumbnail));
+  await retryPendingPhysicalDeletes();
+  const done = await PublicUploadModel.findOne({ filename }).lean();
+  assert.equal(done.status, MEDIA_UPLOAD_STATUS_DELETED);
+});
+
+test("два worker одновременно завершают один pendingDelete", async () => {
+  const seller = await registerSeller("rel-two-workers");
+  const filename = "rel-two-workers.jpg";
+  await writePublic(filename);
+  await PublicUploadModel.create({
+    filename,
+    uploaderId: seller.user._id,
+    purpose: PUBLIC_UPLOAD_PURPOSE_IMAGE,
+    status: MEDIA_UPLOAD_STATUS_PENDING_DELETE,
+    physicalDeleteStartedAt: new Date(),
+  });
+
+  await Promise.all([retryPendingPhysicalDeletes(), retryPendingPhysicalDeletes()]);
+  const row = await PublicUploadModel.findOne({ filename }).lean();
+  assert.equal(row.status, MEDIA_UPLOAD_STATUS_DELETED);
+  assert.equal(await exists(publicPath(filename)), false);
+});
+
+test("новая ссылка после pendingDelete отклоняется, файл сохраняется если успели", async () => {
+  const sellerId = "aaaaaaaaaaaaaaaaaaaaaaaa";
+  const filename = "rel-late-link.jpg";
+  const mediaUrl = `/uploads/${filename}`;
+  await writePublic(filename);
+  await PublicUploadModel.create({
+    filename,
+    uploaderId: sellerId,
+    purpose: PUBLIC_UPLOAD_PURPOSE_IMAGE,
+    status: MEDIA_UPLOAD_STATUS_PENDING_DELETE,
+    physicalDeleteStartedAt: new Date(),
+  });
+  await ProductModel.create({
+    productName: "Поздняя ссылка",
+    productPrice: 10,
+    productSeller: sellerId,
+    productCategory: "electronics",
+    productImageUrls: [mediaUrl],
+  });
+
+  await assert.rejects(() =>
+    withCoordinatedMediaLinks([mediaUrl], (session) =>
+      ProductModel.create(
+        [
+          {
+            productName: "Нельзя late",
+            productPrice: 10,
+            productSeller: sellerId,
+            productCategory: "electronics",
+            productImageUrls: [mediaUrl],
+          },
+        ],
+        { session },
+      ),
+    ),
+  );
+
+  const result = await safelyReleaseUploadFile({
+    mediaUrl,
+    ownerUserId: sellerId,
+  });
+  assert.equal(result.outcome, MEDIA_RELEASE_OUTCOME_KEPT_SHARED);
+  assert.equal(await exists(publicPath(filename)), true);
 });
