@@ -13,6 +13,7 @@ import { UserModel } from "../../models/index.js";
 import { formatLogError, logServerEvent } from "../../utils/logServerEvent.js";
 import { createUserInAppNotification } from "../user/userInAppNotifications.js";
 import { assertPrivateUploadsOwnedBy } from "../upload/privateUploadOwnership.js";
+import { withCoordinatedMediaLinks } from "../upload/withCoordinatedMediaLinks.js";
 
 /** Поля профиля курьера, безопасные для самого курьера и для стаффа. */
 const COURIER_PROFILE_FIELDS =
@@ -110,23 +111,33 @@ export async function submitCourierApplication({
     throw new AppError(409, COURIER_ALREADY_PENDING_MESSAGE);
   }
 
-  user.courierProfile = {
-    ...(user.courierProfile?.toObject?.() ?? user.courierProfile ?? {}),
-    moderationStatus: COURIER_MODERATION_PENDING,
-    vehicleMake,
-    vehicleColor,
-    vehiclePlate,
-    vehiclePhotoFrontUrl,
-    vehiclePhotoRearUrl,
-    driverLicensePhotoUrl,
-    vehicleRegistrationPhotoUrl,
-    submittedAt: new Date(),
-    // Переподача после отказа: старое решение больше не актуально.
-    reviewedAt: null,
-    reviewedBy: null,
-    moderationComment: "",
-  };
-  await user.save({ validateBeforeSave: true });
+  await withCoordinatedMediaLinks(
+    [
+      vehiclePhotoFrontUrl,
+      vehiclePhotoRearUrl,
+      driverLicensePhotoUrl,
+      vehicleRegistrationPhotoUrl,
+    ],
+    async (session) => {
+      user.courierProfile = {
+        ...(user.courierProfile?.toObject?.() ?? user.courierProfile ?? {}),
+        moderationStatus: COURIER_MODERATION_PENDING,
+        vehicleMake,
+        vehicleColor,
+        vehiclePlate,
+        vehiclePhotoFrontUrl,
+        vehiclePhotoRearUrl,
+        driverLicensePhotoUrl,
+        vehicleRegistrationPhotoUrl,
+        submittedAt: new Date(),
+        // Переподача после отказа: старое решение больше не актуально.
+        reviewedAt: null,
+        reviewedBy: null,
+        moderationComment: "",
+      };
+      await user.save({ validateBeforeSave: true, session });
+    },
+  );
 
   logServerEvent("info", {
     event: "courier.application_submitted",

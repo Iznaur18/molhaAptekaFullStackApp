@@ -25,6 +25,7 @@ import { runInTransaction, withMongoSession } from "../../utils/mongoTransaction
 import { quoteAndConsumePromoReturnStreakAmount } from "../promo-return-streak/index.js";
 
 import { parseSellerPersonalCategorySubmitBody } from "./sellerPersonalCategoryServiceHelpers.js";
+import { claimMediaLinksForWrite } from "../upload/claimMediaLinksForWrite.js";
 
 export async function getSellerPersonalCategoryConfig() {
   const activeSlots = await countActiveSellerPersonalCategorySlots();
@@ -95,6 +96,7 @@ export async function submitSellerPersonalCategoryCampaign({ userId, body }) {
           amount: quoted.amount,
           session,
         });
+        await claimMediaLinksForWrite(session, [payload.imageUrl]);
 
         const [campaign] = await SellerPersonalCategoryCampaignModel.create(
           [

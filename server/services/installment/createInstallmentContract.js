@@ -42,6 +42,7 @@ import {
 import { buildInstallmentContractPayload } from "./installmentHelpers.js";
 
 import { appendOrderToUserBuyList } from "./installmentContractHelpers.js";
+import { claimMediaLinksForWrite } from "../upload/claimMediaLinksForWrite.js";
 
 /**
  * @param {{
@@ -166,6 +167,9 @@ export async function createInstallmentContract({
       // Авторитетная проверка остатка внутри транзакции (закрывает гонку оверселла).
       await guardOrderItemsStockInTransaction(items, buyerUserId, session);
       await reserveLoyaltyPointsForNewOrder(itemsForReserve, session);
+      await claimMediaLinksForWrite(session, [
+        passportShareSnapshot?.passportSelfiePhotoUrl,
+      ]);
 
       const [createdContract] = await InstallmentContractModel.create(
         [

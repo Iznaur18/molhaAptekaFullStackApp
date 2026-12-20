@@ -22,6 +22,7 @@ import {
   createOneCProduct,
   normalizeCharacteristics,
 } from "./onecProductFields.js";
+import { withCoordinatedMediaLinks } from "../../upload/withCoordinatedMediaLinks.js";
 
 const MAX_IMAGES = Math.min(PRODUCT_IMAGE_URLS_MAX, ONEC_IMPORT_MAX_IMAGES_PER_PRODUCT);
 
@@ -360,9 +361,22 @@ export function createOneCCatalogApplier({
         if (needsUnhold) commonFields.product1cHeld = false;
         if (needsPickupDefaults) Object.assign(commonFields, sellerDefaults);
 
-        operations.push({
-          updateOne: { filter: { _id: existing._id }, update: { $set: commonFields } },
-        });
+        if (Array.isArray(commonFields.productImageUrls)) {
+          await withCoordinatedMediaLinks(commonFields.productImageUrls, (session) =>
+            ProductModel.updateOne(
+              { _id: existing._id },
+              { $set: commonFields },
+              { session },
+            ),
+          );
+        } else {
+          operations.push({
+            updateOne: {
+              filter: { _id: existing._id },
+              update: { $set: commonFields },
+            },
+          });
+        }
         stats.updated += 1;
         continue;
       }

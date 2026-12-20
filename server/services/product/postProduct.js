@@ -37,6 +37,7 @@ import { buildProductSearchBlobFromFields } from "./buildProductSearchBlob.js";
 import { resolveProductCategoryWriteFromBody } from "./resolveProductCategoryWrite.js";
 import { resolveActiveSellerPersonalCategoryId } from "../seller-personal-category/sellerPersonalCategoryHelpers.js";
 import { applyProductSaleCityFields } from "./ruCityNormalized.js";
+import { withCoordinatedMediaLinks } from "../upload/withCoordinatedMediaLinks.js";
 import {
   LOBO_NOT_CONFIGURED_MESSAGE,
   SHIPPING_CARRIER_DISABLED_MESSAGE,
@@ -338,71 +339,80 @@ export async function postProduct({
     .trim()
     .slice(0, 64);
 
-  const product = await ProductModel.create({
-    productName,
-    productDescription,
-    productSearchBlob,
-    productImageUrls,
-    productPreviewVideoUrl,
-    productInstagramPostUrl,
-    productPrice,
-    productOldPrice,
-    productSeller: userId,
-    productSaleCity,
-    productSaleCityNormalized,
-    productRegionCode: salePickup.productRegionCode,
-    productPickupAddress: salePickup.productPickupAddress,
-    productPickupLat: salePickup.productPickupLat,
-    productPickupLon: salePickup.productPickupLon,
-    productPickupLocation: salePickup.productPickupLocation,
-    productPickupLocations: salePickup.productPickupLocations,
-    productPickupEnabled,
-    productFulfillmentSource: followsSellerProfile
-      ? PRODUCT_FULFILLMENT_SOURCE_PROFILE
-      : PRODUCT_FULFILLMENT_SOURCE_CUSTOM,
-    // Флаги пишем производными от перевозчика, чтобы они не разъезжались.
-    ...legacyFlags,
-    productDeliveryCarrier,
-    productCategory: categoryWrite.productCategory,
-    productCategoryId: categoryWrite.productCategoryId,
-    productDealType: categoryWrite.productDealType,
-    ...resolveProductDealTermsWrite(body),
-    categoryPathIds: categoryWrite.categoryPathIds,
-    categoryBreadcrumbRu: categoryWrite.categoryBreadcrumbRu,
-    sellerPersonalCategoryId,
-    productIsAvailable: visibleInCatalog,
-    ...(heldByStorePause ? { productPausedWithStore: true } : {}),
-    productStockQuantity,
-    productWeightG: normalizeShippingDimension(body.productWeightG),
-    productLengthCm: normalizeShippingDimension(body.productLengthCm),
-    productWidthCm: normalizeShippingDimension(body.productWidthCm),
-    productHeightCm: normalizeShippingDimension(body.productHeightCm),
-    productAuctionEnabled: productAuctionEnabled === true,
-    productAuctionCompletedOnce: false,
-    productModerationStatus,
-    productModerationComment: "",
-    // Одобренная карточка обязана нести отпечаток содержимого: по нему потом
-    // видно, менялось ли то, что проверяют, — и по нему же карточка,
-    // пересозданная обменом, сохраняет одобрение.
-    productModerationApprovedHash: skipsModeration
-      ? buildProductModerationFingerprint({
-          productName,
-          productDescription,
-          productImageUrls,
-          productPreviewVideoUrl,
-          productCategoryId: categoryWrite.productCategoryId,
-          productCharacteristics,
-        })
-      : "",
-    loyaltyPointsPerUnit,
-    productCharacteristics,
-    productListingOrigin,
-    productIsOriginal,
-    productPriceMarketStatus: PRODUCT_PRICE_MARKET_STATUS_DEFAULT,
-    productReturnEnabled,
-    productReturnTerms,
-    ...(productArticle ? { productArticle } : {}),
-  });
+  const [product] = await withCoordinatedMediaLinks(
+    [...productImageUrls, productPreviewVideoUrl],
+    (session) =>
+      ProductModel.create(
+        [
+          {
+            productName,
+            productDescription,
+            productSearchBlob,
+            productImageUrls,
+            productPreviewVideoUrl,
+            productInstagramPostUrl,
+            productPrice,
+            productOldPrice,
+            productSeller: userId,
+            productSaleCity,
+            productSaleCityNormalized,
+            productRegionCode: salePickup.productRegionCode,
+            productPickupAddress: salePickup.productPickupAddress,
+            productPickupLat: salePickup.productPickupLat,
+            productPickupLon: salePickup.productPickupLon,
+            productPickupLocation: salePickup.productPickupLocation,
+            productPickupLocations: salePickup.productPickupLocations,
+            productPickupEnabled,
+            productFulfillmentSource: followsSellerProfile
+              ? PRODUCT_FULFILLMENT_SOURCE_PROFILE
+              : PRODUCT_FULFILLMENT_SOURCE_CUSTOM,
+            // Флаги пишем производными от перевозчика, чтобы они не разъезжались.
+            ...legacyFlags,
+            productDeliveryCarrier,
+            productCategory: categoryWrite.productCategory,
+            productCategoryId: categoryWrite.productCategoryId,
+            productDealType: categoryWrite.productDealType,
+            ...resolveProductDealTermsWrite(body),
+            categoryPathIds: categoryWrite.categoryPathIds,
+            categoryBreadcrumbRu: categoryWrite.categoryBreadcrumbRu,
+            sellerPersonalCategoryId,
+            productIsAvailable: visibleInCatalog,
+            ...(heldByStorePause ? { productPausedWithStore: true } : {}),
+            productStockQuantity,
+            productWeightG: normalizeShippingDimension(body.productWeightG),
+            productLengthCm: normalizeShippingDimension(body.productLengthCm),
+            productWidthCm: normalizeShippingDimension(body.productWidthCm),
+            productHeightCm: normalizeShippingDimension(body.productHeightCm),
+            productAuctionEnabled: productAuctionEnabled === true,
+            productAuctionCompletedOnce: false,
+            productModerationStatus,
+            productModerationComment: "",
+            // Одобренная карточка обязана нести отпечаток содержимого: по нему потом
+            // видно, менялось ли то, что проверяют, — и по нему же карточка,
+            // пересозданная обменом, сохраняет одобрение.
+            productModerationApprovedHash: skipsModeration
+              ? buildProductModerationFingerprint({
+                  productName,
+                  productDescription,
+                  productImageUrls,
+                  productPreviewVideoUrl,
+                  productCategoryId: categoryWrite.productCategoryId,
+                  productCharacteristics,
+                })
+              : "",
+            loyaltyPointsPerUnit,
+            productCharacteristics,
+            productListingOrigin,
+            productIsOriginal,
+            productPriceMarketStatus: PRODUCT_PRICE_MARKET_STATUS_DEFAULT,
+            productReturnEnabled,
+            productReturnTerms,
+            ...(productArticle ? { productArticle } : {}),
+          },
+        ],
+        { session },
+      ),
+  );
 
   await product.populate("productSeller", PRODUCT_SELLER_PUBLIC_SELECT);
   let productPayload = await attachProductSellerSnapshot(product.toObject());

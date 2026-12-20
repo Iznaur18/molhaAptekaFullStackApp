@@ -16,6 +16,7 @@ import {
   PASSWORD_CHANGE_VIA_AUTH_MESSAGE,
   PASSWORD_LIKE_PROFILE_FIELDS,
 } from "./updateProfileConstants.js";
+import { withCoordinatedMediaLinks } from "../upload/withCoordinatedMediaLinks.js";
 
 /**
  * @param {{
@@ -77,12 +78,16 @@ export async function updateProfile({
   const selectFields =
     isCurrentUserStaff && !isCurrentUserOwner ? USER_DATA : allowedFields.join(" ");
 
-  const userDataUpdated = await UserModel.findByIdAndUpdate(targetUserId, mongoUpdate, {
-    returnDocument: "after",
-    runValidators: true,
-  })
-    .select(selectFields)
-    .lean();
+  const profileMediaUrls = [updateData.userAvatarUrl, updateData.userBackgroundUrl];
+  const userDataUpdated = await withCoordinatedMediaLinks(profileMediaUrls, (session) =>
+    UserModel.findByIdAndUpdate(targetUserId, mongoUpdate, {
+      returnDocument: "after",
+      runValidators: true,
+      session,
+    })
+      .select(selectFields)
+      .lean(),
+  );
 
   if (!userDataUpdated) {
     throw new AppError(404, "Пользователь не найден или не удалось обновить");

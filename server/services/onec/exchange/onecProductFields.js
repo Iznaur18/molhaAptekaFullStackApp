@@ -10,6 +10,7 @@ import {
   buildProductModerationFingerprint,
   hashStableValue,
 } from "../../product/productContentFingerprint.js";
+import { withCoordinatedMediaLinks } from "../../upload/withCoordinatedMediaLinks.js";
 
 /**
  * Поля карточки, общие для двух путей создания товара из 1С: обычного разбора
@@ -141,32 +142,41 @@ export function createOneCProduct({
 }) {
   const approved = moderationStatus === PRODUCT_MODERATION_APPROVED;
 
-  return ProductModel.create({
-    ...sellerDefaults,
-    ...commonFields,
-    productSeller: sellerId,
-    product1cGuid: externalId,
-    productPrice: price,
-    productOldPrice: null,
-    productStockQuantity: stock,
-    productIsAvailable: approved ? isAvailable : false,
-    productOutOfStock: stock <= 0,
-    productImageUrls: images?.urls ?? [],
-    product1cImageHashes: images?.hashes ?? [],
-    product1cContentHash: buildOneCContentHash(commonFields),
-    product1cHeld: false,
-    productModerationStatus: moderationStatus,
-    // Одобренная карточка без отпечатка потеряла бы одобрение при первом же
-    // пересоздании из отстойника, поэтому считаем его на месте.
-    productModerationApprovedHash: approved
-      ? moderationHash ||
-        buildProductModerationFingerprint({
+  const productImageUrls = images?.urls ?? [];
+  return withCoordinatedMediaLinks(productImageUrls, async (session) => {
+    const [created] = await ProductModel.create(
+      [
+        {
+          ...sellerDefaults,
           ...commonFields,
-          productImageUrls: images?.urls ?? [],
-        })
-      : "",
-    productModerationComment: "",
-    productListingOrigin: PRODUCT_LISTING_ORIGIN_RESALE,
-    productPriceMarketStatus: PRODUCT_PRICE_MARKET_STATUS_DEFAULT,
+          productSeller: sellerId,
+          product1cGuid: externalId,
+          productPrice: price,
+          productOldPrice: null,
+          productStockQuantity: stock,
+          productIsAvailable: approved ? isAvailable : false,
+          productOutOfStock: stock <= 0,
+          productImageUrls,
+          product1cImageHashes: images?.hashes ?? [],
+          product1cContentHash: buildOneCContentHash(commonFields),
+          product1cHeld: false,
+          productModerationStatus: moderationStatus,
+          // Одобренная карточка без отпечатка потеряла бы одобрение при первом же
+          // пересоздании из отстойника, поэтому считаем его на месте.
+          productModerationApprovedHash: approved
+            ? moderationHash ||
+              buildProductModerationFingerprint({
+                ...commonFields,
+                productImageUrls,
+              })
+            : "",
+          productModerationComment: "",
+          productListingOrigin: PRODUCT_LISTING_ORIGIN_RESALE,
+          productPriceMarketStatus: PRODUCT_PRICE_MARKET_STATUS_DEFAULT,
+        },
+      ],
+      { session },
+    );
+    return created;
   });
 }

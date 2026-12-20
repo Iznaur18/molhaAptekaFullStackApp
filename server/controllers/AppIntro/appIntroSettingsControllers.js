@@ -4,6 +4,7 @@ import { cleanupReplacedAppIntroMedia } from "../../services/intro-ad/cleanupRep
 import { resolvePaidIntrosForPublicPlayback } from "../../services/intro-ad/introAdCampaignHelpers.js";
 import { resolveAppIntroSettingsPayload } from "../../services/intro-ad/resolveAppIntroSettingsPayload.js";
 import { successRes } from "../../services/http/index.js";
+import { withCoordinatedMediaLinks } from "../../services/upload/withCoordinatedMediaLinks.js";
 
 /**
  * @param {string | null | undefined} value
@@ -102,11 +103,15 @@ export const patchAppIntroSettingsController = async (req, res) => {
     update.prioritizePlatformIntro = true;
   }
 
-  const saved = await AppIntroSettingsModel.findOneAndUpdate(
-    { settingsKey: APP_INTRO_SETTINGS_KEY },
-    { $set: update },
-    { upsert: true, returnDocument: "after", runValidators: true },
-  ).lean();
+  const saved = await withCoordinatedMediaLinks(
+    [update.videoMp4Url, update.videoWebmUrl, update.posterUrl],
+    (session) =>
+      AppIntroSettingsModel.findOneAndUpdate(
+        { settingsKey: APP_INTRO_SETTINGS_KEY },
+        { $set: update },
+        { upsert: true, returnDocument: "after", runValidators: true, session },
+      ).lean(),
+  );
 
   const settings = resolveAppIntroSettingsPayload(saved);
   const paidIntros = await resolvePaidIntrosForPublicPlayback();

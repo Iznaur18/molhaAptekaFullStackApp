@@ -24,6 +24,7 @@ import {
   loadProductWithSellerSnapshot,
   runProductPatchSideEffects,
 } from "./runProductPatchSideEffects.js";
+import { withCoordinatedMediaLinks } from "../upload/withCoordinatedMediaLinks.js";
 
 const buildOwnerFilter = (productId, userId, isAdmin) =>
   isAdmin ? { _id: productId } : { _id: productId, productSeller: userId };
@@ -127,12 +128,19 @@ export async function patchMyProduct({ userId, productId, body }) {
     update.$unset = $unset;
   }
 
-  const product = await ProductModel.findOneAndUpdate(ownerFilter, update, {
-    returnDocument: "after",
-    runValidators: true,
-  })
-    .populate("productSeller", PRODUCT_SELLER_PUBLIC_SELECT)
-    .lean();
+  const nextMediaUrls = [
+    ...(Array.isArray($set.productImageUrls) ? $set.productImageUrls : []),
+    $set.productPreviewVideoUrl,
+  ];
+  const product = await withCoordinatedMediaLinks(nextMediaUrls, (session) =>
+    ProductModel.findOneAndUpdate(ownerFilter, update, {
+      returnDocument: "after",
+      runValidators: true,
+      session,
+    })
+      .populate("productSeller", PRODUCT_SELLER_PUBLIC_SELECT)
+      .lean(),
+  );
 
   if (!product) {
     throw new AppError(404, "Товар не найден или нет прав на изменение");

@@ -20,6 +20,7 @@ import {
   JOB_PROCESS_LOBO_CRON,
   JOB_PROCESS_CDEK_STATUS_SYNC,
   JOB_PROCESS_PRODUCT_BULK_IMPORT,
+  JOB_PROCESS_ACCOUNT_MEDIA_CLEANUP,
   JOB_SEND_EMAIL_VERIFICATION,
 } from "../queues/queueConstants.js";
 import { sendEmailVerificationForUser } from "../services/auth/emailVerification.js";
@@ -47,6 +48,7 @@ import { processOneCImportJob } from "../services/onec/exchange/processOneCImpor
 import { runAnalyticsReconciliation } from "../services/analytics/index.js";
 import { expireStaleUserStories } from "../utils/userStoryHelpers.js";
 import { processProductBulkImportJob } from "../services/product/bulkImport/processProductBulkImportJob.js";
+import { processAccountMediaCleanupJobs } from "../services/account-media/accountMediaCleanupJob.js";
 
 /**
  * @param {import('bullmq').Job} job
@@ -102,6 +104,8 @@ export async function processAppQueueJob(job) {
       return syncCarrierStatuses();
     case JOB_PROCESS_PRODUCT_BULK_IMPORT:
       return processProductBulkImportJob(job.data.jobId);
+    case JOB_PROCESS_ACCOUNT_MEDIA_CLEANUP:
+      return processAccountMediaCleanupJobs();
     default:
       throw new Error(`Unknown BullMQ job: ${job.name}`);
   }

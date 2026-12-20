@@ -1,6 +1,7 @@
 import ProductCatalogFeedTileDisplayModel from "../../models/ProductCatalogFeedTileDisplayModel.js";
 import { deleteUploadFileByUrl } from "../../services/upload/deleteUploadFileByUrl.js";
 import { successRes } from "../../services/http/index.js";
+import { withCoordinatedMediaLinks } from "../../services/upload/withCoordinatedMediaLinks.js";
 
 /**
  * @param {import('mongoose').Document | Record<string, unknown> | null | undefined} row
@@ -69,11 +70,13 @@ export async function patchProductCatalogFeedTileDisplayController(req, res) {
     update.imageUrl = nextUrl;
   }
 
-  const saved = await ProductCatalogFeedTileDisplayModel.findOneAndUpdate(
-    { tileKey },
-    { $set: update },
-    { upsert: true, returnDocument: "after", runValidators: true },
-  ).lean();
+  const saved = await withCoordinatedMediaLinks([update.imageUrl], (session) =>
+    ProductCatalogFeedTileDisplayModel.findOneAndUpdate(
+      { tileKey },
+      { $set: update },
+      { upsert: true, returnDocument: "after", runValidators: true, session },
+    ).lean(),
+  );
 
   successRes(res, {
     display: toFeedTileDisplayPayload(saved),

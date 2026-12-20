@@ -1,5 +1,6 @@
 import ProductCategoryDisplayModel from "../../models/ProductCategoryDisplayModel.js";
 import ProductCategoryModel from "../../models/ProductCategoryModel.js";
+import { withCoordinatedMediaLinks } from "../upload/withCoordinatedMediaLinks.js";
 
 /**
  * @param {string | null | undefined} categoryId
@@ -188,21 +189,25 @@ export const upsertProductCategoryDisplay = async ({
       target.existing._id,
     );
 
-    return ProductCategoryDisplayModel.findByIdAndUpdate(
-      target.existing._id,
-      { $set: update },
-      { returnDocument: "after", runValidators: true },
-    ).lean();
+    return withCoordinatedMediaLinks([update.imageUrl], (session) =>
+      ProductCategoryDisplayModel.findByIdAndUpdate(
+        target.existing._id,
+        { $set: update },
+        { returnDocument: "after", runValidators: true, session },
+      ).lean(),
+    );
   }
 
   await deleteMatchingCategoryDisplays(target.categoryId, target.slugCandidates);
 
   if (target.categoryId) {
-    return ProductCategoryDisplayModel.findOneAndUpdate(
-      { categoryId: target.categoryId },
-      { $set: { categoryId: target.categoryId, ...update } },
-      { upsert: true, returnDocument: "after", runValidators: true },
-    ).lean();
+    return withCoordinatedMediaLinks([update.imageUrl], (session) =>
+      ProductCategoryDisplayModel.findOneAndUpdate(
+        { categoryId: target.categoryId },
+        { $set: { categoryId: target.categoryId, ...update } },
+        { upsert: true, returnDocument: "after", runValidators: true, session },
+      ).lean(),
+    );
   }
 
   const insertSlug =
@@ -214,9 +219,11 @@ export const upsertProductCategoryDisplay = async ({
     throw new Error("Не удалось определить ключ display-категории");
   }
 
-  return ProductCategoryDisplayModel.findOneAndUpdate(
-    { categorySlug: insertSlug },
-    { $set: { categorySlug: insertSlug, ...update } },
-    { upsert: true, returnDocument: "after", runValidators: true },
-  ).lean();
+  return withCoordinatedMediaLinks([update.imageUrl], (session) =>
+    ProductCategoryDisplayModel.findOneAndUpdate(
+      { categorySlug: insertSlug },
+      { $set: { categorySlug: insertSlug, ...update } },
+      { upsert: true, returnDocument: "after", runValidators: true, session },
+    ).lean(),
+  );
 };

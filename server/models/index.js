@@ -70,6 +70,7 @@ import { SellerFortuneWheelConfigModel } from "./SellerFortuneWheelConfigModel.j
 import { SellerFortuneWheelSpinModel } from "./SellerFortuneWheelSpinModel.js";
 import { SellerFortuneWheelWinModel } from "./SellerFortuneWheelWinModel.js";
 import { GeoCacheModel } from "./GeoCacheModel.js";
+import { AccountMediaCleanupJobModel } from "./AccountMediaCleanupJobModel.js";
 
 export {
   UserModel,
@@ -144,4 +145,5 @@ export {
   SellerFortuneWheelSpinModel,
   SellerFortuneWheelWinModel,
   GeoCacheModel,
+  AccountMediaCleanupJobModel,
 };

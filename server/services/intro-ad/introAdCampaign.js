@@ -33,6 +33,7 @@ import { REFERRAL_SOURCE_KIND_INTRO_AD } from "../../constants/referralConstants
 import { runInTransaction, withMongoSession } from "../../utils/mongoTransaction.js";
 
 import { parseIntroAdMediaBody } from "./introAdCampaignServiceHelpers.js";
+import { claimMediaLinksForWrite } from "../upload/claimMediaLinksForWrite.js";
 
 const DEFAULT_MODERATION_LIMIT = 50;
 
@@ -82,6 +83,11 @@ export async function submitIntroAdCampaign({ userId, body }) {
   try {
     const { campaign } = await runInTransaction(async (session) => {
       await assertNoOpenIntroAdCampaignForAdvertiser(userId, session);
+      await claimMediaLinksForWrite(session, [
+        media.videoMp4Url,
+        media.videoWebmUrl,
+        media.posterUrl,
+      ]);
 
       const [campaign] = await IntroAdCampaignModel.create(
         [

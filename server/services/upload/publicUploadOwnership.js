@@ -28,7 +28,13 @@ export async function rememberPublicUploadOwner({ filename, uploaderId, purpose 
     throw new AppError(500, PUBLIC_UPLOAD_OWNER_SAVE_FAILED_MESSAGE);
   }
   try {
-    await PublicUploadModel.create({ filename, uploaderId, purpose });
+    await PublicUploadModel.create({
+      filename,
+      uploaderId,
+      purpose,
+      status: "active",
+      linkSeq: 0,
+    });
   } catch (error) {
     logServerEvent("error", {
       event: "public_upload_owner_not_saved",

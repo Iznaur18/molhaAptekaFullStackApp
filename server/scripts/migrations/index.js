@@ -53,6 +53,7 @@ import { up as categoryDefaultCharacteristicsUp } from "./20261009-category-defa
 import { up as categoryDefaultCharacteristicsAdminRootsUp } from "./20261010-category-default-characteristics-admin-roots.js";
 import { up as servicesRepairSubcategoriesUp } from "./20261020-services-repair-subcategories.js";
 import { up as publicUploadUgcReportIndexesUp } from "./20261220-public-upload-ugc-report-indexes.js";
+import { up as mediaUploadCoordinationUp } from "./20261220-media-upload-coordination.js";
 
 export const MIGRATIONS = [
   {
@@ -349,5 +350,11 @@ export const MIGRATIONS = [
     description:
       "Create PublicUpload and UgcReport indexes without dropping existing ones",
     up: publicUploadUgcReportIndexesUp,
+  },
+  {
+    id: "20261220-media-upload-coordination",
+    description:
+      "Add PublicUpload/PrivateUpload coordination fields and AccountMediaCleanupJob indexes",
+    up: mediaUploadCoordinationUp,
   },
 ];

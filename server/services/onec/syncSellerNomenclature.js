@@ -9,6 +9,7 @@ import { OneCExchangeLogModel, ProductModel } from "../../models/index.js";
 import { buildProductSearchBlobFromFields } from "../product/buildProductSearchBlob.js";
 import { productHasImages } from "../product/productImagePresence.js";
 import { enforceSellerStorePause } from "../seller/sellerStorePause.js";
+import { withCoordinatedMediaLinks } from "../upload/withCoordinatedMediaLinks.js";
 import { fetchOneCNomenclature } from "./onecHttpClient.js";
 import { resolveSellerOneCCredentials } from "./onecSettings.js";
 
@@ -106,18 +107,35 @@ export async function syncSellerNomenclature(sellerId, opts = {}) {
     }
 
     if (existing) {
-      await ProductModel.updateOne({ _id: existing._id }, { $set: setFields });
+      const writeExisting = (session) =>
+        ProductModel.updateOne(
+          { _id: existing._id },
+          { $set: setFields },
+          session ? { session } : {},
+        );
+      if (item.imageUrls.length > 0) {
+        await withCoordinatedMediaLinks(item.imageUrls, writeExisting);
+      } else {
+        await writeExisting(null);
+      }
       updated += 1;
     } else {
-      await ProductModel.create({
-        productSeller: sellerId,
-        product1cGuid: item.guid,
-        productCategory: ONEC_DEFAULT_CATEGORY_LABEL,
-        productCharacteristics: [],
-        productImageUrls: item.imageUrls,
-        productOldPrice: null,
-        ...setFields,
-      });
+      await withCoordinatedMediaLinks(item.imageUrls, (session) =>
+        ProductModel.create(
+          [
+            {
+              productSeller: sellerId,
+              product1cGuid: item.guid,
+              productCategory: ONEC_DEFAULT_CATEGORY_LABEL,
+              productCharacteristics: [],
+              productImageUrls: item.imageUrls,
+              productOldPrice: null,
+              ...setFields,
+            },
+          ],
+          { session },
+        ),
+      );
       created += 1;
     }
   }

@@ -1,5 +1,9 @@
 import mongoose from "mongoose";
 
+import {
+  MEDIA_UPLOAD_STATUS_ACTIVE,
+  MEDIA_UPLOAD_STATUSES,
+} from "../constants/mediaUploadCoordinationConstants.js";
 import { PUBLIC_UPLOAD_PURPOSES } from "../constants/publicUploadConstants.js";
 
 /**
@@ -7,6 +11,9 @@ import { PUBLIC_UPLOAD_PURPOSES } from "../constants/publicUploadConstants.js";
  *
  * Имя файла случайное, но URL сторис и товара публичный: без учёта владельца
  * чужой файл можно подставить в свою сторис.
+ *
+ * `status`/`linkSeq` — протокол координации ссылок. Нет поля у старых записей
+ * = `active`. Владельца задним числом не проставляем.
  */
 const publicUploadSchema = new mongoose.Schema(
   {
@@ -27,6 +34,25 @@ const publicUploadSchema = new mongoose.Schema(
       enum: PUBLIC_UPLOAD_PURPOSES,
       required: true,
       trim: true,
+    },
+    status: {
+      type: String,
+      enum: MEDIA_UPLOAD_STATUSES,
+      default: MEDIA_UPLOAD_STATUS_ACTIVE,
+      index: true,
+    },
+    linkSeq: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    pendingDeleteAt: {
+      type: Date,
+      default: null,
+    },
+    pendingDeleteJobId: {
+      type: mongoose.Schema.Types.ObjectId,
+      default: null,
     },
   },
   { timestamps: { createdAt: true, updatedAt: false } },

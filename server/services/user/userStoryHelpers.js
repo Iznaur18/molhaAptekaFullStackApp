@@ -23,6 +23,7 @@ import {
   UserStoryViewerModel,
 } from "../../models/index.js";
 import { normalizeStoredUploadUrl } from "../upload/buildPublicUploadUrl.js";
+import { withCoordinatedMediaLinks } from "../upload/withCoordinatedMediaLinks.js";
 import { canModerateProductsRole } from "../product/productModeration.js";
 import { isPremiumActive } from "./premiumAccess.js";
 import { createUserInAppNotification } from "./userInAppNotifications.js";
@@ -167,17 +168,25 @@ export async function createUserStoryRecord({
   captionText = "",
 }) {
   const now = new Date();
-  const story = await UserStoryModel.create({
-    authorUserId,
-    mediaType: normalizeUserStoryMediaType(mediaType),
-    mediaUrl: assertUserStoryMediaUrl(mediaUrl),
-    captionText: String(captionText ?? "")
-      .trim()
-      .slice(0, USER_STORY_CAPTION_MAX_CHARS),
-    status: USER_STORY_STATUS_ACTIVE,
-    publishedAt: now,
-    expiresAt: new Date(now.getTime() + USER_STORY_TTL_MS),
-  });
+  const storedMediaUrl = assertUserStoryMediaUrl(mediaUrl);
+  const [story] = await withCoordinatedMediaLinks([storedMediaUrl], (session) =>
+    UserStoryModel.create(
+      [
+        {
+          authorUserId,
+          mediaType: normalizeUserStoryMediaType(mediaType),
+          mediaUrl: storedMediaUrl,
+          captionText: String(captionText ?? "")
+            .trim()
+            .slice(0, USER_STORY_CAPTION_MAX_CHARS),
+          status: USER_STORY_STATUS_ACTIVE,
+          publishedAt: now,
+          expiresAt: new Date(now.getTime() + USER_STORY_TTL_MS),
+        },
+      ],
+      { session },
+    ),
+  );
 
   return mapUserStoryToPublic(story.toObject());
 }

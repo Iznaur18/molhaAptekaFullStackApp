@@ -5,6 +5,7 @@ import {
   resolveSiteHeaderBannerSettingsPayload,
 } from "../../services/site-header-banner/resolveSiteHeaderBannerPayload.js";
 import { successRes } from "../../services/http/index.js";
+import { withCoordinatedMediaLinks } from "../../services/upload/withCoordinatedMediaLinks.js";
 
 /**
  * @param {string | null | undefined} value
@@ -78,11 +79,17 @@ export const patchSiteHeaderBannerSettingsController = async (req, res) => {
     }));
   }
 
-  const saved = await SiteHeaderBannerSettingsModel.findOneAndUpdate(
-    { settingsKey: SITE_HEADER_BANNER_SETTINGS_KEY },
-    { $set: update },
-    { upsert: true, returnDocument: "after", runValidators: true },
-  ).lean();
+  const bannerMediaUrls = [
+    update.guestProfileLoginMenuBannerImageUrl,
+    ...(Array.isArray(update.items) ? update.items.map((item) => item.imageUrl) : []),
+  ];
+  const saved = await withCoordinatedMediaLinks(bannerMediaUrls, (session) =>
+    SiteHeaderBannerSettingsModel.findOneAndUpdate(
+      { settingsKey: SITE_HEADER_BANNER_SETTINGS_KEY },
+      { $set: update },
+      { upsert: true, returnDocument: "after", runValidators: true, session },
+    ).lean(),
+  );
 
   return successRes(res, {
     settings: resolveSiteHeaderBannerSettingsPayload(saved),

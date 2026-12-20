@@ -13,7 +13,13 @@ import { parsePrivateUploadFilenameFromUrl } from "./privateUploadPaths.js";
  */
 export async function rememberPrivateUploadOwner({ filename, uploaderId, purpose }) {
   try {
-    await PrivateUploadModel.create({ filename, uploaderId, purpose });
+    await PrivateUploadModel.create({
+      filename,
+      uploaderId,
+      purpose,
+      status: "active",
+      linkSeq: 0,
+    });
   } catch (error) {
     logServerEvent("error", {
       event: "private_upload_owner_not_saved",

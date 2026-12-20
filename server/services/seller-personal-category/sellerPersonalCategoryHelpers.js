@@ -22,6 +22,8 @@ import {
 } from "../../models/index.js";
 import { createUserInAppNotification } from "../user/userInAppNotifications.js";
 import { runInTransaction, withMongoSession } from "../../utils/mongoTransaction.js";
+import { claimMediaLinksForWrite } from "../upload/claimMediaLinksForWrite.js";
+import { withCoordinatedMediaLinks } from "../upload/withCoordinatedMediaLinks.js";
 import { logServerEvent } from "../../utils/logServerEvent.js";
 
 /**
@@ -192,23 +194,30 @@ export const activateSellerPersonalCategoryCampaign = async ({
   const now = new Date();
   const activeUntil = new Date(now.getTime() + campaign.durationHours * 60 * 60 * 1000);
 
-  const category = await SellerPersonalCategoryModel.findOneAndUpdate(
-    { sellerId: campaign.sellerId },
-    {
-      $set: {
-        sellerId: campaign.sellerId,
-        labelRu: campaign.labelRu,
-        imageUrl: campaign.imageUrl,
-        regionCode: campaign.regionCode,
-        activeUntil,
-        activeCampaignId: campaign._id,
+  const writeCategory = async (writeSession) => {
+    await claimMediaLinksForWrite(writeSession, [campaign.imageUrl]);
+    return SellerPersonalCategoryModel.findOneAndUpdate(
+      { sellerId: campaign.sellerId },
+      {
+        $set: {
+          sellerId: campaign.sellerId,
+          labelRu: campaign.labelRu,
+          imageUrl: campaign.imageUrl,
+          regionCode: campaign.regionCode,
+          activeUntil,
+          activeCampaignId: campaign._id,
+        },
       },
-    },
-    withMongoSession(
-      { upsert: true, returnDocument: "after", runValidators: true },
-      session,
-    ),
-  ).lean();
+      withMongoSession(
+        { upsert: true, returnDocument: "after", runValidators: true },
+        writeSession,
+      ),
+    ).lean();
+  };
+
+  const category = session
+    ? await writeCategory(session)
+    : await withCoordinatedMediaLinks([campaign.imageUrl], writeCategory);
 
   campaign.personalCategoryId = category._id;
   campaign.status = SELLER_PERSONAL_CATEGORY_STATUS_ACTIVE;
