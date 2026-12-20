@@ -2408,6 +2408,8 @@ export const SELLER_PRODUCTS_LIMIT_MODAL_UI = {
   TITLE: "Лимит товаров",
   BODY_REGULAR: (limit: number, premiumLimit: number) =>
     `Достигнут лимит размещения товаров (${limit}). Увеличить лимит до ${premiumLimit} можно, оформив премиум.`,
+  BODY_REGULAR_IOS: (limit: number) =>
+    `Достигнут лимит размещения товаров (${limit}). Текущий лимит аккаунта: ${limit}.`,
   BODY_PREMIUM: (limit: number) =>
     `Достигнут максимальный лимит премиум (${limit} товаров). Чтобы разместить новый товар, удалите один из существующих.`,
   BODY_PERSONAL: (limit: number) =>
@@ -2435,6 +2437,8 @@ export const ACCOUNT_REQUIREMENT_MODAL_UI = {
       "Сторис и фон профиля",
     ],
     CTA: "Оформить премиум",
+    DESCRIPTION_IOS: "Действие доступно пользователям с активным премиумом.",
+    CTA_IOS: "Статус премиума",
   },
   "data-confirmation": {
     TITLE: "Нужен подтверждённый аккаунт",
@@ -3138,6 +3142,8 @@ export const CREATE_RAFFLE_MODAL_UI = {
 export const PREMIUM_PAGE_UI = {
   PAGE_ARIA: "Премиум",
   LOGIN_HINT: "Войдите, чтобы оформить премиум.",
+  LOGIN_HINT_IOS: "Войдите, чтобы посмотреть статус премиума.",
+  INACTIVE_IOS: "Премиум не активен",
   LOGIN_BUTTON: "Войти",
   LOADING: "Загрузка…",
   FETCH_FALLBACK: "Не удалось загрузить премиум",

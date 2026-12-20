@@ -83,3 +83,28 @@ export const hasCatalogProductCategoryProof = (
     product.productCategoryId != null && String(product.productCategoryId).trim() !== ""
   );
 };
+
+export const isNonCartDealType = (
+  product: Record<string, unknown> | null | undefined,
+): boolean => {
+  const dealType = readTrimmed(product?.productDealType);
+  return dealType === "service" || dealType === "viewing";
+};
+
+export const isDigitalBreadcrumbLabel = (label: unknown): boolean => {
+  const breadcrumb = readTrimmed(label);
+  return DIGITAL_BREADCRUMB_MARKERS.some((marker) => breadcrumb.includes(marker));
+};
+
+export const isIosDigitalPurchaseMobileRoute = (route: string): boolean => {
+  const path = route.split("?")[0] ?? route;
+  return (
+    path === "/hub/premium" ||
+    path === "/hub/loyalty-points" ||
+    path === "/hub/advertising" ||
+    path === "/(tabs)/hub/loyalty-points" ||
+    path.startsWith("/raffle/") ||
+    path === "/hub/create-raffle" ||
+    path === "/hub/raffles"
+  );
+};

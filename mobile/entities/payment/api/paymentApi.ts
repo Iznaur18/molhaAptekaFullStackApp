@@ -7,6 +7,7 @@ import {
 } from "@molha/api-contract";
 import { z } from "zod";
 
+import { assertIosExistingOrderPaymentAllowed } from "@/entities/order/lib/assertIosExistingOrderPaymentAllowed";
 import { apiClient, parseApiContractData } from "@/shared/api";
 import { PAYMENT_UI } from "@/shared/config";
 import {
@@ -61,6 +62,7 @@ export const createOrderPayment = async ({
   returnUrl: string;
 }) => {
   try {
+    await assertIosExistingOrderPaymentAllowed(orderId);
     const { data } = await apiClient.post(`/payments/order/${orderId}`, { returnUrl });
     return parseApiContractData(data, createdPaymentDataSchema).payment;
   } catch (error) {

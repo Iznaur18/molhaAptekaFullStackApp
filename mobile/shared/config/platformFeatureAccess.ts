@@ -22,6 +22,7 @@ export const PLATFORM_FEATURE_BLOCKED_MESSAGE = {
   fortuneWheel: "Игра недоступна в этом приложении",
   digitalGoods: "Этот товар нельзя купить в этом приложении",
   unconfirmedPhysical: "Категория товара не подтверждена как физическая",
+  serviceCheckout: "Оформление услуг в этом приложении недоступно",
 } as const;
 
 /**

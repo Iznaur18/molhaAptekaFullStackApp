@@ -31,6 +31,7 @@ test("faq screen is wired from header menu and stack route", () => {
   assert.match(layout, /name="faq"/);
   assert.match(layout, /headerShown:\s*false/);
   assert.match(screen, /FAQ_SECTIONS/);
+  assert.match(screen, /resolveFaqSectionsForPlatform/);
   assert.match(screen, /FaqAccordionItem/);
   assert.match(accordion, /accessibilityState=\{\{ expanded \}\}/);
   assert.match(content, /LEGAL_CONTACT_EMAIL/);

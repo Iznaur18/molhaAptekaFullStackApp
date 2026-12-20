@@ -60,10 +60,17 @@ export const PremiumPage = () => {
     }
   };
 
+  const premiumPurchaseEnabled =
+    getMobilePlatformFeatureAccess().premiumPurchaseEnabled;
+
   if (!isAuthorized) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.hint}>{PREMIUM_PAGE_UI.LOGIN_HINT}</Text>
+        <Text style={styles.hint}>
+          {premiumPurchaseEnabled
+            ? PREMIUM_PAGE_UI.LOGIN_HINT
+            : PREMIUM_PAGE_UI.LOGIN_HINT_IOS}
+        </Text>
         <Pressable
           style={styles.loginButton}
           onPress={() => router.push("/(auth)/login")}
@@ -82,9 +89,7 @@ export const PremiumPage = () => {
   const pricePoints = status?.pricePoints ?? 0;
   const loyaltyPointsBalance = status?.loyaltyPointsBalance ?? 0;
   const isActive = status?.isActive ?? false;
-  const canPurchase =
-    (status?.canPurchase ?? false) &&
-    getMobilePlatformFeatureAccess().premiumPurchaseEnabled;
+  const canPurchase = (status?.canPurchase ?? false) && premiumPurchaseEnabled;
   const hasEnoughPoints = loyaltyPointsBalance >= pricePoints;
   const isSubmitting = purchaseMutation.isPending;
 
@@ -120,15 +125,27 @@ export const PremiumPage = () => {
 
           <View
             style={styles.heroCard}
-            accessibilityLabel={`${PREMIUM_PAGE_UI.PLAN_TITLE}: ${PREMIUM_PAGE_UI.PLAN_PRICE(pricePoints)}`}
+            accessibilityLabel={
+              premiumPurchaseEnabled
+                ? `${PREMIUM_PAGE_UI.PLAN_TITLE}: ${PREMIUM_PAGE_UI.PLAN_PRICE(pricePoints)}`
+                : PREMIUM_PAGE_UI.PLAN_TITLE
+            }
           >
             <View style={styles.heroTextBlock}>
               <Text style={styles.heroCaption}>{PREMIUM_PAGE_UI.PLAN_TITLE}</Text>
-              <View style={styles.heroRow}>
-                <Text style={styles.heroValue}>{pricePoints}</Text>
-                <Text style={styles.heroUnit}>{pluralizeRuBall(pricePoints)}</Text>
-              </View>
-              <Text style={styles.heroInfo}>{PREMIUM_PAGE_UI.PLAN_PERIOD}</Text>
+              {premiumPurchaseEnabled ? (
+                <View style={styles.heroRow}>
+                  <Text style={styles.heroValue}>{pricePoints}</Text>
+                  <Text style={styles.heroUnit}>{pluralizeRuBall(pricePoints)}</Text>
+                </View>
+              ) : (
+                <Text style={styles.heroInfo}>
+                  {isActive ? PREMIUM_PAGE_UI.ACTIVE : PREMIUM_PAGE_UI.INACTIVE_IOS}
+                </Text>
+              )}
+              {premiumPurchaseEnabled ? (
+                <Text style={styles.heroInfo}>{PREMIUM_PAGE_UI.PLAN_PERIOD}</Text>
+              ) : null}
             </View>
             <View style={styles.heroIconWrap}>
               <UserPremiumVerifiedBadge size={26} />

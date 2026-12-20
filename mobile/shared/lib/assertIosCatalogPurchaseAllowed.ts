@@ -1,11 +1,15 @@
-import { fetchProductCategoryBreadcrumb } from "@/entities/product-category-tree/api/fetchProductCategoryBreadcrumb";
+import {
+  fetchProductCategoryBreadcrumb,
+  type ProductCategoryBreadcrumb,
+} from "@/entities/product-category-tree/api/fetchProductCategoryBreadcrumb";
 import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 import { PLATFORM_FEATURE_BLOCKED_MESSAGE } from "@/shared/config/platformFeatureAccess";
 
 import {
-  hasCatalogProductCategoryProof,
+  isDigitalBreadcrumbLabel,
   isDigitalCatalogProductByFields,
   isDigitalCategorySlug,
+  isNonCartDealType,
 } from "./digitalCatalogProduct";
 
 const readCategoryId = (
@@ -22,8 +26,12 @@ export const assertIosCatalogPurchaseAllowed = async (
     return;
   }
 
-  if (!hasCatalogProductCategoryProof(product)) {
+  if (!product) {
     throw new Error(PLATFORM_FEATURE_BLOCKED_MESSAGE.unconfirmedPhysical);
+  }
+
+  if (isNonCartDealType(product)) {
+    throw new Error(PLATFORM_FEATURE_BLOCKED_MESSAGE.serviceCheckout);
   }
 
   if (isDigitalCatalogProductByFields(product)) {
@@ -31,20 +39,28 @@ export const assertIosCatalogPurchaseAllowed = async (
   }
 
   const categoryId = readCategoryId(product);
-  const rootSlug = String(product?.productCategory ?? "")
-    .trim()
-    .toLowerCase();
-  // gaming-digital листья мапятся в корень `games` — без breadcrumb это не доказательство физического товара.
   if (!categoryId) {
-    if (rootSlug === "games") {
-      throw new Error(PLATFORM_FEATURE_BLOCKED_MESSAGE.unconfirmedPhysical);
-    }
-    return;
+    throw new Error(PLATFORM_FEATURE_BLOCKED_MESSAGE.unconfirmedPhysical);
   }
 
-  const { breadcrumb } = await fetchProductCategoryBreadcrumb(categoryId);
+  let breadcrumb: ProductCategoryBreadcrumb;
+  try {
+    ({ breadcrumb } = await fetchProductCategoryBreadcrumb(categoryId));
+  } catch (error) {
+    const detail = error instanceof Error ? error.message.trim() : "";
+    throw new Error(
+      detail
+        ? `${PLATFORM_FEATURE_BLOCKED_MESSAGE.unconfirmedPhysical}: ${detail}`
+        : PLATFORM_FEATURE_BLOCKED_MESSAGE.unconfirmedPhysical,
+    );
+  }
+
   const slugs = [breadcrumb.slug, ...breadcrumb.items.map((item) => item.slug)];
-  if (slugs.some(isDigitalCategorySlug)) {
+  const labels = [breadcrumb.labelRu, ...breadcrumb.items.map((item) => item.labelRu)];
+  if (slugs.every((slug) => !String(slug ?? "").trim())) {
+    throw new Error(PLATFORM_FEATURE_BLOCKED_MESSAGE.unconfirmedPhysical);
+  }
+  if (slugs.some(isDigitalCategorySlug) || labels.some(isDigitalBreadcrumbLabel)) {
     throw new Error(PLATFORM_FEATURE_BLOCKED_MESSAGE.digitalGoods);
   }
 };

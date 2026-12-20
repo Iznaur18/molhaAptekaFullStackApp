@@ -16,8 +16,10 @@ import {
 } from "react-native";
 
 import type { SiteHeaderBannerSlide } from "@/entities/site-header-banner/model/types";
+import { resolveIosSafeExternalHref } from "@/features/deep-linking/lib/resolveIosSafeExternalHref";
 import { resolveSiteHeaderBannerMobileRoute } from "@/features/deep-linking/lib/resolveSiteHeaderBannerMobileRoute";
 import { SITE_HEADER_BANNER_UI } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 import {
   resolveSiteHeaderBannerCarouselLoopIndexFromLogical,
   resolveSiteHeaderBannerCarouselLoopIndexFromOffset,
@@ -269,7 +271,15 @@ export const SiteHeaderBannerCarousel = ({
         trimmed = `https://${trimmed}`;
       }
       if (/^https?:\/\//i.test(trimmed)) {
-        void Linking.openURL(trimmed);
+        const resolved = resolveIosSafeExternalHref(
+          trimmed,
+          getMobilePlatformFeatureAccess(),
+        );
+        if (resolved.kind === "in-app") {
+          router.push(resolved.route as never);
+          return;
+        }
+        void Linking.openURL(resolved.href);
         return;
       }
       const route = resolveSiteHeaderBannerMobileRoute(trimmed);

@@ -9,8 +9,12 @@ import {
 import {
   isDigitalCatalogProductByFields,
   isDigitalCategorySlug,
+  isIosDigitalPurchaseMobileRoute,
+  isNonCartDealType,
 } from "../shared/lib/digitalCatalogProduct.ts";
 import { filterPlatformMobileRoute } from "../shared/lib/filterPlatformMobileRoute.ts";
+import { resolveFaqSectionsForPlatform } from "../features/faq/lib/resolveFaqSectionsForPlatform.ts";
+import { resolveLegalSectionsForPlatform } from "../features/legal/lib/resolveLegalSectionsForPlatform.ts";
 
 test("android и web сохраняют цифровые продажи и розыгрыши", () => {
   for (const platform of ["android", "web"]) {
@@ -73,6 +77,81 @@ test("ios deep link розыгрыша уходит на запасной мар
     filterPlatformMobileRoute("/hub/premium", ios, "/(tabs)"),
     "/hub/premium",
   );
+});
+
+test("dealType=service не доказывает физический товар", () => {
+  assert.equal(isNonCartDealType({ productDealType: "service" }), true);
+  assert.equal(isNonCartDealType({ productDealType: "viewing" }), true);
+  assert.equal(isNonCartDealType({ productDealType: "goods" }), false);
+});
+
+test("ios FAQ не ведёт к покупке премиума, баллов и продвижения", () => {
+  const fixture = [
+    {
+      id: "premium-loyalty",
+      title: "Премиум и баллы",
+      items: [
+        {
+          id: "premium",
+          question: "Что даёт премиум?",
+          answer: "Премиум оформляется за баллы.",
+        },
+        {
+          id: "buy-points",
+          question: "Как купить баллы?",
+          answer: "Блок Пополнение.",
+        },
+        {
+          id: "loyalty-points",
+          question: "Что такое баллы лояльности?",
+          answer: "Баллы тратятся на премиум.",
+        },
+      ],
+    },
+  ];
+  const ios = resolvePlatformFeatureAccess("ios");
+  const android = resolvePlatformFeatureAccess("android");
+  const iosSections = resolveFaqSectionsForPlatform(fixture, ios);
+  const androidSections = resolveFaqSectionsForPlatform(fixture, android);
+  const iosText = iosSections
+    .flatMap((section) =>
+      section.items.map((item) => `${item.question} ${item.answer}`),
+    )
+    .join("\n");
+  assert.equal(androidSections, fixture);
+  assert.equal(
+    iosSections.some((section) =>
+      section.items.some((item) => item.id === "buy-points"),
+    ),
+    false,
+  );
+  assert.equal(iosText.includes("Как купить баллы?"), false);
+  assert.equal(iosText.includes("Оформить премиум"), false);
+  assert.match(iosText, /активный премиум/i);
+});
+
+test("ios оферта не описывает внешнюю оплату цифровых услуг", () => {
+  const source = [
+    {
+      title: "1. Общие положения",
+      paragraphs: ["Акцепт — «Оформить премиум» с оплатой через СБП."],
+    },
+  ];
+  const ios = resolvePlatformFeatureAccess("ios");
+  const android = resolvePlatformFeatureAccess("android");
+  const iosOffer = resolveLegalSectionsForPlatform("offer", source, ios);
+  const androidOffer = resolveLegalSectionsForPlatform("offer", source, android);
+  const iosText = iosOffer.flatMap((section) => section.paragraphs).join("\n");
+  assert.equal(androidOffer, source);
+  assert.equal(iosText.includes("Оформить премиум"), false);
+  assert.equal(iosText.includes("через СБП"), false);
+  assert.match(iosText, /недоступен/);
+});
+
+test("ios маршруты цифровой оплаты распознаются", () => {
+  assert.equal(isIosDigitalPurchaseMobileRoute("/hub/loyalty-points"), true);
+  assert.equal(isIosDigitalPurchaseMobileRoute("/hub/premium"), true);
+  assert.equal(isIosDigitalPurchaseMobileRoute("/product/abc"), false);
 });
 
 test("запрет функции бросает видимую ошибку", () => {

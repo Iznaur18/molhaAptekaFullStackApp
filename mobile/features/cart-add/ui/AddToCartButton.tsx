@@ -18,7 +18,11 @@ import { ADD_TO_CART_BUTTON_LAYOUT } from "@/entities/product/lib/addToCartButto
 import { ADD_TO_CART_UI } from "@/shared/config";
 import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 import { PLATFORM_FEATURE_BLOCKED_MESSAGE } from "@/shared/config/platformFeatureAccess";
-import { isDigitalCatalogProductByFields } from "@/shared/lib/digitalCatalogProduct";
+import {
+  hasCatalogProductCategoryProof,
+  isDigitalCatalogProductByFields,
+  isNonCartDealType,
+} from "@/shared/lib/digitalCatalogProduct";
 import { BlockedPurchaseButton } from "@/shared/ui/BlockedPurchaseButton";
 import { FIXED_FONT_PROPS } from "@/shared/lib/fixedTypography";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
@@ -99,18 +103,32 @@ export const AddToCartButton = ({
     return <BlockedPurchaseButton label={sellerClosedLabel} variant={blockedVariant} />;
   }
 
-  if (
-    !getMobilePlatformFeatureAccess().digitalGoodsCheckoutEnabled &&
-    isDigitalCatalogProductByFields(
-      product as Record<string, unknown> | null | undefined,
-    )
-  ) {
-    return (
-      <BlockedPurchaseButton
-        label={PLATFORM_FEATURE_BLOCKED_MESSAGE.digitalGoods}
-        variant={blockedVariant}
-      />
-    );
+  if (!getMobilePlatformFeatureAccess().digitalGoodsCheckoutEnabled) {
+    const catalogProduct = product as Record<string, unknown> | null | undefined;
+    if (isNonCartDealType(catalogProduct)) {
+      return (
+        <BlockedPurchaseButton
+          label={PLATFORM_FEATURE_BLOCKED_MESSAGE.serviceCheckout}
+          variant={blockedVariant}
+        />
+      );
+    }
+    if (isDigitalCatalogProductByFields(catalogProduct)) {
+      return (
+        <BlockedPurchaseButton
+          label={PLATFORM_FEATURE_BLOCKED_MESSAGE.digitalGoods}
+          variant={blockedVariant}
+        />
+      );
+    }
+    if (!hasCatalogProductCategoryProof(catalogProduct)) {
+      return (
+        <BlockedPurchaseButton
+          label={PLATFORM_FEATURE_BLOCKED_MESSAGE.unconfirmedPhysical}
+          variant={blockedVariant}
+        />
+      );
+    }
   }
 
   const handleLogin = () => {

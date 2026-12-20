@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 
 import { ACCOUNT_REQUIREMENT_MODAL_UI } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 import { useRegisterBlockingOverlay } from "@/shared/lib/useBlockingOverlayOccupancy";
 import { useAccountRequirementModalStyles } from "@/shared/theme/modalChromeStyles";
 import { ModalSheetGradientBackdrop } from "@/shared/ui/ModalSheetGradientBackdrop";
@@ -39,7 +40,16 @@ export const AccountRequirementModal = ({
   const styles = useAccountRequirementModalStyles();
   useRegisterBlockingOverlay(visible);
   const meta = REQUIREMENT_META[requirement];
-  const copy = ACCOUNT_REQUIREMENT_MODAL_UI[requirement];
+  const baseCopy = ACCOUNT_REQUIREMENT_MODAL_UI[requirement];
+  const copy =
+    requirement === "premium" &&
+    !getMobilePlatformFeatureAccess().premiumPurchaseEnabled
+      ? {
+          ...ACCOUNT_REQUIREMENT_MODAL_UI.premium,
+          DESCRIPTION: ACCOUNT_REQUIREMENT_MODAL_UI.premium.DESCRIPTION_IOS,
+          CTA: ACCOUNT_REQUIREMENT_MODAL_UI.premium.CTA_IOS,
+        }
+      : baseCopy;
 
   const handleCta = () => {
     onClose();
