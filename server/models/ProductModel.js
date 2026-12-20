@@ -443,6 +443,11 @@ const ProductSchema = new Schema(
       ref: "User",
       default: null,
     },
+    /** Отпечаток модерации на момент подтверждения класса. */
+    productFulfillmentClassConfirmedHash: {
+      type: String,
+      default: "",
+    },
     /** Услуга: цена точная, «от» или договорная (тогда число не показываем). */
     productServicePriceMode: {
       type: String,

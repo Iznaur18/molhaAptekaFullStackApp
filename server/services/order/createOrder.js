@@ -33,6 +33,7 @@ import {
 import { SHIPPING_CARRIER_DISABLED_MESSAGE } from "../../constants/loboConstants.js";
 import { isCarrierAvailable } from "../shipping/shippingCarrierSettings.js";
 
+import { resolveEffectiveProductFulfillmentClass } from "../product/productFulfillmentClass.js";
 import { buildOrderLineFulfillmentSnapshot } from "./buildOrderLineFulfillmentSnapshot.js";
 import { assertCreateOrderSingleSeller } from "./assertCreateOrderSingleSeller.js";
 import { buildStoredShipments } from "./orderShipments.js";
@@ -415,7 +416,7 @@ export const fetchAvailableProductsForOrder = async (productIds) => {
       // productDeliveryCarrier обязателен: у ЛОБО оба старых флага сняты,
       // и без явного поля resolveProductDeliveryCarrier возвращал null —
       // заказ падал с «Доставка недоступна для одного из товаров».
-      "_id productPrice productName loyaltyPointsPerUnit productSeller productPickupAddress productPickupLat productPickupLon productPickupLocations productPickupEnabled productDeliveryEnabled productCourierDeliveryEnabled productDeliveryCarrier productRegionCode productWholesaleEnabled productWholesaleMinQty productWholesalePrice affiliateEnabled affiliatePercent affiliatePayoutMode productBuyNFreeEnabled productBuyNFreeThreshold productPointsSaleEnabled productPointsPrice productPointsPerBuyerLimit productFulfillmentClass productCategory productDealType productCategoryId",
+      "_id productPrice productName productDescription productImageUrls productPreviewVideoUrl productCharacteristics loyaltyPointsPerUnit productSeller productPickupAddress productPickupLat productPickupLon productPickupLocations productPickupEnabled productDeliveryEnabled productCourierDeliveryEnabled productDeliveryCarrier productRegionCode productWholesaleEnabled productWholesaleMinQty productWholesalePrice affiliateEnabled affiliatePercent affiliatePayoutMode productBuyNFreeEnabled productBuyNFreeThreshold productPointsSaleEnabled productPointsPrice productPointsPerBuyerLimit productFulfillmentClass productFulfillmentClassConfirmedHash productCategory productDealType productCategoryId",
     )
     .lean();
 
@@ -451,7 +452,7 @@ export const fetchAvailableProductsForOrder = async (productIds) => {
         product.affiliatePayoutMode === "rubDebt" ? "rubDebt" : "points",
       buyNFreeEnabled: product.productBuyNFreeEnabled === true,
       buyNFreeThreshold: product.productBuyNFreeThreshold ?? null,
-      fulfillmentClass: product.productFulfillmentClass,
+      fulfillmentClass: resolveEffectiveProductFulfillmentClass(product),
       productCategory: product.productCategory,
       productDealType: product.productDealType,
       productCategoryId: product.productCategoryId ?? null,

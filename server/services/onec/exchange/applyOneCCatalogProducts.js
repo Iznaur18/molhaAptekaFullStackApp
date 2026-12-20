@@ -8,7 +8,11 @@ import { PRODUCT_MODERATION_APPROVED } from "../../../constants/productModeratio
 import { ONEC_IMPORT_MAX_IMAGES_PER_PRODUCT } from "../../../constants/onecExchangeConstants.js";
 import { ProductModel } from "../../../models/index.js";
 import { productHasImages } from "../../product/productImagePresence.js";
-import { resolveInitialProductFulfillmentClass } from "../../product/productFulfillmentClass.js";
+import {
+  applyFulfillmentClassInvalidationIfContentChanged,
+  resolveInitialProductFulfillmentClass,
+} from "../../product/productFulfillmentClass.js";
+import { buildProductModerationFingerprint } from "../../product/productContentFingerprint.js";
 import { importOneCLocalImage } from "./importOneCLocalImage.js";
 import {
   dropHeldOneCProducts,
@@ -47,6 +51,14 @@ const EXISTING_PRODUCT_FIELDS = [
   "product1cContentHash",
   "product1cHeld",
   "productCategoryId",
+  "productCategory",
+  "productName",
+  "productDescription",
+  "productCharacteristics",
+  "productImageUrls",
+  "productPreviewVideoUrl",
+  "productFulfillmentClass",
+  "productFulfillmentClassConfirmedHash",
 ].join(" ");
 
 /**
@@ -365,14 +377,32 @@ export function createOneCCatalogApplier({
         }
 
         commonFields.product1cContentHash = contentHash;
+        const nextCard = {
+          ...existing,
+          ...commonFields,
+          productImageUrls: Array.isArray(commonFields.productImageUrls)
+            ? commonFields.productImageUrls
+            : existing.productImageUrls,
+        };
         if (
           String(existing.productCategoryId ?? "") !==
-          String(commonFields.productCategoryId ?? "")
+            String(commonFields.productCategoryId ?? "") ||
+          buildProductModerationFingerprint(existing) !==
+            buildProductModerationFingerprint(nextCard)
         ) {
-          Object.assign(
-            commonFields,
-            resolveInitialProductFulfillmentClass(commonFields),
-          );
+          applyFulfillmentClassInvalidationIfContentChanged(commonFields, existing);
+          if (
+            String(existing.productCategoryId ?? "") !==
+            String(commonFields.productCategoryId ?? "")
+          ) {
+            Object.assign(
+              commonFields,
+              resolveInitialProductFulfillmentClass({
+                ...commonFields,
+                categoryPathSlugs: categoryWrite.categoryPathSlugs,
+              }),
+            );
+          }
         }
         if (needsUnlist) commonFields.productIsAvailable = false;
         if (needsUnhold) commonFields.product1cHeld = false;
@@ -409,6 +439,7 @@ export function createOneCCatalogApplier({
         price: held?.lastKnownPrice ?? 0,
         stock: held?.lastKnownStock ?? 0,
         ...(moderationTrusted ? { moderationStatus: PRODUCT_MODERATION_APPROVED } : {}),
+        categoryPathSlugs: categoryWrite.categoryPathSlugs,
       });
       stats.created += 1;
 

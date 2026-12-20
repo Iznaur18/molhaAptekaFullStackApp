@@ -15,6 +15,7 @@ const REQUIRE_LEGACY_CATEGORY_TREE_LEAF = false;
 const uncategorizedProductCategoryWrite = () => ({
   productCategoryId: null,
   categoryPathIds: [],
+  categoryPathSlugs: [],
   categoryBreadcrumbRu: "",
   productCategory: UNCATEGORIZED_PRODUCT_CATEGORY_SLUG,
   productDealType: CATEGORY_DEAL_TYPE_DEFAULT,
@@ -115,6 +116,7 @@ export const resolveProductCategoryWriteFromId = async (categoryId) => {
   return {
     productCategoryId: leaf._id,
     categoryPathIds: pathIds,
+    categoryPathSlugs: Array.isArray(leaf.pathSlugs) ? leaf.pathSlugs : [],
     categoryBreadcrumbRu,
     productCategory,
     productDealType: normalizeCategoryDealType(leaf.effectiveDealType),
@@ -191,6 +193,7 @@ export const resolveProductCategoryWriteFromLegacySlugOnly = async (legacySlug) 
   return {
     productCategoryId: null,
     categoryPathIds: [],
+    categoryPathSlugs: [productCategory],
     categoryBreadcrumbRu: "",
     productCategory,
     productDealType: CATEGORY_DEAL_TYPE_DEFAULT,

@@ -8,11 +8,13 @@ import {
   ProductCategoryModel,
 } from "../../../models/index.js";
 import { resolveProductCategoryWriteFromId } from "../../product/resolveProductCategoryWrite.js";
+import { resolveInitialProductFulfillmentClass } from "../../product/productFulfillmentClass.js";
 
 /** Категория сайта не выбрана — товар не должен попасть в каталог. */
 export const UNCATEGORIZED_CATEGORY_WRITE = Object.freeze({
   productCategoryId: null,
   categoryPathIds: [],
+  categoryPathSlugs: [],
   categoryBreadcrumbRu: "",
   productCategory: UNCATEGORIZED_PRODUCT_CATEGORY_SLUG,
   productDealType: CATEGORY_DEAL_TYPE_DEFAULT,
@@ -292,6 +294,7 @@ export async function remapOneCProductsForSeller(sellerId) {
         }
       : false;
 
+    const initialClass = resolveInitialProductFulfillmentClass(categoryWrite);
     const result = await ProductModel.updateMany(
       {
         productSeller: sellerId,
@@ -310,13 +313,12 @@ export async function remapOneCProductsForSeller(sellerId) {
             categoryBreadcrumbRu: { $literal: categoryWrite.categoryBreadcrumbRu },
             productIsAvailable: availability,
             productOutOfStock: { $lte: ["$productStockQuantity", 0] },
-            productFulfillmentClass:
-              categoryWrite.productCategory === "digital" ? "digital" : "unknown",
-            productFulfillmentClassSource:
-              categoryWrite.productCategory === "digital" ? "server_digital" : null,
+            productFulfillmentClass: initialClass.productFulfillmentClass,
+            productFulfillmentClassSource: initialClass.productFulfillmentClassSource,
             productFulfillmentClassConfirmedAt:
-              categoryWrite.productCategory === "digital" ? new Date() : null,
+              initialClass.productFulfillmentClassConfirmedAt,
             productFulfillmentClassConfirmedBy: null,
+            productFulfillmentClassConfirmedHash: "",
           },
         },
       ],

@@ -1,16 +1,42 @@
 import {
+  CATEGORY_DEAL_TYPE_GOODS,
   IOS_PHYSICAL_PAYMENT_DIGITAL_MESSAGE,
   IOS_PHYSICAL_PAYMENT_SUPPORT_EMAIL,
   IOS_PHYSICAL_PAYMENT_UNCONFIRMED_MESSAGE,
   PRODUCT_FULFILLMENT_CLASS_DIGITAL,
   PRODUCT_FULFILLMENT_CLASS_PHYSICAL,
+  isServerDigitalCategorySlug,
   normalizeProductFulfillmentClass,
 } from "@molha/api-contract";
 
 import { AppError } from "../../errors/AppError.js";
 import { OrderModel, ProductModel } from "../../models/index.js";
+import { resolveEffectiveProductFulfillmentClass } from "../product/productFulfillmentClass.js";
+
+const snapshotText = (value) =>
+  value == null ? "" : String(value).trim().toLowerCase();
 
 /**
+ * Снимок physical допускается только вместе с согласованной категорией и goods.
+ *
+ * @param {Record<string, unknown>} item
+ */
+const isConsistentPhysicalSnapshot = (item) => {
+  const dealType = snapshotText(item.productDealTypeAtOrder);
+  const category = snapshotText(item.productCategoryAtOrder);
+  if (dealType && dealType !== CATEGORY_DEAL_TYPE_GOODS) {
+    return false;
+  }
+  if (category && isServerDigitalCategorySlug(category)) {
+    return false;
+  }
+  return Boolean(dealType === CATEGORY_DEAL_TYPE_GOODS && category);
+};
+
+/**
+ * Историческое доказательство для заказа без снимка класса.
+ * Текущая категория сама по себе доказательством не является.
+ *
  * @param {Record<string, unknown>} item
  * @param {Date | string | undefined} orderCreatedAt
  */
@@ -21,16 +47,19 @@ const resolveLegacyPhysicalProof = async (item, orderCreatedAt) => {
   }
   const product = await ProductModel.findById(productId)
     .select(
-      "productFulfillmentClass productFulfillmentClassConfirmedAt productFulfillmentClassSource",
+      "productName productDescription productImageUrls productPreviewVideoUrl productCategoryId productCharacteristics productFulfillmentClass productFulfillmentClassConfirmedAt productFulfillmentClassConfirmedHash productDealType",
     )
     .lean();
   if (!product) {
     return false;
   }
   if (
-    normalizeProductFulfillmentClass(product.productFulfillmentClass) !==
+    resolveEffectiveProductFulfillmentClass(product) !==
     PRODUCT_FULFILLMENT_CLASS_PHYSICAL
   ) {
+    return false;
+  }
+  if (snapshotText(product.productDealType) !== CATEGORY_DEAL_TYPE_GOODS) {
     return false;
   }
   const confirmedAt = product.productFulfillmentClassConfirmedAt
@@ -51,6 +80,9 @@ const resolveLineIosPaymentVerdict = async (item, orderCreatedAt) => {
   if (snapshotClass != null && String(snapshotClass).trim() !== "") {
     const normalized = normalizeProductFulfillmentClass(snapshotClass);
     if (normalized === PRODUCT_FULFILLMENT_CLASS_PHYSICAL) {
+      if (!isConsistentPhysicalSnapshot(item)) {
+        return { ok: false, reason: IOS_PHYSICAL_PAYMENT_UNCONFIRMED_MESSAGE };
+      }
       return { ok: true, reason: null };
     }
     if (normalized === PRODUCT_FULFILLMENT_CLASS_DIGITAL) {

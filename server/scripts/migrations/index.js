@@ -58,6 +58,7 @@ import { up as mediaSafeReleaseUp } from "./20261220-media-safe-release.js";
 import { up as productFulfillmentClassUp } from "./20261221-product-fulfillment-class.js";
 import { up as orderLineFulfillmentSnapshotUp } from "./20261221-order-line-fulfillment-snapshot.js";
 import { up as accountMediaCleanupOperatorUp } from "./20261221-account-media-cleanup-operator.js";
+import { up as productFulfillmentConfirmedHashUp } from "./20261222-product-fulfillment-confirmed-hash.js";
 
 export const MIGRATIONS = [
   {
@@ -383,5 +384,11 @@ export const MIGRATIONS = [
     id: "20261221-account-media-cleanup-operator",
     description: "Expand AccountMediaCleanupJob operator states without deleting files",
     up: accountMediaCleanupOperatorUp,
+  },
+  {
+    id: "20261222-product-fulfillment-confirmed-hash",
+    description:
+      "Add fulfillment confirmation fingerprint field without classifying products as physical",
+    up: productFulfillmentConfirmedHashUp,
   },
 ];

@@ -1,8 +1,12 @@
 import {
+  IntroAdCampaignModel,
   OrderModel,
   PrivateUploadModel,
   ProductModel,
   PublicUploadModel,
+  RaffleModel,
+  SellerPersonalCategoryCampaignModel,
+  SiteHeaderBannerCampaignModel,
   UserDataConfirmationRequestModel,
   UserModel,
   UserStoryModel,
@@ -16,7 +20,12 @@ import { parsePrivateUploadFilenameFromUrl } from "../upload/privateUploadPaths.
  */
 const rememberCandidate = (byKey, file) => {
   const key = `${file.kind}:${file.filename}`;
-  if (!byKey.has(key)) {
+  const previous = byKey.get(key);
+  if (!previous) {
+    byKey.set(key, file);
+    return;
+  }
+  if (file.ownershipBasis === "deal_document") {
     byKey.set(key, file);
   }
 };
@@ -39,26 +48,49 @@ export async function collectAccountMediaCandidates(userId) {
   /** @type {Map<string, object>} */
   const byKey = new Map();
 
-  const [publicRows, privateRows, user, products, stories, confirmations, orders] =
-    await Promise.all([
-      PublicUploadModel.find({ uploaderId: userId }).select("filename").lean(),
-      PrivateUploadModel.find({ uploaderId: userId }).select("filename").lean(),
-      UserModel.findById(userId)
-        .select(
-          "userAvatarUrl userBackgroundUrl courierProfile.vehiclePhotoFrontUrl courierProfile.vehiclePhotoRearUrl courierProfile.driverLicensePhotoUrl courierProfile.vehicleRegistrationPhotoUrl",
-        )
-        .lean(),
-      ProductModel.find({ productSeller: userId }).select("productImageUrls").lean(),
-      UserStoryModel.find({ authorUserId: userId }).select("mediaUrl").lean(),
-      UserDataConfirmationRequestModel.find({ userId })
-        .select("passportSelfiePhotoUrl")
-        .lean(),
-      OrderModel.find({
-        $or: [{ userBuyerId: userId }, { "items.sellerIdAtOrder": userId }],
-      })
-        .select("buyerPassportShare.passportSelfiePhotoUrl")
-        .lean(),
-    ]);
+  const [
+    publicRows,
+    privateRows,
+    user,
+    products,
+    stories,
+    confirmations,
+    orders,
+    raffles,
+    bannerCampaigns,
+    introAds,
+    personalCategoryCampaigns,
+  ] = await Promise.all([
+    PublicUploadModel.find({ uploaderId: userId }).select("filename").lean(),
+    PrivateUploadModel.find({ uploaderId: userId }).select("filename").lean(),
+    UserModel.findById(userId)
+      .select(
+        "userAvatarUrl userBackgroundUrl courierProfile.vehiclePhotoFrontUrl courierProfile.vehiclePhotoRearUrl courierProfile.driverLicensePhotoUrl courierProfile.vehicleRegistrationPhotoUrl",
+      )
+      .lean(),
+    ProductModel.find({ productSeller: userId })
+      .select("productImageUrls productPreviewVideoUrl")
+      .lean(),
+    UserStoryModel.find({ authorUserId: userId }).select("mediaUrl").lean(),
+    UserDataConfirmationRequestModel.find({ userId })
+      .select("passportSelfiePhotoUrl")
+      .lean(),
+    OrderModel.find({
+      $or: [{ userBuyerId: userId }, { "items.sellerIdAtOrder": userId }],
+    })
+      .select("buyerPassportShare.passportSelfiePhotoUrl")
+      .lean(),
+    RaffleModel.find({ sellerId: userId }).select("prizeImageUrl prizeVideoUrl").lean(),
+    SiteHeaderBannerCampaignModel.find({ advertiserId: userId })
+      .select("imageUrl")
+      .lean(),
+    IntroAdCampaignModel.find({ advertiserId: userId })
+      .select("videoMp4Url videoWebmUrl posterUrl")
+      .lean(),
+    SellerPersonalCategoryCampaignModel.find({ sellerId: userId })
+      .select("imageUrl")
+      .lean(),
+  ]);
 
   for (const row of publicRows) {
     rememberCandidate(byKey, {
@@ -108,6 +140,43 @@ export async function collectAccountMediaCandidates(userId) {
           source: "product_image",
         });
       }
+    }
+    const videoFilename = parseFilename(product.productPreviewVideoUrl, "public");
+    if (videoFilename) {
+      rememberCandidate(byKey, {
+        filename: videoFilename,
+        kind: "public",
+        ownershipBasis: "url_on_user_entity",
+        source: "product_preview_video",
+      });
+    }
+  }
+
+  const extraPublicUrls = [
+    ...raffles.flatMap((row) => [
+      [row.prizeImageUrl, "raffle_prize_image"],
+      [row.prizeVideoUrl, "raffle_prize_video"],
+    ]),
+    ...bannerCampaigns.map((row) => [row.imageUrl, "site_header_banner"]),
+    ...introAds.flatMap((row) => [
+      [row.videoMp4Url, "intro_ad_mp4"],
+      [row.videoWebmUrl, "intro_ad_webm"],
+      [row.posterUrl, "intro_ad_poster"],
+    ]),
+    ...personalCategoryCampaigns.map((row) => [
+      row.imageUrl,
+      "seller_personal_category_campaign",
+    ]),
+  ];
+  for (const [url, source] of extraPublicUrls) {
+    const filename = parseFilename(url, "public");
+    if (filename) {
+      rememberCandidate(byKey, {
+        filename,
+        kind: "public",
+        ownershipBasis: "url_on_user_entity",
+        source,
+      });
     }
   }
 

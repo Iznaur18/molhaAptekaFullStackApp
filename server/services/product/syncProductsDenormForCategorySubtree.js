@@ -49,7 +49,12 @@ export const syncProductsDenormForCategorySubtree = async (rootCategoryId) => {
         categoryPathIds: categoryWrite.categoryPathIds,
         categoryBreadcrumbRu: categoryWrite.categoryBreadcrumbRu,
       };
-      applyFulfillmentClassResetOnCategoryChange($set, categoryWrite);
+      if (
+        String(product.productCategoryId ?? "") !==
+        String(categoryWrite.productCategoryId ?? "")
+      ) {
+        applyFulfillmentClassResetOnCategoryChange($set, categoryWrite);
+      }
 
       applyProductSearchBlobToSet($set, {
         productName: product.productName,

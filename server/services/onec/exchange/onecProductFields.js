@@ -127,6 +127,7 @@ export function buildOneCContentHash(commonFields) {
  *   isAvailable?: boolean;
  *   moderationStatus?: string;
  *   moderationHash?: string;
+ *   categoryPathSlugs?: string[];
  * }} params
  */
 export function createOneCProduct({
@@ -140,6 +141,7 @@ export function createOneCProduct({
   isAvailable = false,
   moderationStatus = PRODUCT_MODERATION_PENDING,
   moderationHash = "",
+  categoryPathSlugs = [],
 }) {
   const approved = moderationStatus === PRODUCT_MODERATION_APPROVED;
 
@@ -150,7 +152,10 @@ export function createOneCProduct({
         {
           ...sellerDefaults,
           ...commonFields,
-          ...resolveInitialProductFulfillmentClass(commonFields),
+          ...resolveInitialProductFulfillmentClass({
+            ...commonFields,
+            categoryPathSlugs,
+          }),
           productSeller: sellerId,
           product1cGuid: externalId,
           productPrice: price,

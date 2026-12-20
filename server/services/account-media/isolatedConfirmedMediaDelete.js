@@ -15,6 +15,9 @@ import { UPLOADS_DIR } from "../upload/uploadsDir.js";
  * }} input
  */
 export async function deleteConfirmedMediaFileInIsolatedTest({ filename, kind }) {
+  if (process.env.NODE_ENV !== "test") {
+    throw new Error("Физическое удаление разрешено только в изолированных тестах");
+  }
   const consumers = await countMediaUrlConsumers({ filename, kind });
   if (consumers > 0) {
     return { deleted: false, reason: "still_referenced" };

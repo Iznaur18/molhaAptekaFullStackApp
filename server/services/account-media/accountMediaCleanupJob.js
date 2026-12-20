@@ -8,7 +8,7 @@ import {
   ACCOUNT_MEDIA_CLEANUP_JOB_QUEUED,
   ACCOUNT_MEDIA_PHYSICAL_DELETE_ENABLED,
 } from "../../constants/mediaUploadCoordinationConstants.js";
-import { AccountMediaCleanupJobModel } from "../../models/index.js";
+import { AccountMediaCleanupJobModel, UserModel } from "../../models/index.js";
 import { logServerEvent } from "../../utils/logServerEvent.js";
 
 /**
@@ -36,8 +36,48 @@ const initialFileState = (file) => {
   };
 };
 
+const fileKey = (file) => `${file.kind}:${file.filename}`;
+
 /**
- * Идемпотентная постановка: повторный вызов возвращает то же задание.
+ * @param {Array<Record<string, unknown>>} current
+ * @param {Array<{
+ *   filename: string;
+ *   kind: "public" | "private";
+ *   ownershipBasis?: string;
+ *   source?: string;
+ * }>} incoming
+ */
+const mergeCleanupFiles = (current, incoming) => {
+  const byKey = new Map();
+  for (const file of current) {
+    byKey.set(fileKey(file), file);
+  }
+  for (const file of incoming) {
+    const key = fileKey(file);
+    const previous = byKey.get(key);
+    if (!previous) {
+      byKey.set(key, {
+        filename: file.filename,
+        kind: file.kind,
+        ownershipBasis: file.ownershipBasis ?? "unproven",
+        source: file.source ?? "",
+        ...initialFileState(file),
+      });
+      continue;
+    }
+    if (file.ownershipBasis === "deal_document") {
+      previous.ownershipBasis = "deal_document";
+      previous.source = file.source ?? previous.source;
+      previous.state = ACCOUNT_MEDIA_FILE_KEPT_DOCUMENTED;
+      previous.documentedReason =
+        "Документ сделки или подтверждения данных не удаляется автоматически";
+    }
+  }
+  return [...byKey.values()];
+};
+
+/**
+ * Повторная постановка сохраняет прежних кандидатов и добавляет новых.
  *
  * @param {{
  *   userId: string;
@@ -52,6 +92,15 @@ const initialFileState = (file) => {
 export async function enqueueAccountMediaCleanupJob({ userId, files = [] }) {
   const existing = await AccountMediaCleanupJobModel.findOne({ userId });
   if (existing) {
+    existing.files = mergeCleanupFiles(existing.files, files);
+    existing.actions.push({
+      at: new Date(),
+      actorUserId: null,
+      action: "candidates_merged",
+      filename: "",
+      reason: "Повторная постановка сохранила прежних кандидатов и добавила новых",
+    });
+    await existing.save();
     return existing;
   }
 
@@ -59,13 +108,7 @@ export async function enqueueAccountMediaCleanupJob({ userId, files = [] }) {
     return await AccountMediaCleanupJobModel.create({
       userId,
       status: ACCOUNT_MEDIA_CLEANUP_JOB_QUEUED,
-      files: files.map((file) => ({
-        filename: file.filename,
-        kind: file.kind,
-        ownershipBasis: file.ownershipBasis ?? "unproven",
-        source: file.source ?? "",
-        ...initialFileState(file),
-      })),
+      files: mergeCleanupFiles([], files),
       physicalDeleteActivated: ACCOUNT_MEDIA_PHYSICAL_DELETE_ENABLED,
       actions: [
         {
@@ -79,13 +122,38 @@ export async function enqueueAccountMediaCleanupJob({ userId, files = [] }) {
     });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === 11000) {
-      const raced = await AccountMediaCleanupJobModel.findOne({ userId });
-      if (raced) {
-        return raced;
-      }
+      return enqueueAccountMediaCleanupJob({ userId, files });
     }
     throw error;
   }
+}
+
+/**
+ * Если User уже удалён, а метка accountDeletedAt не записалась — восстановить.
+ *
+ * @param {string} userId
+ */
+export async function recoverAccountMediaCleanupAfterUserGone(userId) {
+  const user = await UserModel.findById(userId).select("_id").lean();
+  if (user) {
+    return null;
+  }
+  const job = await AccountMediaCleanupJobModel.findOne({ userId });
+  if (!job) {
+    return null;
+  }
+  if (!job.accountDeletedAt) {
+    job.accountDeletedAt = new Date();
+    job.actions.push({
+      at: new Date(),
+      actorUserId: null,
+      action: "account_deleted_recovered",
+      filename: "",
+      reason: "User уже удалён; метка accountDeletedAt восстановлена",
+    });
+    await job.save();
+  }
+  return job;
 }
 
 /**

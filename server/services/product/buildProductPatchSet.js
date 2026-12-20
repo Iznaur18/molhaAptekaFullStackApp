@@ -15,7 +15,10 @@ import {
   buildLegacyDeliveryFlags,
   resolveProductDeliveryCarrier,
 } from "@molha/api-contract";
-import { applyFulfillmentClassResetOnCategoryChange } from "./productFulfillmentClass.js";
+import {
+  applyFulfillmentClassInvalidationIfContentChanged,
+  applyFulfillmentClassResetOnCategoryChange,
+} from "./productFulfillmentClass.js";
 
 import {
   buildProductFieldsFromSellerDefaults,
@@ -864,6 +867,7 @@ export async function buildProductPatchSet({
   Object.assign($set, resolveProductDealTermsWrite(body));
   const flashSaleState = applyFlashSaleFields(body, $set, $unset, existing);
   applyPointsSaleFields(body, $set, existing);
+  applyFulfillmentClassInvalidationIfContentChanged($set, existing);
 
   const availabilityBecameHidden =
     hasSetField($set, "productIsAvailable") &&

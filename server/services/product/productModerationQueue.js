@@ -28,6 +28,7 @@ import {
 } from "./resolveProductCategoryWrite.js";
 import {
   confirmProductFulfillmentClass,
+  loadCanonicalCategorySlugs,
   resolveInitialProductFulfillmentClass,
 } from "./productFulfillmentClass.js";
 
@@ -97,6 +98,7 @@ export async function approveProductModeration({
   if (product.productModerationStatus !== PRODUCT_MODERATION_PENDING) {
     throw new AppError(409, "Товар не ожидает модерации");
   }
+  const seenUpdatedAt = product.updatedAt;
 
   const previousApprovedDiscountPercent = product.productLastApprovedDiscountPercent;
 
@@ -187,17 +189,60 @@ export async function approveProductModeration({
   // остаток из обмена.
   product.productModerationApprovedHash = buildProductModerationFingerprint(product);
 
+  const categoryPathSlugs = await loadCanonicalCategorySlugs(product);
   if (productFulfillmentClass) {
     confirmProductFulfillmentClass({
       product,
       productFulfillmentClass,
       actorUserId,
+      categoryPathSlugs,
     });
   } else if (!product.productFulfillmentClassConfirmedAt) {
-    Object.assign(product, resolveInitialProductFulfillmentClass(product));
+    Object.assign(
+      product,
+      resolveInitialProductFulfillmentClass({
+        ...product.toObject(),
+        categoryPathSlugs,
+      }),
+    );
   }
 
-  await product.save();
+  const saved = await ProductModel.findOneAndUpdate(
+    {
+      _id: product._id,
+      productModerationStatus: PRODUCT_MODERATION_PENDING,
+      updatedAt: seenUpdatedAt,
+    },
+    {
+      $set: {
+        productModerationStatus: product.productModerationStatus,
+        productModerationComment: product.productModerationComment,
+        productIsAvailable: product.productIsAvailable,
+        productStockQuantity: product.productStockQuantity,
+        productPausedWithStore: product.productPausedWithStore,
+        productLastApprovedDiscountPercent: product.productLastApprovedDiscountPercent,
+        productCategoryId: product.productCategoryId,
+        categoryPathIds: product.categoryPathIds,
+        categoryBreadcrumbRu: product.categoryBreadcrumbRu,
+        productCategory: product.productCategory,
+        productDealType: product.productDealType,
+        productSearchBlob: product.productSearchBlob,
+        sellerPersonalCategoryId: product.sellerPersonalCategoryId,
+        productModerationApprovedHash: product.productModerationApprovedHash,
+        productFulfillmentClass: product.productFulfillmentClass,
+        productFulfillmentClassSource: product.productFulfillmentClassSource,
+        productFulfillmentClassConfirmedAt: product.productFulfillmentClassConfirmedAt,
+        productFulfillmentClassConfirmedBy: product.productFulfillmentClassConfirmedBy,
+        productFulfillmentClassConfirmedHash:
+          product.productFulfillmentClassConfirmedHash,
+      },
+    },
+    { returnDocument: "after" },
+  );
+  if (!saved) {
+    throw new AppError(409, "Карточка изменилась во время модерации");
+  }
+  product.set(saved.toObject());
   emitProductPublishedEvent({
     productId: String(product._id),
     sellerId: String(product.productSeller),

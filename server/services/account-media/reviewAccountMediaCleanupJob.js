@@ -12,6 +12,7 @@ import { ACCOUNT_MEDIA_PHYSICAL_DELETE_ENABLED } from "../../constants/mediaUplo
 import { AppError } from "../../errors/AppError.js";
 import { AccountMediaCleanupJobModel } from "../../models/index.js";
 import { countMediaUrlConsumers } from "../upload/countMediaUrlConsumers.js";
+import { recoverAccountMediaCleanupAfterUserGone } from "./accountMediaCleanupJob.js";
 
 const ACTION_TO_STATE = {
   [ACCOUNT_MEDIA_REVIEW_KEEP]: ACCOUNT_MEDIA_FILE_KEPT_DOCUMENTED,
@@ -45,7 +46,9 @@ export async function getAccountMediaCleanupJob(jobId) {
   if (!job) {
     throw new AppError(404, "Задание очистки не найдено");
   }
-  return { job };
+  await recoverAccountMediaCleanupAfterUserGone(String(job.userId));
+  const fresh = await AccountMediaCleanupJobModel.findById(jobId).lean();
+  return { job: fresh };
 }
 
 /**
