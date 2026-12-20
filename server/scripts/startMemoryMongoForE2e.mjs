@@ -1,18 +1,24 @@
 /**
- * B2.7B.2: start mongodb-memory-server for CI e2e without Docker Hub.
- * Writes URI to /tmp/b27b2-mongo-uri.txt (or $B27B2_MONGO_URI_FILE) and stays alive.
+ * CI e2e: replica set нужен транзакциям координации медиа.
+ * Пишет URI в /tmp/b27b2-mongo-uri.txt (или $B27B2_MONGO_URI_FILE) и не завершается.
  */
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import fs from "node:fs";
 
 const port = Number(process.env.B27B2_MONGO_PORT || 27017);
 const uriFile = process.env.B27B2_MONGO_URI_FILE || "/tmp/b27b2-mongo-uri.txt";
 const readyFile = process.env.B27B2_MONGO_READY_FILE || "/tmp/b27b2-mongo-ready";
+const dbName = process.env.B27B2_MONGO_DB || "molha_e2e_ci";
 
-const mongod = await MongoMemoryServer.create({
-  instance: { port, dbName: "molha_b27b2_e2e" },
+const mongod = await MongoMemoryReplSet.create({
+  replSet: { count: 1, storageEngine: "wiredTiger" },
+  instanceOpts: [{ port }],
 });
-const uri = mongod.getUri();
+await mongod.waitUntilRunning();
+const rawUri = mongod.getUri(dbName);
+const uri = rawUri.includes("?")
+  ? `${rawUri}&retryWrites=false`
+  : `${rawUri}?retryWrites=false`;
 fs.writeFileSync(uriFile, uri);
 fs.writeFileSync(readyFile, "ok");
 console.log(`memory_mongo_ready uri=${uri}`);
