@@ -7,6 +7,7 @@ import {
 
 import { useUserAccess } from "@/entities/access/model/useUserAccess";
 import { useAuthSessionQuery } from "@/entities/session/model/useAuthSessionQuery";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 
 export type ProfileHubAccess = {
   isProfileReady: boolean;
@@ -81,7 +82,10 @@ export const useProfileHubAccess = (): ProfileHubAccess => {
     canUsePartnerProgram: isProfileReady,
     canUseAdvertising: isProfileReady,
     canUseEditProfile: isProfileReady,
-    canUseCreateRaffle: isProfileReady && isUserDataConfirmed,
+    canUseCreateRaffle:
+      isProfileReady &&
+      isUserDataConfirmed &&
+      getMobilePlatformFeatureAccess().rafflesEnabled,
     canUseProductModeration: isProfileReady && canModerate,
     canUseIntroAdModeration: isProfileReady && canModerate,
     canUseSellerPersonalCategoryModeration: isProfileReady && canModerate,

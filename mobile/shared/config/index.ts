@@ -184,3 +184,9 @@ export {
   DEFAULT_QUERY_STALE_TIME_MS,
 } from "./queryDefaults";
 export { UPLOAD_BASE_URL } from "./uploadBaseUrl";
+export {
+  assertPlatformFeatureEnabled,
+  PLATFORM_FEATURE_BLOCKED_MESSAGE,
+  resolvePlatformFeatureAccess,
+  type PlatformFeatureAccess,
+} from "./platformFeatureAccess";

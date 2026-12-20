@@ -1,4 +1,9 @@
 import { apiClient } from "@/shared/api";
+import {
+  assertMobilePlatformFeature,
+  getMobilePlatformFeatureAccess,
+} from "@/shared/config/getMobilePlatformFeatureAccess";
+import { PLATFORM_FEATURE_BLOCKED_MESSAGE } from "@/shared/config/platformFeatureAccess";
 import { formatApiErrorMessage } from "@/shared/lib";
 
 /** Секция колеса в публичном state (шансы сервер отдаёт). */
@@ -68,6 +73,10 @@ export async function fetchSellerFortuneWheelState(
 export async function spinFortuneWheel(
   sellerId: string,
 ): Promise<FortuneWheelSpin | null> {
+  assertMobilePlatformFeature(
+    getMobilePlatformFeatureAccess().fortuneWheelEnabled,
+    PLATFORM_FEATURE_BLOCKED_MESSAGE.fortuneWheel,
+  );
   try {
     const { data } = await apiClient.post(
       `/seller-fortune-wheel/seller/${encodeURIComponent(sellerId)}/spin`,
@@ -128,6 +137,10 @@ export async function fetchMyFortuneWheelConfig(): Promise<MyFortuneWheelConfig 
 export async function putMyFortuneWheelConfig(
   body: PutMyFortuneWheelConfigBody,
 ): Promise<MyFortuneWheelConfig | null> {
+  assertMobilePlatformFeature(
+    getMobilePlatformFeatureAccess().fortuneWheelEnabled,
+    PLATFORM_FEATURE_BLOCKED_MESSAGE.fortuneWheel,
+  );
   try {
     const { data } = await apiClient.put("/seller-fortune-wheel/me/config", body);
     return (data?.data?.config as MyFortuneWheelConfig | undefined) ?? null;

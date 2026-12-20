@@ -32,6 +32,8 @@ import {
   PRODUCT_CATEGORY_DISPLAY_UI,
   SELLER_PERSONAL_CATEGORY_PAGE_UI,
 } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
+import { isDigitalCategorySlug } from "@/shared/lib/digitalCatalogProduct";
 import { formatApiErrorMessage } from "@/shared/lib";
 import { useScreenLayout } from "@/shared/model/useScreenLayout";
 import { useCatalogBrowserPageStyles } from "@/shared/theme/catalogProductStyles";
@@ -78,11 +80,16 @@ export const CatalogBrowserPage = () => {
     [feedTileDisplays],
   );
 
-  const categoryItems = useMemo(
-    () =>
-      buildResolvedProductCategoryDisplaysFromRoots(categoryRoots, categoryDisplays),
-    [categoryDisplays, categoryRoots],
-  );
+  const categoryItems = useMemo(() => {
+    const items = buildResolvedProductCategoryDisplaysFromRoots(
+      categoryRoots,
+      categoryDisplays,
+    );
+    if (getMobilePlatformFeatureAccess().digitalGoodsCheckoutEnabled) {
+      return items;
+    }
+    return items.filter((item) => !isDigitalCategorySlug(item.categorySlug));
+  }, [categoryDisplays, categoryRoots]);
 
   const isLoading =
     categoryDisplaysQuery.isPending ||

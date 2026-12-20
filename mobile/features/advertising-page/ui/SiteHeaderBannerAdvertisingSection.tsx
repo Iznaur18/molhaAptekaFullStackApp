@@ -16,6 +16,7 @@ import { RuRegionSelect } from "@/entities/region/ui/RuRegionSelect";
 import { resolveSiteHeaderBannerStatusPanelStyle } from "@/features/advertising-page/lib/resolveAdvertisingStatusPanelStyle";
 import { ImageUrlUploadField } from "@/features/image-upload/ui/ImageUrlUploadField";
 import { SITE_HEADER_BANNER_CAMPAIGN_PAGE_UI } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 import { formatApiErrorMessage } from "@/shared/lib";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
 import { useAdvertisingCardStyles } from "@/shared/theme/advertisingPageStyles";
@@ -202,7 +203,9 @@ export const SiteHeaderBannerAdvertisingSection = ({
         </View>
       ) : null}
 
-      {!hasOpenCampaign && !showForm ? (
+      {getMobilePlatformFeatureAccess().advertisingDigitalPurchaseEnabled &&
+      !hasOpenCampaign &&
+      !showForm ? (
         <Pressable style={styles.primaryButton} onPress={() => setShowForm(true)}>
           <Text style={styles.primaryButtonText}>
             {SITE_HEADER_BANNER_CAMPAIGN_PAGE_UI.OPEN_FORM}

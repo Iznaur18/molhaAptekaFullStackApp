@@ -7,6 +7,11 @@ import {
 
 import { apiClient, parseApiContractData } from "@/shared/api";
 import { SITE_HEADER_BANNER_CAMPAIGN_PAGE_UI } from "@/shared/config";
+import {
+  assertMobilePlatformFeature,
+  getMobilePlatformFeatureAccess,
+} from "@/shared/config/getMobilePlatformFeatureAccess";
+import { PLATFORM_FEATURE_BLOCKED_MESSAGE } from "@/shared/config/platformFeatureAccess";
 import { formatApiErrorMessage } from "@/shared/lib";
 
 export const fetchMySiteHeaderBannerCampaign = async () => {
@@ -21,6 +26,10 @@ export const fetchMySiteHeaderBannerCampaign = async () => {
 };
 
 export const submitSiteHeaderBannerCampaign = async (body: Record<string, unknown>) => {
+  assertMobilePlatformFeature(
+    getMobilePlatformFeatureAccess().advertisingDigitalPurchaseEnabled,
+    PLATFORM_FEATURE_BLOCKED_MESSAGE.advertisingDigital,
+  );
   try {
     const parsedBody = submitSiteHeaderBannerCampaignBodySchema.parse(body);
     const { data } = await apiClient.post("/site-header-banner-campaign", parsedBody);

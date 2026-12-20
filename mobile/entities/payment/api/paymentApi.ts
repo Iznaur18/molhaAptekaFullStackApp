@@ -9,6 +9,11 @@ import { z } from "zod";
 
 import { apiClient, parseApiContractData } from "@/shared/api";
 import { PAYMENT_UI } from "@/shared/config";
+import {
+  assertMobilePlatformFeature,
+  getMobilePlatformFeatureAccess,
+} from "@/shared/config/getMobilePlatformFeatureAccess";
+import { PLATFORM_FEATURE_BLOCKED_MESSAGE } from "@/shared/config/platformFeatureAccess";
 import { formatApiErrorMessage } from "@/shared/lib";
 
 const myPaymentDataSchema = z.object({
@@ -77,6 +82,10 @@ export const createLoyaltyPointsPayment = async ({
   returnUrl: string;
   idempotencyKey?: string;
 }) => {
+  assertMobilePlatformFeature(
+    getMobilePlatformFeatureAccess().loyaltyTopUpEnabled,
+    PLATFORM_FEATURE_BLOCKED_MESSAGE.loyaltyTopUp,
+  );
   try {
     const { data } = await apiClient.post("/payments/loyalty-points", {
       amountRub,

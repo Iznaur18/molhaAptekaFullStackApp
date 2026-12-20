@@ -10,26 +10,33 @@ import {
 type UseProductPromotionModalTabParams = {
   visible: boolean;
   showManageTab: boolean;
+  showPromotionTab?: boolean;
 };
 
 export const useProductPromotionModalTab = ({
   visible,
   showManageTab,
+  showPromotionTab = true,
 }: UseProductPromotionModalTabParams) => {
-  const [activeTabId, setActiveTabId] = useState<ProductPromotionModalTabId>(
-    PRODUCT_PROMOTION_MODAL_DEFAULT_TAB,
-  );
+  const defaultTab = showPromotionTab
+    ? PRODUCT_PROMOTION_MODAL_DEFAULT_TAB
+    : PRODUCT_PROMOTION_MODAL_TAB_MANAGE;
+  const [activeTabId, setActiveTabId] =
+    useState<ProductPromotionModalTabId>(defaultTab);
 
   useEffect(() => {
     if (!visible) {
-      setActiveTabId(PRODUCT_PROMOTION_MODAL_DEFAULT_TAB);
+      setActiveTabId(defaultTab);
       return;
     }
 
     if (activeTabId === PRODUCT_PROMOTION_MODAL_TAB_MANAGE && !showManageTab) {
-      setActiveTabId(PRODUCT_PROMOTION_MODAL_DEFAULT_TAB);
+      setActiveTabId(defaultTab);
     }
-  }, [activeTabId, showManageTab, visible]);
+    if (activeTabId === PRODUCT_PROMOTION_MODAL_TAB_PROMOTION && !showPromotionTab) {
+      setActiveTabId(PRODUCT_PROMOTION_MODAL_TAB_MANAGE);
+    }
+  }, [activeTabId, defaultTab, showManageTab, showPromotionTab, visible]);
 
   return {
     activeTabId,

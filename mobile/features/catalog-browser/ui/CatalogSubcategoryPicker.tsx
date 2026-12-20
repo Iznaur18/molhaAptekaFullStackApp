@@ -9,6 +9,8 @@ import type { CatalogSubcategoryPickerTrailStep } from "@/features/catalog-brows
 import { useCatalogBrowserGridLayout } from "@/features/catalog-browser/lib/useCatalogBrowserGridLayout";
 import { CatalogBrowserTileCard } from "@/features/catalog-browser/ui/CatalogBrowserTileCard";
 import { API_CLIENT_UI, PRODUCT_CATEGORY_DISPLAY_UI } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
+import { isDigitalCategorySlug } from "@/shared/lib/digitalCatalogProduct";
 import { useScreenLayout } from "@/shared/model/useScreenLayout";
 import { useCategoryTileImagesEnabled } from "@/entities/product-category-display/model/useProductCategoryDisplaysQuery";
 import { useCatalogSubcategoryPickerStyles } from "@/shared/theme/catalogProductStyles";
@@ -60,6 +62,13 @@ export const CatalogSubcategoryPicker = ({
         return [];
       }
       const labelRu = String(node.labelRu ?? node.name ?? "").trim() || String(id);
+      const slug = String(node.slug ?? "").trim();
+      if (
+        !getMobilePlatformFeatureAccess().digitalGoodsCheckoutEnabled &&
+        isDigitalCategorySlug(slug)
+      ) {
+        return [];
+      }
       return [{ id: String(id), labelRu }];
     });
   }, [childrenQuery.data?.categories]);

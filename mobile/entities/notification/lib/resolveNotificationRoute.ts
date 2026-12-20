@@ -1,5 +1,7 @@
 import type { Href } from "expo-router";
 
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
+
 import {
   IN_APP_NOTIFICATION_KIND_DATA_CONFIRMATION_APPROVED,
   IN_APP_NOTIFICATION_KIND_DATA_CONFIRMATION_REJECTED,
@@ -84,6 +86,13 @@ const resolveKindRoute = (input: NotificationRouteInput): Href | null => {
   }
 
   if (kind === IN_APP_NOTIFICATION_KIND_FOLLOWED_SELLER_RAFFLE_COMPLETED) {
+    return "/(tabs)";
+  }
+
+  if (
+    kind === RAFFLE_NOTIFICATION_KIND_GOAL_REACHED &&
+    !getMobilePlatformFeatureAccess().rafflesEnabled
+  ) {
     return "/(tabs)";
   }
 

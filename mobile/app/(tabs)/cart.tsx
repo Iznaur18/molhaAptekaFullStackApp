@@ -68,6 +68,7 @@ import {
   CART_PAGE_UI,
   CHECKOUT_FORM_UI,
 } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 import { formatApiErrorMessage } from "@/shared/lib";
 import { resolveMobileBottomNavLayoutHeight } from "@/shared/lib/mobileBottomNavLayout";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
@@ -185,6 +186,10 @@ export default function CartScreen() {
   const prizeAutoAddedRef = useRef(new Set<string>());
   const cartItems = cartQuery.data ?? {};
   useEffect(() => {
+    const featureAccess = getMobilePlatformFeatureAccess();
+    if (!featureAccess.luckyBoxEnabled && !featureAccess.fortuneWheelEnabled) {
+      return;
+    }
     const productWins = [
       ...(luckyBoxWinsQuery.data ?? []),
       ...(fortuneWheelWinsQuery.data ?? []),

@@ -16,6 +16,9 @@ import { resolveProductPurchaseBlockState } from "@/entities/product/lib/resolve
 import { resolveProductSellerClosedPurchaseState } from "@/entities/product/lib/resolveProductSellerClosedPurchaseState";
 import { ADD_TO_CART_BUTTON_LAYOUT } from "@/entities/product/lib/addToCartButtonLayout";
 import { ADD_TO_CART_UI } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
+import { PLATFORM_FEATURE_BLOCKED_MESSAGE } from "@/shared/config/platformFeatureAccess";
+import { isDigitalCatalogProductByFields } from "@/shared/lib/digitalCatalogProduct";
 import { BlockedPurchaseButton } from "@/shared/ui/BlockedPurchaseButton";
 import { FIXED_FONT_PROPS } from "@/shared/lib/fixedTypography";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
@@ -94,6 +97,20 @@ export const AddToCartButton = ({
 
   if (isSellerClosed) {
     return <BlockedPurchaseButton label={sellerClosedLabel} variant={blockedVariant} />;
+  }
+
+  if (
+    !getMobilePlatformFeatureAccess().digitalGoodsCheckoutEnabled &&
+    isDigitalCatalogProductByFields(
+      product as Record<string, unknown> | null | undefined,
+    )
+  ) {
+    return (
+      <BlockedPurchaseButton
+        label={PLATFORM_FEATURE_BLOCKED_MESSAGE.digitalGoods}
+        variant={blockedVariant}
+      />
+    );
   }
 
   const handleLogin = () => {

@@ -14,6 +14,7 @@ import { ProfileAccountScrollBody } from "@/features/profile-tab/ui/ProfileAccou
 import { ProfileMobileNavSheet } from "@/features/profile-tab/ui/ProfileMobileNavSheet";
 import { ProfileMobileSectionToggle } from "@/features/profile-tab/ui/ProfileMobileSectionToggle";
 import { MY_PROFILE_PAGE_UI, PREMIUM_PAGE_UI } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 import { formatApiErrorMessage } from "@/shared/lib";
 import { pluralizeRuBall } from "@/shared/lib/pluralizeRuBall";
 import { useProfileAdaptiveLayout } from "@/shared/model/useProfileAdaptiveLayout";
@@ -81,7 +82,9 @@ export const PremiumPage = () => {
   const pricePoints = status?.pricePoints ?? 0;
   const loyaltyPointsBalance = status?.loyaltyPointsBalance ?? 0;
   const isActive = status?.isActive ?? false;
-  const canPurchase = status?.canPurchase ?? false;
+  const canPurchase =
+    (status?.canPurchase ?? false) &&
+    getMobilePlatformFeatureAccess().premiumPurchaseEnabled;
   const hasEnoughPoints = loyaltyPointsBalance >= pricePoints;
   const isSubmitting = purchaseMutation.isPending;
 
@@ -165,14 +168,16 @@ export const PremiumPage = () => {
             </Text>
           </View>
 
-          <AppButton
-            label={PREMIUM_PAGE_UI.BUY_POINTS}
-            variant="primary"
-            style={styles.buyPointsButton}
-            onPress={() => {
-              router.push("/hub/loyalty-points");
-            }}
-          />
+          {getMobilePlatformFeatureAccess().loyaltyTopUpEnabled ? (
+            <AppButton
+              label={PREMIUM_PAGE_UI.BUY_POINTS}
+              variant="primary"
+              style={styles.buyPointsButton}
+              onPress={() => {
+                router.push("/hub/loyalty-points");
+              }}
+            />
+          ) : null}
 
           {isActive ? (
             <View style={styles.statusBanner} accessibilityRole="text">

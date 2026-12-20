@@ -10,19 +10,23 @@ type ProductPromotionModalTabsProps = {
   activeTabId: string;
   onTabChange: (tabId: string) => void;
   showManageTab: boolean;
+  showPromotionTab?: boolean;
 };
 
 export const ProductPromotionModalTabs = ({
   activeTabId,
   onTabChange,
   showManageTab,
+  showPromotionTab = true,
 }: ProductPromotionModalTabsProps) => {
-  const tabs: { id: string; label: string }[] = [
-    {
+  const tabs: { id: string; label: string }[] = [];
+
+  if (showPromotionTab) {
+    tabs.push({
       id: PRODUCT_PROMOTION_MODAL_TAB_PROMOTION,
       label: PRODUCT_PROMOTION_UI.TAB_PROMOTION,
-    },
-  ];
+    });
+  }
 
   if (showManageTab) {
     tabs.push({

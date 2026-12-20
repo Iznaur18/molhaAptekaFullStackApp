@@ -2,6 +2,11 @@ import { submitSellerPersonalCategoryCampaignBodySchema } from "@molha/api-contr
 
 import { apiClient } from "@/shared/api";
 import { SELLER_PERSONAL_CATEGORY_PAGE_UI } from "@/shared/config";
+import {
+  assertMobilePlatformFeature,
+  getMobilePlatformFeatureAccess,
+} from "@/shared/config/getMobilePlatformFeatureAccess";
+import { PLATFORM_FEATURE_BLOCKED_MESSAGE } from "@/shared/config/platformFeatureAccess";
 import { formatApiErrorMessage } from "@/shared/lib";
 
 export const submitSellerPersonalCategoryCampaign = async (body: {
@@ -10,6 +15,10 @@ export const submitSellerPersonalCategoryCampaign = async (body: {
   tariffCode: string;
   regionCode: string;
 }) => {
+  assertMobilePlatformFeature(
+    getMobilePlatformFeatureAccess().advertisingDigitalPurchaseEnabled,
+    PLATFORM_FEATURE_BLOCKED_MESSAGE.advertisingDigital,
+  );
   try {
     const parsedBody = submitSellerPersonalCategoryCampaignBodySchema.parse(body);
     const { data } = await apiClient.post("/seller-personal-category", parsedBody);

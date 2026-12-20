@@ -48,6 +48,7 @@ import { ProductOutOfStockLabelModal } from "@/entities/product/ui/ProductOutOfS
 import { ProductManageToggleRow } from "@/entities/product/ui/ProductManageToggleRow";
 import { ProductPromotionModalTabs } from "@/features/product-promotion/ui/ProductPromotionModalTabs";
 import { PRODUCT_CARD_UI, PRODUCT_PROMOTION_UI } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 import { useAppThemeSettings } from "@/shared/theme/AppThemeProvider";
 import { useProductPromotionModalStyles } from "@/shared/theme/modalChromeStyles";
 import { ProductModalShell } from "@/shared/ui/ProductModalShell";
@@ -215,9 +216,12 @@ export const ProductPromotionModal = ({
       typeof onSetProductAuction === "function" ||
       typeof onSetProductOriginality === "function" ||
       typeof onSetProductOutOfStock === "function");
+  const showPromotionTab =
+    getMobilePlatformFeatureAccess().productPromotionPurchaseEnabled;
   const { activeTabId, setActiveTabId, isPromotionTab } = useProductPromotionModalTab({
     visible,
     showManageTab: showManageSection,
+    showPromotionTab,
   });
 
   const defaultTier = tiers[0]?.tier ?? PRODUCT_PROMOTION_TIER_GOLD;
@@ -589,13 +593,15 @@ export const ProductPromotionModal = ({
     );
   };
 
-  const headerAddon = showManageSection ? (
-    <ProductPromotionModalTabs
-      activeTabId={activeTabId}
-      onTabChange={(tabId) => setActiveTabId(tabId as typeof activeTabId)}
-      showManageTab={showManageSection}
-    />
-  ) : null;
+  const headerAddon =
+    showManageSection || !showPromotionTab ? (
+      <ProductPromotionModalTabs
+        activeTabId={activeTabId}
+        onTabChange={(tabId) => setActiveTabId(tabId as typeof activeTabId)}
+        showManageTab={showManageSection}
+        showPromotionTab={showPromotionTab}
+      />
+    ) : null;
 
   const footer =
     isPromotionTab && !isPointsSale ? (
