@@ -65,9 +65,13 @@ export async function listPendingModerationProducts({ page, limit } = {}) {
   ]);
 
   const productsWithSeller = await attachProductSellerSnapshots(products);
+  const productsWithHash = productsWithSeller.map((product) => ({
+    ...product,
+    productModerationContentHash: buildProductModerationFingerprint(product),
+  }));
 
   return {
-    products: productsWithSeller,
+    products: productsWithHash,
     total,
     page: pagination.page,
     limit: pagination.limit,
@@ -89,6 +93,7 @@ export async function approveProductModeration({
   productId,
   requestId,
   productFulfillmentClass,
+  productModerationContentHash,
   actorUserId,
 }) {
   const product = await ProductModel.findById(productId);
@@ -97,6 +102,16 @@ export async function approveProductModeration({
   }
   if (product.productModerationStatus !== PRODUCT_MODERATION_PENDING) {
     throw new AppError(409, "Товар не ожидает модерации");
+  }
+  const viewedHash = String(productModerationContentHash ?? "").trim();
+  if (!viewedHash) {
+    throw new AppError(400, "Нужен отпечаток просмотренной карточки");
+  }
+  if (viewedHash !== buildProductModerationFingerprint(product)) {
+    throw new AppError(
+      409,
+      "Карточка изменилась. Обновите очередь и проверьте товар заново.",
+    );
   }
   const seenUpdatedAt = product.updatedAt;
 

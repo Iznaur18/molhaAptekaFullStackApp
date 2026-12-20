@@ -6,10 +6,12 @@ import { sellerProductsLimitErrorMessage } from "@molha/api-contract";
 import { USER_DATA_CONFIRMATION_STATUS_APPROVED } from "../../constants/userDataConfirmationConstants.js";
 import {
   PendingRegistrationModel,
+  ProductModel,
   UserDataConfirmationRequestModel,
   UserModel,
 } from "../../models/index.js";
 import { hashEmailVerificationSecret } from "../../services/auth/emailVerification.js";
+import { buildProductModerationFingerprint } from "../../services/product/productContentFingerprint.js";
 import { seedHardcodedProductCategoryTree } from "../../utils/seedProductCategoryTree.js";
 import { buildCookieHeader } from "./httpTestApp.js";
 
@@ -247,9 +249,18 @@ export const createProductViaApi = async (request, cookie, payloadOverrides = {}
  * @param {string} productId
  */
 export const approveProductViaApi = async (request, moderatorCookie, productId) => {
+  const stored = await ProductModel.findById(productId).lean();
   const response = await request(`/product/${productId}/moderation/approve`, {
     method: "PATCH",
-    headers: { Cookie: moderatorCookie },
+    headers: {
+      "Content-Type": "application/json",
+      Cookie: moderatorCookie,
+    },
+    body: JSON.stringify({
+      productModerationContentHash: stored
+        ? buildProductModerationFingerprint(stored)
+        : "missing-product",
+    }),
   });
   assert.equal(response.status, 200);
   return parseSuccessData(response);

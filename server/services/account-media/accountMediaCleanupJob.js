@@ -89,19 +89,40 @@ const mergeCleanupFiles = (current, incoming) => {
  *   }>;
  * }} input
  */
+const CLEANUP_MERGE_RETRY_LIMIT = 8;
+
 export async function enqueueAccountMediaCleanupJob({ userId, files = [] }) {
-  const existing = await AccountMediaCleanupJobModel.findOne({ userId });
-  if (existing) {
-    existing.files = mergeCleanupFiles(existing.files, files);
-    existing.actions.push({
-      at: new Date(),
-      actorUserId: null,
-      action: "candidates_merged",
-      filename: "",
-      reason: "Повторная постановка сохранила прежних кандидатов и добавила новых",
-    });
-    await existing.save();
-    return existing;
+  for (let attempt = 0; attempt < CLEANUP_MERGE_RETRY_LIMIT; attempt += 1) {
+    const existing = await AccountMediaCleanupJobModel.findOne({ userId });
+    if (!existing) {
+      break;
+    }
+    const merged = mergeCleanupFiles(existing.files, files);
+    const updated = await AccountMediaCleanupJobModel.findOneAndUpdate(
+      { _id: existing._id, updatedAt: existing.updatedAt },
+      {
+        $set: { files: merged },
+        $push: {
+          actions: {
+            at: new Date(),
+            actorUserId: null,
+            action: "candidates_merged",
+            filename: "",
+            reason:
+              "Повторная постановка сохранила прежних кандидатов и добавила новых",
+          },
+        },
+      },
+      { returnDocument: "after" },
+    );
+    if (updated) {
+      return updated;
+    }
+  }
+
+  const existingAfterRetries = await AccountMediaCleanupJobModel.findOne({ userId });
+  if (existingAfterRetries) {
+    throw new Error("Не удалось объединить кандидатов очистки без потери файлов");
   }
 
   try {

@@ -29,6 +29,7 @@ export const approveProductModerationController = async (req, res) => {
     productId: String(req.params.productId),
     requestId: req.requestId,
     productFulfillmentClass: req.body?.productFulfillmentClass,
+    productModerationContentHash: req.body?.productModerationContentHash,
     actorUserId: String(req.userId),
   });
   return successRes(res, data);
@@ -39,6 +40,7 @@ export const classifyProductFulfillmentController = async (req, res) => {
   const data = await classifyApprovedProductFulfillment({
     productId: String(req.params.productId),
     productFulfillmentClass: req.body.productFulfillmentClass,
+    productModerationContentHash: req.body.productModerationContentHash,
     actorUserId: String(req.userId),
   });
   return successRes(res, data);

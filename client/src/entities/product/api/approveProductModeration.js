@@ -5,12 +5,16 @@ import { API_CLIENT_UI } from "../../../shared/config/appUiCopy.js";
  * @param {string} productId
  * @returns {Promise<import('../model/types.js').ProductFromApi>}
  */
-export async function approveProductModeration(productId, productFulfillmentClass) {
+export async function approveProductModeration(
+  productId,
+  productFulfillmentClass,
+  productModerationContentHash,
+) {
   try {
-    const { data } = await apiClient.patch(
-      `/product/${productId}/moderation/approve`,
-      productFulfillmentClass ? { productFulfillmentClass } : {},
-    );
+    const { data } = await apiClient.patch(`/product/${productId}/moderation/approve`, {
+      productModerationContentHash,
+      ...(productFulfillmentClass ? { productFulfillmentClass } : {}),
+    });
 
     if (!data?.success || !data.data?.product) {
       throw new Error(API_CLIENT_UI.INVALID_SERVER_RESPONSE);

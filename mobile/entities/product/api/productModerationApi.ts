@@ -7,6 +7,7 @@ export type ModerationProduct = Record<string, unknown> & {
   productName?: string;
   productSeller?: string | { _id?: string; userName?: string } | null;
   createdAt?: string;
+  productModerationContentHash?: string;
 };
 
 export const fetchPendingModerationProducts = async (limit = 100) => {
@@ -25,9 +26,14 @@ export const fetchPendingModerationProducts = async (limit = 100) => {
   }
 };
 
-export const approveProductModeration = async (productId: string) => {
+export const approveProductModeration = async (
+  productId: string,
+  productModerationContentHash: string,
+) => {
   try {
-    const { data } = await apiClient.patch(`/product/${productId}/moderation/approve`);
+    const { data } = await apiClient.patch(`/product/${productId}/moderation/approve`, {
+      productModerationContentHash,
+    });
     if (!data?.success) {
       throw new Error(API_CLIENT_UI.INVALID_SERVER_RESPONSE);
     }

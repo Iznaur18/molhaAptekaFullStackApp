@@ -216,11 +216,22 @@ export const confirmProductFulfillmentClass = ({
 export async function classifyApprovedProductFulfillment({
   productId,
   productFulfillmentClass,
+  productModerationContentHash,
   actorUserId,
 }) {
   const product = await ProductModel.findById(productId);
   if (!product) {
     throw new AppError(404, "Товар не найден");
+  }
+  const viewedHash = String(productModerationContentHash ?? "").trim();
+  if (!viewedHash) {
+    throw new AppError(400, "Нужен отпечаток просмотренной карточки");
+  }
+  if (viewedHash !== buildProductModerationFingerprint(product)) {
+    throw new AppError(
+      409,
+      "Карточка изменилась. Обновите очередь и проверьте товар заново.",
+    );
   }
   const seenUpdatedAt = product.updatedAt;
   const categoryPathSlugs = await loadCanonicalCategorySlugs(product);

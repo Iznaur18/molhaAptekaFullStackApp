@@ -23,6 +23,10 @@ export const IOS_PHYSICAL_PAYMENT_UNCONFIRMED_MESSAGE =
 export const IOS_PHYSICAL_PAYMENT_DIGITAL_MESSAGE =
   "Этот товар нельзя купить в этом приложении";
 export const IOS_PHYSICAL_PAYMENT_SUPPORT_EMAIL = "iznaur.guzhaev@mail.ru";
+export const PRODUCT_MODERATION_STALE_CONTENT_MESSAGE =
+  "Карточка изменилась. Обновите очередь и проверьте товар заново.";
+export const PRODUCT_MODERATION_CONTENT_HASH_REQUIRED_MESSAGE =
+  "Нужен отпечаток просмотренной карточки";
 
 const DIGITAL_CATEGORY_ROOTS = new Set(["digital"]);
 
@@ -67,12 +71,14 @@ export const approveProductModerationBodySchema = z.preprocess(
   z
     .object({
       productFulfillmentClass: productFulfillmentClassSchema.optional(),
+      productModerationContentHash: z.string().trim().min(1),
     })
     .passthrough(),
 );
 
 export const classifyProductFulfillmentBodySchema = z.object({
   productFulfillmentClass: productFulfillmentClassSchema,
+  productModerationContentHash: z.string().trim().min(1),
 });
 
 export const iosPhysicalPaymentEligibilitySchema = z.object({

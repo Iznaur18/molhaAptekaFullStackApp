@@ -17,6 +17,7 @@ import { ACCOUNT_MEDIA_PHYSICAL_DELETE_ENABLED } from "../constants/mediaUploadC
 import {
   AccountMediaCleanupJobModel,
   IntroAdCampaignModel,
+  OneCCategoryMappingModel,
   OrderModel,
   PrivateUploadModel,
   ProductModel,
@@ -39,8 +40,10 @@ import {
   classifyApprovedProductFulfillment,
   resolveEffectiveProductFulfillmentClass,
 } from "../services/product/productFulfillmentClass.js";
+import { buildProductModerationFingerprint } from "../services/product/productContentFingerprint.js";
 import { UPLOADS_DIR, ensureUploadsDir } from "../services/upload/uploadsDir.js";
 import { createOneCCatalogApplier } from "../services/onec/exchange/applyOneCCatalogProducts.js";
+import { remapOneCProductsForSeller } from "../services/onec/exchange/onecCategoryMappings.js";
 import { createOneCOffersApplier } from "../services/onec/exchange/applyOneCOffers.js";
 import {
   buildCookieHeader,
@@ -126,12 +129,14 @@ const approveWithClass = async (productId, fulfillmentClass) => {
     moderatorSession = await registerVerified(`m${Date.now()}`);
     await setUserRole(moderatorSession.user._id, "moderator");
   }
+  const stored = await ProductModel.findById(productId).lean();
   const response = await request(`/product/${productId}/moderation/approve`, {
     method: "PATCH",
     headers: jsonHeaders(moderatorSession.cookie),
-    body: JSON.stringify(
-      fulfillmentClass ? { productFulfillmentClass: fulfillmentClass } : {},
-    ),
+    body: JSON.stringify({
+      productModerationContentHash: buildProductModerationFingerprint(stored),
+      ...(fulfillmentClass ? { productFulfillmentClass: fulfillmentClass } : {}),
+    }),
   });
   assert.equal(response.status, 200, await response.clone().text());
   return parseSuccessData(response);
@@ -503,6 +508,7 @@ test("конкурентная классификация отклоняется
         classifyApprovedProductFulfillment({
           productId: String(product._id),
           productFulfillmentClass: PRODUCT_FULFILLMENT_CLASS_PHYSICAL,
+          productModerationContentHash: buildProductModerationFingerprint(product),
           actorUserId: String(moderatorSession.user._id),
         }),
       (error) => error?.statusCode === 409,
@@ -865,4 +871,131 @@ test("изолированный unlink не трогает файл с живо
     kind: "public",
   });
   assert.equal(removed.deleted, true);
+});
+
+test("approve со старым отпечатком возвращает 409 и не одобряет карточку", async () => {
+  await ensureProductCategoryTreeSeeded();
+  const seller = await registerVerified("m31-stale-seller");
+  const product = await createProductViaApi(request, seller.cookie, {
+    productName: "Карточка до правки",
+  });
+  if (!moderatorSession) {
+    moderatorSession = await registerVerified(`m${Date.now()}`);
+    await setUserRole(moderatorSession.user._id, "moderator");
+  }
+  const pending = await parseSuccessData(
+    await request("/product/moderation/pending?limit=100", {
+      headers: { Cookie: moderatorSession.cookie },
+    }),
+  );
+  const viewed = pending.products.find(
+    (row) => String(row._id) === String(product._id),
+  );
+  assert.ok(viewed?.productModerationContentHash);
+  const patched = await request(`/product/${product._id}`, {
+    method: "PATCH",
+    headers: jsonHeaders(seller.cookie),
+    body: JSON.stringify({ productDescription: "Правка после просмотра staff" }),
+  });
+  assert.equal(patched.status, 200, await patched.clone().text());
+  const stale = await request(`/product/${product._id}/moderation/approve`, {
+    method: "PATCH",
+    headers: jsonHeaders(moderatorSession.cookie),
+    body: JSON.stringify({
+      productModerationContentHash: viewed.productModerationContentHash,
+      productFulfillmentClass: PRODUCT_FULFILLMENT_CLASS_PHYSICAL,
+    }),
+  });
+  assert.equal(stale.status, 409, await stale.clone().text());
+  const stored = await ProductModel.findById(product._id).lean();
+  assert.equal(stored.productModerationStatus, "pending");
+  const refreshed = await parseSuccessData(
+    await request("/product/moderation/pending?limit=100", {
+      headers: { Cookie: moderatorSession.cookie },
+    }),
+  );
+  const nextView = refreshed.products.find(
+    (row) => String(row._id) === String(product._id),
+  );
+  assert.notEqual(
+    nextView.productModerationContentHash,
+    viewed.productModerationContentHash,
+  );
+  await approveWithClass(String(product._id), PRODUCT_FULFILLMENT_CLASS_PHYSICAL);
+  const approved = await ProductModel.findById(product._id).lean();
+  assert.equal(approved.productModerationStatus, "approved");
+});
+
+test("повторная запись неизменившегося mapping 1С не сбрасывает physical", async () => {
+  const seller = await registerVerified("m31-map-seller");
+  const product = await createApproved(
+    seller.cookie,
+    { productName: "Сопоставленный товар 1С" },
+    PRODUCT_FULFILLMENT_CLASS_PHYSICAL,
+  );
+  const groupId = "m31-group-vitamins";
+  await ProductModel.updateOne(
+    { _id: product._id },
+    {
+      $set: {
+        productFromOneC: true,
+        product1cGroupId: groupId,
+      },
+    },
+  );
+  await OneCCategoryMappingModel.create({
+    sellerId: product.productSeller,
+    externalId: groupId,
+    name: "Витамины",
+    categoryId: product.productCategoryId,
+  });
+  const remapped = await remapOneCProductsForSeller(String(product.productSeller));
+  assert.equal(remapped, 0);
+  const stored = await ProductModel.findById(product._id).lean();
+  assert.equal(
+    resolveEffectiveProductFulfillmentClass(stored),
+    PRODUCT_FULFILLMENT_CLASS_PHYSICAL,
+  );
+  assert.equal(
+    stored.productFulfillmentClassConfirmedHash,
+    product.productFulfillmentClassConfirmedHash,
+  );
+});
+
+test("конкурентное объединение кандидатов cleanup не теряет файлы", async () => {
+  const user = await registerVerified("m31-merge-user");
+  const userId = String(user.user._id);
+  await enqueueAccountMediaCleanupJob({
+    userId,
+    files: [
+      {
+        filename: "keep-a.jpg",
+        kind: "public",
+        ownershipBasis: "registry_uploader",
+        source: "seed",
+      },
+    ],
+  });
+  const incoming = Array.from({ length: 8 }, (_, index) => ({
+    filename: `race-${index}.jpg`,
+    kind: "public",
+    ownershipBasis: "registry_uploader",
+    source: "race",
+  }));
+  await Promise.all(
+    incoming.map((file) =>
+      enqueueAccountMediaCleanupJob({
+        userId,
+        files: [file],
+      }),
+    ),
+  );
+  const job = await AccountMediaCleanupJobModel.findOne({ userId }).lean();
+  const names = new Set(job.files.map((file) => file.filename));
+  assert.equal(names.has("keep-a.jpg"), true);
+  for (const file of incoming) {
+    assert.equal(names.has(file.filename), true, file.filename);
+  }
+  assert.equal(job.files.length, 9);
+  assert.equal(job.physicalDeleteActivated, false);
 });

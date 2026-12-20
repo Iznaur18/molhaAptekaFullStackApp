@@ -92,9 +92,11 @@ export function ProductModerationPage({
       setPendingProductId(productId);
       setActionError("");
       setCardErrors((prev) => ({ ...prev, [productId]: "" }));
+      const viewed = products.find((product) => String(product._id) === productId);
       await approveMutation.mutateAsync({
         productId,
         productFulfillmentClass: fulfillmentClasses[productId] ?? "unknown",
+        productModerationContentHash: viewed?.productModerationContentHash,
       });
       removeFromQueue(productId);
       onQueueChanged?.();
@@ -105,6 +107,9 @@ export function ProductModerationPage({
           : API_CLIENT_UI.APPROVE_PRODUCT_MODERATION_FALLBACK;
       setActionError(message);
       setCardErrors((prev) => ({ ...prev, [productId]: message }));
+      await queryClient.invalidateQueries({
+        queryKey: moderationQueryKeys.pending({ limit: MODERATION_QUEUE_LIMIT }),
+      });
     } finally {
       setPendingProductId(null);
     }

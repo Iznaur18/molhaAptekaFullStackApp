@@ -295,11 +295,26 @@ export async function remapOneCProductsForSeller(sellerId) {
       : false;
 
     const initialClass = resolveInitialProductFulfillmentClass(categoryWrite);
+    const categoryChangedFilter = categoryWrite.productCategoryId
+      ? {
+          $or: [
+            { productCategoryId: { $ne: categoryWrite.productCategoryId } },
+            { productCategory: { $ne: categoryWrite.productCategory } },
+          ],
+        }
+      : {
+          $or: [
+            { productCategoryId: { $ne: null } },
+            { productCategory: { $ne: categoryWrite.productCategory } },
+          ],
+        };
+
     const result = await ProductModel.updateMany(
       {
         productSeller: sellerId,
         productFromOneC: true,
         product1cGroupId: groupId,
+        ...categoryChangedFilter,
       },
       [
         {
