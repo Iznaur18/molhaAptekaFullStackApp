@@ -31,6 +31,8 @@ import {
   unblockUserController,
   listMyBlockedUsersController,
   listUserBlockedUsersModeratorController,
+  submitUserReportController,
+  getMyUserReportStatusController,
   getUserStoriesFeedController,
   getUserStoriesByAuthorController,
   createUserStoryController,
@@ -82,6 +84,7 @@ import {
   yandexDeliveryDropoffValidation,
   yandexExpressSettingsValidation,
   userBlockListValidation,
+  submitUgcReportValidation,
   userStoryIdParamValidation,
   createUserStoryValidation,
   submitUserStoryReportValidation,
@@ -353,6 +356,20 @@ router.delete(
   updateProfileRateLimiter,
   userIdParamValidation,
   unblockUserController,
+);
+router.get(
+  "/:userIdClient/report/me",
+  checkAuthMW,
+  userIdParamValidation,
+  getMyUserReportStatusController,
+);
+router.post(
+  "/:userIdClient/report",
+  checkAuthMW,
+  userStoryReportRateLimiter,
+  userIdParamValidation,
+  submitUgcReportValidation,
+  submitUserReportController,
 );
 router.post(
   "/:userIdClient/follow",

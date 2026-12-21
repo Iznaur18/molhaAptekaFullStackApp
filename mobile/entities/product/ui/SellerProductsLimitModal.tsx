@@ -5,6 +5,7 @@ import {
   SELLER_PRODUCTS_LIMIT_REGULAR,
 } from "@/entities/product/model/productConstants";
 import { SELLER_PRODUCTS_LIMIT_MODAL_UI } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 import { useRegisterBlockingOverlay } from "@/shared/lib/useBlockingOverlayOccupancy";
 import { useSellerProductsLimitModalStyles } from "@/shared/theme/modalChromeStyles";
 import { ModalSheetGradientBackdrop } from "@/shared/ui/ModalSheetGradientBackdrop";
@@ -29,6 +30,9 @@ function resolveLimitModalBody(
     return SELLER_PRODUCTS_LIMIT_MODAL_UI.BODY_PREMIUM(limit);
   }
   if (!isPremiumUser && limit === SELLER_PRODUCTS_LIMIT_REGULAR) {
+    if (!getMobilePlatformFeatureAccess().premiumPurchaseEnabled) {
+      return SELLER_PRODUCTS_LIMIT_MODAL_UI.BODY_REGULAR_IOS(limit);
+    }
     return SELLER_PRODUCTS_LIMIT_MODAL_UI.BODY_REGULAR(
       limit,
       SELLER_PRODUCTS_LIMIT_PREMIUM,

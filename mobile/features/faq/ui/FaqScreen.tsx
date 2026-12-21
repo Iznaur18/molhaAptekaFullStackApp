@@ -3,10 +3,12 @@ import { useCallback, useMemo, useState } from "react";
 
 import { useFaqItemLinksQuery } from "@/entities/faq-item-link/model/useFaqItemLinksQuery";
 import { useUserAccess } from "@/entities/access/model/useUserAccess";
+import { resolveFaqSectionsForPlatform } from "@/features/faq/lib/resolveFaqSectionsForPlatform";
 import { FAQ_SECTIONS, FAQ_UPDATED_AT } from "@/features/faq/model/faqContent";
 import { FaqAccordionItem } from "@/features/faq/ui/FaqAccordionItem";
 import { LEGAL_CONTACT_EMAIL } from "@/features/legal/model/legalSharedConstants";
 import { FAQ_UI } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 import { useScreenLayout } from "@/shared/model/useScreenLayout";
 import { useFaqPageStyles } from "@/shared/theme/faqPageStyles";
 
@@ -16,6 +18,11 @@ export const FaqScreen = () => {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { isAdmin } = useUserAccess();
   const linksQuery = useFaqItemLinksQuery();
+
+  const faqSections = resolveFaqSectionsForPlatform(
+    FAQ_SECTIONS,
+    getMobilePlatformFeatureAccess(),
+  );
 
   const linksByItemId = useMemo(() => {
     const map = new Map<string, string>();
@@ -39,7 +46,7 @@ export const FaqScreen = () => {
       </Text>
 
       <View style={styles.sections}>
-        {FAQ_SECTIONS.map((section) => (
+        {faqSections.map((section) => (
           <View key={section.id} style={styles.section}>
             <Text style={styles.sectionTitle}>{section.title}</Text>
             <View style={styles.list}>
@@ -48,7 +55,7 @@ export const FaqScreen = () => {
                   key={item.id}
                   item={item}
                   expanded={expandedId === item.id}
-                  href={linksByItemId.get(item.id) ?? null}
+                  href={linksByItemId.get(item.id) ?? item.href ?? null}
                   isAdmin={isAdmin}
                   onToggle={() => handleToggle(item.id)}
                 />

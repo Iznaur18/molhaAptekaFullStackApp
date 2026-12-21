@@ -3,6 +3,7 @@ import {
   createOrderPrepayment,
   isOrderPrepaymentAvailable,
 } from "../../services/payments/orderPrepayment.js";
+import { assertIosPhysicalOrderPaymentAllowed } from "../../services/payments/resolveIosPhysicalOrderPaymentEligibility.js";
 import {
   handleYookassaNotification,
   syncPaymentForUser,
@@ -28,6 +29,24 @@ export const getPaymentConfigController = async (_req, res) => {
 
 /** `POST /payments/order/:orderId` — предоплата заказа картой. */
 export const createOrderPaymentController = async (req, res) => {
+  const result = await createOrderPrepayment({
+    userId: String(req.userId),
+    orderId: req.params.orderId,
+    returnUrl: req.body.returnUrl,
+    idempotencyKey: req.body.idempotencyKey,
+  });
+  return successRes(res, { payment: result });
+};
+
+/**
+ * `POST /payments/order/:orderId/ios-physical` — предоплата только после
+ * серверной проверки снимка заказа. Заголовок платформы не является границей.
+ */
+export const createIosPhysicalOrderPaymentController = async (req, res) => {
+  await assertIosPhysicalOrderPaymentAllowed({
+    userId: String(req.userId),
+    orderId: req.params.orderId,
+  });
   const result = await createOrderPrepayment({
     userId: String(req.userId),
     orderId: req.params.orderId,

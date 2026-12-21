@@ -11,7 +11,9 @@ import {
   API_CLIENT_UI,
   IS_CATALOG_BROWSER_SUBCATEGORY_FILTER_ENABLED,
 } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 import { categoryTreeQueryKeys } from "@/shared/api";
+import { isDigitalCategorySlug } from "@/shared/lib/digitalCatalogProduct";
 
 export type CatalogSubcategoryPickerTrailStep = {
   id: string;
@@ -140,6 +142,12 @@ export const useCatalogSubcategoryPicker = ({
 
   const handleCatalogCategoryGridClick = useCallback(
     async (item: ResolvedProductCategoryDisplay) => {
+      if (
+        !getMobilePlatformFeatureAccess().digitalGoodsCheckoutEnabled &&
+        isDigitalCategorySlug(item.categorySlug)
+      ) {
+        return;
+      }
       if (!IS_CATALOG_BROWSER_SUBCATEGORY_FILTER_ENABLED) {
         navigateWithLegacyCategorySlug(item.categorySlug);
         return;

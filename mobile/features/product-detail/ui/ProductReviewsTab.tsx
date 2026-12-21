@@ -17,6 +17,8 @@ import { textInputFocusScrollProps } from "@/shared/lib/scrollTextInputIntoViewO
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
 import { useProductDetailTabStyles } from "@/shared/theme/catalogProductStyles";
 import { AppButton } from "@/shared/ui/AppButton";
+import { ReportUgcModal } from "@/features/ugc-report/ui/ReportUgcModal";
+import { submitProductReviewReport } from "@/entities/ugc-report/api/ugcReportApi";
 import { ScreenErrorState, ScreenLoadingState } from "@/shared/ui/ScreenStates";
 
 type ProductReviewsTabProps = {
@@ -43,6 +45,7 @@ export const ProductReviewsTab = ({
   const [rating, setRating] = useState(0);
   const [text, setText] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [reportReviewId, setReportReviewId] = useState<string | null>(null);
 
   // Не подгрузилась «ещё» страница — уже показанные отзывы не прячем,
   // ошибку пишем под списком.
@@ -170,7 +173,19 @@ export const ProductReviewsTab = ({
           keyExtractor={(item) => item._id}
           scrollEnabled={false}
           contentContainerStyle={styles.list}
-          renderItem={({ item }) => <ProductReviewListItem review={item} />}
+          renderItem={({ item }) => (
+            <ProductReviewListItem
+              review={item}
+              canReport={isAuthorized}
+              onReport={(reviewId) => {
+                if (!isAuthorized) {
+                  router.push("/(auth)/login");
+                  return;
+                }
+                setReportReviewId(reviewId);
+              }}
+            />
+          )}
         />
       ) : null}
 
@@ -189,6 +204,15 @@ export const ProductReviewsTab = ({
         />
       ) : null}
       {loadMoreError ? <Text style={styles.error}>{loadMoreError}</Text> : null}
+
+      <ReportUgcModal
+        visible={reportReviewId != null}
+        title="Пожаловаться на отзыв"
+        onSubmit={(reportText) =>
+          submitProductReviewReport(productId, String(reportReviewId), reportText)
+        }
+        onClose={() => setReportReviewId(null)}
+      />
     </View>
   );
 };

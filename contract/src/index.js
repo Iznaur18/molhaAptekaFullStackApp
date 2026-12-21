@@ -127,7 +127,62 @@ export {
   PRODUCT_REPORT_RESOLUTIONS,
   PRODUCT_REPORT_STAFF_NOTE_MAX_CHARS,
 } from "./productReport.js";
+export {
+  inspectUgcPublicationText,
+  normalizeUgcPublicationText,
+  UGC_PUBLICATION_BLOCKED_MESSAGE,
+} from "./ugcPublicationFilter.js";
+export {
+  submitUgcReportBodySchema,
+  resolveUgcReportsBodySchema,
+  ugcReportIdParamsSchema,
+  productReviewReportParamsSchema,
+  productQuestionReportParamsSchema,
+  UGC_REPORT_TARGET_REVIEW,
+  UGC_REPORT_TARGET_QUESTION,
+  UGC_REPORT_TARGET_USER,
+  UGC_REPORT_TARGET_TYPES,
+  UGC_REPORT_RESOLUTION_DISMISS,
+  UGC_REPORT_RESOLUTION_HIDE,
+  UGC_REPORT_RESOLUTIONS,
+} from "./ugcReport.js";
 export { rejectProductModerationBodySchema } from "./productModeration.js";
+export {
+  PRODUCT_FULFILLMENT_CLASS_PHYSICAL,
+  PRODUCT_FULFILLMENT_CLASS_DIGITAL,
+  PRODUCT_FULFILLMENT_CLASS_UNKNOWN,
+  PRODUCT_FULFILLMENT_CLASS_VALUES,
+  PRODUCT_FULFILLMENT_CLASS_SOURCE_STAFF,
+  PRODUCT_FULFILLMENT_CLASS_SOURCE_SERVER_DIGITAL,
+  PRODUCT_FULFILLMENT_CLASS_SOURCES,
+  IOS_PHYSICAL_PAYMENT_UNCONFIRMED_MESSAGE,
+  IOS_PHYSICAL_PAYMENT_DIGITAL_MESSAGE,
+  IOS_PHYSICAL_PAYMENT_SUPPORT_EMAIL,
+  PRODUCT_MODERATION_STALE_CONTENT_MESSAGE,
+  PRODUCT_MODERATION_CONTENT_HASH_REQUIRED_MESSAGE,
+  normalizeProductFulfillmentClass,
+  isServerDigitalCategorySlug,
+  productFulfillmentClassSchema,
+  approveProductModerationBodySchema,
+  classifyProductFulfillmentBodySchema,
+  iosPhysicalPaymentEligibilitySchema,
+} from "./productFulfillmentClass.js";
+export {
+  ACCOUNT_MEDIA_FILE_PENDING_REVIEW,
+  ACCOUNT_MEDIA_FILE_DELETED_CONFIRMED,
+  ACCOUNT_MEDIA_FILE_KEPT_DOCUMENTED,
+  ACCOUNT_MEDIA_FILE_NEEDS_MANUAL_REVIEW,
+  ACCOUNT_MEDIA_FILE_ERROR,
+  ACCOUNT_MEDIA_FILE_STATES,
+  ACCOUNT_MEDIA_REVIEW_KEEP,
+  ACCOUNT_MEDIA_REVIEW_MANUAL,
+  ACCOUNT_MEDIA_REVIEW_ERROR,
+  ACCOUNT_MEDIA_REVIEW_CONFIRM_DELETE,
+  ACCOUNT_MEDIA_REVIEW_ACTIONS,
+  ACCOUNT_MEDIA_CLEANUP_REASON_MAX,
+  accountMediaCleanupJobIdParamsSchema,
+  accountMediaCleanupReviewBodySchema,
+} from "./accountMediaCleanup.js";
 export {
   productModerationTrustParamsSchema,
   productModerationTrustBodySchema,

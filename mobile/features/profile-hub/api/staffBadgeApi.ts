@@ -70,6 +70,9 @@ export const fetchPendingProductReportsCount = () =>
 export const fetchPendingUserStoryReportsCount = () =>
   fetchCount("/user/stories/reports/pending/count", "count");
 
+export const fetchPendingUgcReportsCount = () =>
+  fetchCount("/product/ugc-reports/pending/count", "totalReports");
+
 export const fetchPendingDataConfirmationCount = () =>
   fetchCount("/user/data-confirmation-requests/pending/count", "count");
 
@@ -99,11 +102,12 @@ export const fetchInstallmentSellerActionCount = () =>
 
 export const fetchStaffProductReportsBadgeCount = async () => {
   try {
-    const [productCount, storyCount] = await Promise.all([
+    const [productCount, storyCount, ugcCount] = await Promise.all([
       fetchPendingProductReportsCount(),
       fetchPendingUserStoryReportsCount(),
+      fetchPendingUgcReportsCount(),
     ]);
-    return productCount + storyCount;
+    return productCount + storyCount + ugcCount;
   } catch (error) {
     throw new Error(
       formatApiErrorMessage(error, API_CLIENT_UI.INVALID_SERVER_RESPONSE),

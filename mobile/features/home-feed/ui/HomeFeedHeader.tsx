@@ -20,6 +20,7 @@ import {
   IS_HOME_SELLER_SHELF_ROWS_ENABLED,
   SELLER_PERSONAL_CATEGORY_PAGE_UI,
 } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 import { formatApiErrorMessage } from "@/shared/lib";
 import { InlineErrorBanner } from "@/shared/ui/InlineErrorBanner";
 
@@ -48,8 +49,9 @@ export const HomeFeedHeader = memo(
       enabled: enabled && showCuratedLists,
       regionCode: viewerRegionCode,
     });
+    const rafflesEnabled = getMobilePlatformFeatureAccess().rafflesEnabled;
     const rafflesQuery = useFeaturedRafflesQuery({
-      enabled,
+      enabled: enabled && rafflesEnabled,
       regionCode: viewerRegionCode,
     });
 
@@ -92,7 +94,9 @@ export const HomeFeedHeader = memo(
           onPublished={handleStoriesChanged}
         />
         <HomeCatalogSiteHeaderBannerRow visible={enabled} />
-        <HomeFeaturedRafflesSection raffles={rafflesQuery.data ?? []} />
+        {rafflesEnabled ? (
+          <HomeFeaturedRafflesSection raffles={rafflesQuery.data ?? []} />
+        ) : null}
         {boostErrorMessage ? (
           <InlineErrorBanner>{boostErrorMessage}</InlineErrorBanner>
         ) : null}

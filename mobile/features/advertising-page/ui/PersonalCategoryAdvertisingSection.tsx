@@ -10,6 +10,7 @@ import { useSellerPersonalCategoryMutations } from "@/entities/seller-personal-c
 import { resolvePersonalCategoryStatusPanelStyle } from "@/features/advertising-page/lib/resolveAdvertisingStatusPanelStyle";
 import { ImageUrlUploadField } from "@/features/image-upload/ui/ImageUrlUploadField";
 import { SELLER_PERSONAL_CATEGORY_PAGE_UI } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 import { formatApiErrorMessage } from "@/shared/lib";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
 import { useAdvertisingCardStyles } from "@/shared/theme/advertisingPageStyles";
@@ -196,7 +197,9 @@ export const PersonalCategoryAdvertisingSection = ({
         </View>
       ) : null}
 
-      {!hasOpenCampaign && !showForm ? (
+      {getMobilePlatformFeatureAccess().advertisingDigitalPurchaseEnabled &&
+      !hasOpenCampaign &&
+      !showForm ? (
         <Pressable style={styles.primaryButton} onPress={() => setShowForm(true)}>
           <Text style={styles.primaryButtonText}>
             {SELLER_PERSONAL_CATEGORY_PAGE_UI.OPEN_FORM}

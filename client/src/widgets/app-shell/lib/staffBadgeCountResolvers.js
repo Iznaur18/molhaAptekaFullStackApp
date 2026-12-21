@@ -15,6 +15,7 @@ import { productPromotionQueryKeys } from "../../../entities/product-promotion/m
 import { raffleQueryKeys } from "../../../entities/raffle/model/raffleQueryKeys.js";
 import { pendingDataConfirmationQueryKeys } from "../../../entities/user-data-confirmation/model/pendingDataConfirmationQueryKeys.js";
 import { userStoryReportQueryKeys } from "../../../entities/user-story/model/userStoryReportQueryKeys.js";
+import { ugcReportQueryKeys } from "../../../entities/ugc-report/model/ugcReportQueryKeys.js";
 import { STAFF_BADGE_STALE_TIME_MS } from "../../../shared/api/queryClient.js";
 
 const MODERATION_BADGE_LIST_LIMIT = 100;
@@ -90,6 +91,7 @@ export function resolveProductReportsStaffBadgeCount(
   queryClient,
   fetchProductReportsCount,
   fetchStoryReportsCount,
+  fetchUgcReportsCount,
 ) {
   const cachedCount = (() => {
     const productReports = readSuccessfulQueryData(
@@ -100,13 +102,22 @@ export function resolveProductReportsStaffBadgeCount(
       queryClient,
       userStoryReportQueryKeys.pending(),
     );
+    const ugcReports = readSuccessfulQueryData(
+      queryClient,
+      ugcReportQueryKeys.pending(),
+    );
     if (
       typeof productReports?.totalReports !== "number" &&
-      typeof storyReports?.totalReports !== "number"
+      typeof storyReports?.totalReports !== "number" &&
+      typeof ugcReports?.totalReports !== "number"
     ) {
       return undefined;
     }
-    return (productReports?.totalReports ?? 0) + (storyReports?.totalReports ?? 0);
+    return (
+      (productReports?.totalReports ?? 0) +
+      (storyReports?.totalReports ?? 0) +
+      (ugcReports?.totalReports ?? 0)
+    );
   })();
 
   if (typeof cachedCount === "number") {
@@ -124,7 +135,14 @@ export function resolveProductReportsStaffBadgeCount(
       queryFn: fetchStoryReportsCount,
       ...STAFF_BADGE_COUNT_QUERY_OPTIONS,
     }),
-  ]).then(([productCount, storyCount]) => productCount + storyCount);
+    queryClient.fetchQuery({
+      queryKey: ugcReportQueryKeys.pendingCount(),
+      queryFn: fetchUgcReportsCount ?? (async () => 0),
+      ...STAFF_BADGE_COUNT_QUERY_OPTIONS,
+    }),
+  ]).then(
+    ([productCount, storyCount, ugcCount]) => productCount + storyCount + ugcCount,
+  );
 }
 
 /**

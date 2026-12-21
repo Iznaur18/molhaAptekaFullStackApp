@@ -83,7 +83,9 @@ jobs:
           echo $! >/tmp/b27b2-mongo.pid
           for i in $(seq 1 60); do
             if [ -f /tmp/b27b2-mongo-ready ]; then
-              cat /tmp/b27b2-mongo-uri.txt
+              uri="$(cat /tmp/b27b2-mongo-uri.txt)"
+              echo "$uri"
+              echo "MONGO_URI=$uri" >> "$GITHUB_ENV"
               exit 0
             fi
             sleep 2

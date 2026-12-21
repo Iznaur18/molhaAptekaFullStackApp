@@ -52,6 +52,13 @@ import { up as productCategoryBreadcrumbDedupeUp } from "./20261007-product-cate
 import { up as categoryDefaultCharacteristicsUp } from "./20261009-category-default-characteristics.js";
 import { up as categoryDefaultCharacteristicsAdminRootsUp } from "./20261010-category-default-characteristics-admin-roots.js";
 import { up as servicesRepairSubcategoriesUp } from "./20261020-services-repair-subcategories.js";
+import { up as publicUploadUgcReportIndexesUp } from "./20261220-public-upload-ugc-report-indexes.js";
+import { up as mediaUploadCoordinationUp } from "./20261220-media-upload-coordination.js";
+import { up as mediaSafeReleaseUp } from "./20261220-media-safe-release.js";
+import { up as productFulfillmentClassUp } from "./20261221-product-fulfillment-class.js";
+import { up as orderLineFulfillmentSnapshotUp } from "./20261221-order-line-fulfillment-snapshot.js";
+import { up as accountMediaCleanupOperatorUp } from "./20261221-account-media-cleanup-operator.js";
+import { up as productFulfillmentConfirmedHashUp } from "./20261222-product-fulfillment-confirmed-hash.js";
 
 export const MIGRATIONS = [
   {
@@ -342,5 +349,46 @@ export const MIGRATIONS = [
     description:
       "Add 8 subcategories under services → repair and construction without touching existing categories",
     up: servicesRepairSubcategoriesUp,
+  },
+  {
+    id: "20261220-public-upload-ugc-report-indexes",
+    description:
+      "Create PublicUpload and UgcReport indexes without dropping existing ones",
+    up: publicUploadUgcReportIndexesUp,
+  },
+  {
+    id: "20261220-media-upload-coordination",
+    description:
+      "Add PublicUpload/PrivateUpload coordination fields and AccountMediaCleanupJob indexes",
+    up: mediaUploadCoordinationUp,
+  },
+  {
+    id: "20261220-media-safe-release",
+    description:
+      "Index PublicUpload/PrivateUpload safe-release fields without deleting files",
+    up: mediaSafeReleaseUp,
+  },
+  {
+    id: "20261221-product-fulfillment-class",
+    description:
+      "Add product fulfillment class; missing values become unknown, digital roots digital; no physical backfill",
+    up: productFulfillmentClassUp,
+  },
+  {
+    id: "20261221-order-line-fulfillment-snapshot",
+    description:
+      "Ensure order indexes after additive fulfillment snapshot fields; do not backfill old orders",
+    up: orderLineFulfillmentSnapshotUp,
+  },
+  {
+    id: "20261221-account-media-cleanup-operator",
+    description: "Expand AccountMediaCleanupJob operator states without deleting files",
+    up: accountMediaCleanupOperatorUp,
+  },
+  {
+    id: "20261222-product-fulfillment-confirmed-hash",
+    description:
+      "Add fulfillment confirmation fingerprint field without classifying products as physical",
+    up: productFulfillmentConfirmedHashUp,
   },
 ];

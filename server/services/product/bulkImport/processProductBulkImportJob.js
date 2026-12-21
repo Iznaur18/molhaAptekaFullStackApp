@@ -38,7 +38,9 @@ export async function processProductBulkImportJob(jobId) {
       /** @type {string[]} */
       const storedImageUrls = [];
       for (const imageUrl of row.imageUrls) {
-        storedImageUrls.push(await importRemoteProductImage(imageUrl));
+        storedImageUrls.push(
+          await importRemoteProductImage(imageUrl, String(job.sellerId)),
+        );
       }
 
       const result = await postProduct({

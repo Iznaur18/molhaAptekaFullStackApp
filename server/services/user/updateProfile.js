@@ -16,6 +16,8 @@ import {
   PASSWORD_CHANGE_VIA_AUTH_MESSAGE,
   PASSWORD_LIKE_PROFILE_FIELDS,
 } from "./updateProfileConstants.js";
+import { releaseReplacedUploadFile } from "../upload/safelyReleaseUploadFile.js";
+import { withCoordinatedMediaLinks } from "../upload/withCoordinatedMediaLinks.js";
 
 /**
  * @param {{
@@ -77,12 +79,16 @@ export async function updateProfile({
   const selectFields =
     isCurrentUserStaff && !isCurrentUserOwner ? USER_DATA : allowedFields.join(" ");
 
-  const userDataUpdated = await UserModel.findByIdAndUpdate(targetUserId, mongoUpdate, {
-    returnDocument: "after",
-    runValidators: true,
-  })
-    .select(selectFields)
-    .lean();
+  const profileMediaUrls = [updateData.userAvatarUrl, updateData.userBackgroundUrl];
+  const userDataUpdated = await withCoordinatedMediaLinks(profileMediaUrls, (session) =>
+    UserModel.findByIdAndUpdate(targetUserId, mongoUpdate, {
+      returnDocument: "after",
+      runValidators: true,
+      session,
+    })
+      .select(selectFields)
+      .lean(),
+  );
 
   if (!userDataUpdated) {
     throw new AppError(404, "Пользователь не найден или не удалось обновить");
@@ -97,6 +103,21 @@ export async function updateProfile({
     isCurrentUserOwner,
     wasPremium,
   });
+
+  if (updateData.userAvatarUrl !== undefined) {
+    await releaseReplacedUploadFile({
+      previousUrl: targetUserBeforeUpdate.userAvatarUrl,
+      nextUrl: userDataUpdated.userAvatarUrl,
+      ownerUserId: String(targetUserId),
+    });
+  }
+  if (updateData.userBackgroundUrl !== undefined) {
+    await releaseReplacedUploadFile({
+      previousUrl: targetUserBeforeUpdate.userBackgroundUrl,
+      nextUrl: userDataUpdated.userBackgroundUrl,
+      ownerUserId: String(targetUserId),
+    });
+  }
 
   return {
     user: userDataUpdated,

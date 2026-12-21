@@ -130,6 +130,7 @@ export {
   INTRO_AD_MODERATION_PAGE_UI,
   SELLER_PERSONAL_CATEGORY_MODERATION_PAGE_UI,
   PRODUCT_REPORTS_PAGE_UI,
+  BLOCKED_USERS_PAGE_UI,
   DATA_CONFIRMATION_PAGE_UI,
   RAFFLES_STAFF_PAGE_UI,
   PRODUCT_PROMOTIONS_STAFF_PAGE_UI,
@@ -183,3 +184,9 @@ export {
   DEFAULT_QUERY_STALE_TIME_MS,
 } from "./queryDefaults";
 export { UPLOAD_BASE_URL } from "./uploadBaseUrl";
+export {
+  assertPlatformFeatureEnabled,
+  PLATFORM_FEATURE_BLOCKED_MESSAGE,
+  resolvePlatformFeatureAccess,
+  type PlatformFeatureAccess,
+} from "./platformFeatureAccess";

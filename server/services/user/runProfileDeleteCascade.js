@@ -1,6 +1,7 @@
 import { UserVoteRatingModel } from "../../models/index.js";
 import { AppError } from "../../errors/AppError.js";
 import { deleteAllFollowsForUser } from "./userFollowHelpers.js";
+import { deleteAccountPersonalData } from "./deleteAccountPersonalData.js";
 import { deleteSellerProductsAndRelatedData } from "./deleteUserCascade.js";
 import { cancelIntroAdCampaignsForAdvertiser } from "../intro-ad/introAdCampaignHelpers.js";
 import { cancelSiteHeaderBannerCampaignsForAdvertiser } from "../site-header-banner-campaign/siteHeaderBannerCampaignHelpers.js";
@@ -52,6 +53,8 @@ export async function runProfileDeleteCascade(targetUserId) {
     event: "delete_profile_cascade_follows",
     targetUserId,
   });
+
+  await deleteAccountPersonalData(String(targetUserId));
 
   try {
     await cancelIntroAdCampaignsForAdvertiser(String(targetUserId));

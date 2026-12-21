@@ -232,7 +232,7 @@ export async function assertProfileUpdateRules({
 
   const targetUserBeforeUpdate = await UserModel.findById(targetUserId)
     .select(
-      "isPremiumUser premiumExpiresAt userBackgroundUrl isUserDataConfirmed userRole isBlockedUser isActiveUser userPhoneNumber",
+      "isPremiumUser premiumExpiresAt userAvatarUrl userBackgroundUrl isUserDataConfirmed userRole isBlockedUser isActiveUser userPhoneNumber",
     )
     .lean();
 

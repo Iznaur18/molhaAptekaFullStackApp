@@ -9,7 +9,10 @@ import {
   CartModel,
   ProductModel,
   ProductQuestionModel,
+  ProductReportModel,
+  ProductReviewModel,
   ProductViewModel,
+  UgcReportModel,
 } from "../../models/index.js";
 import { getProductIdsWithOpenSales } from "../product/productOrderLocks.js";
 
@@ -77,10 +80,16 @@ export async function deleteSellerProductsAndRelatedData(sellerId) {
     await ProductViewModel.deleteMany({
       productId: { $in: productObjectIds },
     });
-    // Вопросы на товарах продавца удаляем вместе с товарами. Вопросы, которые
-    // этот пользователь задавал на ЧУЖИХ товарах, сохраняем (автор → «Пользователь
-    // удалён» на сериализации).
     await ProductQuestionModel.deleteMany({
+      productId: { $in: productObjectIds },
+    });
+    await ProductReviewModel.deleteMany({
+      productId: { $in: productObjectIds },
+    });
+    await ProductReportModel.deleteMany({
+      productId: { $in: productObjectIds },
+    });
+    await UgcReportModel.deleteMany({
       productId: { $in: productObjectIds },
     });
     await ProductModel.deleteMany({ productSeller: sellerObjectId });

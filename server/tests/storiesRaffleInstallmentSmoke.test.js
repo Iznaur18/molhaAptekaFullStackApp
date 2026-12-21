@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import path from "node:path";
 import { after, afterEach, before, test } from "node:test";
 
 import { ORDER_PAYMENT_METHOD_CASH_ON_DELIVERY } from "../constants/orderConstants.js";
@@ -21,12 +23,21 @@ import {
   connectMongoTestReplSet,
   disconnectMongoTestReplSet,
 } from "./helpers/mongoTestDb.js";
+import { PublicUploadModel } from "../models/index.js";
+import { PUBLIC_UPLOAD_PURPOSE_IMAGE } from "../constants/publicUploadConstants.js";
+import { UPLOADS_DIR, ensureUploadsDir } from "../services/upload/uploadsDir.js";
 
 process.env.JWT_SECRET =
   process.env.JWT_SECRET ?? "integration-test-jwt-secret-min-32-chars";
 process.env.NODE_ENV = "test";
 
-const STORY_MEDIA_URL = "https://example.com/uploads/smoke-story.jpg";
+const STORY_MEDIA_FILENAME = "smoke-story.jpg";
+const STORY_MEDIA_URL = `https://example.com/uploads/${STORY_MEDIA_FILENAME}`;
+const STORY_MOD_MEDIA_FILENAME = "smoke-story-mod.jpg";
+const STORY_MOD_MEDIA_URL = `https://example.com/uploads/${STORY_MOD_MEDIA_FILENAME}`;
+const SMOKE_JPEG_BYTES = Buffer.from([
+  0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01,
+]);
 
 const buildRaffleBody = () => ({
   title: "Smoke raffle",
@@ -55,6 +66,12 @@ let server = null;
 let request = async () => new Response();
 
 before(async () => {
+  ensureUploadsDir();
+  await fs.writeFile(path.join(UPLOADS_DIR, STORY_MEDIA_FILENAME), SMOKE_JPEG_BYTES);
+  await fs.writeFile(
+    path.join(UPLOADS_DIR, STORY_MOD_MEDIA_FILENAME),
+    SMOKE_JPEG_BYTES,
+  );
   await connectMongoTestReplSet();
   const testServer = await startHttpTestServer();
   server = testServer.server;
@@ -84,6 +101,11 @@ test("stories smoke: feed → create (премиум/сотрудник) → aut
   );
   // публикация сторис доступна только премиуму (см. canPublishUserStory)
   await enablePremiumUser(user._id);
+  await PublicUploadModel.create({
+    filename: STORY_MEDIA_FILENAME,
+    uploaderId: user._id,
+    purpose: PUBLIC_UPLOAD_PURPOSE_IMAGE,
+  });
 
   const authedFeed = await parseSuccessData(
     await request("/user/stories/feed", {
@@ -115,6 +137,11 @@ test("stories smoke: feed → create (премиум/сотрудник) → aut
     "story-mod",
   );
   await setUserRole(modUser._id, "moderator");
+  await PublicUploadModel.create({
+    filename: STORY_MOD_MEDIA_FILENAME,
+    uploaderId: modUser._id,
+    purpose: PUBLIC_UPLOAD_PURPOSE_IMAGE,
+  });
 
   await parseSuccessData(
     await request("/user/stories", {
@@ -125,7 +152,7 @@ test("stories smoke: feed → create (премиум/сотрудник) → aut
       },
       body: JSON.stringify({
         mediaType: "image",
-        mediaUrl: STORY_MEDIA_URL,
+        mediaUrl: STORY_MOD_MEDIA_URL,
         captionText: "smoke-mod",
       }),
     }),

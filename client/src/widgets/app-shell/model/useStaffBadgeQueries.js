@@ -14,6 +14,7 @@ import { fetchPendingAdModerationNavBadgeCount } from "../../../entities/intro-a
 import { fetchPendingSellerPersonalCategoryCampaignsCount } from "../../../entities/seller-personal-category/api/sellerPersonalCategoryApi.js";
 import { fetchPendingProductReportsCount } from "../../../entities/product-report/api/fetchPendingProductReportsCount.js";
 import { fetchPendingUserStoryReportsCount } from "../../../entities/user-story/api/fetchPendingUserStoryReportsCount.js";
+import { fetchPendingUgcReportsCount } from "../../../entities/ugc-report/api/ugcReportApi.js";
 import { fetchPendingDataConfirmationCount } from "../../../entities/user-data-confirmation/api/fetchPendingDataConfirmationCount.js";
 import { fetchPendingProductPromotionsCount } from "../../../entities/product-promotion/api/fetchPendingProductPromotionsCount.js";
 import { fetchPendingRafflesCount } from "../../../entities/raffle/api/fetchPendingRafflesCount.js";
@@ -83,6 +84,7 @@ export function useStaffBadgeQueries({ isAuthorized, canModerateProducts, mainVi
             queryClient,
             fetchPendingProductReportsCount,
             fetchPendingUserStoryReportsCount,
+            fetchPendingUgcReportsCount,
           ),
         enabled: staffEnabled,
         ...STAFF_MODERATOR_QUERY_OPTIONS,

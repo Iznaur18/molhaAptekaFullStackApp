@@ -4,6 +4,7 @@ import { cleanupReplacedAppIntroMedia } from "../../services/intro-ad/cleanupRep
 import { resolvePaidIntrosForPublicPlayback } from "../../services/intro-ad/introAdCampaignHelpers.js";
 import { resolveAppIntroSettingsPayload } from "../../services/intro-ad/resolveAppIntroSettingsPayload.js";
 import { successRes } from "../../services/http/index.js";
+import { withCoordinatedMediaLinks } from "../../services/upload/withCoordinatedMediaLinks.js";
 
 /**
  * @param {string | null | undefined} value
@@ -48,28 +49,24 @@ export const patchAppIntroSettingsController = async (req, res) => {
 
   const nextVideoMp4Url = normalizeOptionalMediaUrl(body.videoMp4Url);
   if (nextVideoMp4Url !== undefined) {
-    await cleanupReplacedAppIntroMedia(existing?.videoMp4Url, nextVideoMp4Url);
     update.videoMp4Url = nextVideoMp4Url;
     mediaChanged = true;
 
     const previousVideoMp4Url =
       normalizeOptionalMediaUrl(existing?.videoMp4Url) ?? null;
     if (nextVideoMp4Url !== previousVideoMp4Url) {
-      await cleanupReplacedAppIntroMedia(existing?.videoWebmUrl, null);
       update.videoWebmUrl = null;
     }
   }
 
   const nextVideoWebmUrl = normalizeOptionalMediaUrl(body.videoWebmUrl);
   if (nextVideoWebmUrl !== undefined && update.videoWebmUrl === undefined) {
-    await cleanupReplacedAppIntroMedia(existing?.videoWebmUrl, nextVideoWebmUrl);
     update.videoWebmUrl = nextVideoWebmUrl;
     mediaChanged = true;
   }
 
   const nextPosterUrl = normalizeOptionalMediaUrl(body.posterUrl);
   if (nextPosterUrl !== undefined) {
-    await cleanupReplacedAppIntroMedia(existing?.posterUrl, nextPosterUrl);
     update.posterUrl = nextPosterUrl;
     mediaChanged = true;
   }
@@ -102,11 +99,32 @@ export const patchAppIntroSettingsController = async (req, res) => {
     update.prioritizePlatformIntro = true;
   }
 
-  const saved = await AppIntroSettingsModel.findOneAndUpdate(
-    { settingsKey: APP_INTRO_SETTINGS_KEY },
-    { $set: update },
-    { upsert: true, returnDocument: "after", runValidators: true },
-  ).lean();
+  const saved = await withCoordinatedMediaLinks(
+    [update.videoMp4Url, update.videoWebmUrl, update.posterUrl],
+    (session) =>
+      AppIntroSettingsModel.findOneAndUpdate(
+        { settingsKey: APP_INTRO_SETTINGS_KEY },
+        { $set: update },
+        { upsert: true, returnDocument: "after", runValidators: true, session },
+      ).lean(),
+  );
+
+  const ownerUserId = String(req.userId);
+  await cleanupReplacedAppIntroMedia(
+    existing?.videoMp4Url,
+    saved?.videoMp4Url,
+    ownerUserId,
+  );
+  await cleanupReplacedAppIntroMedia(
+    existing?.videoWebmUrl,
+    saved?.videoWebmUrl,
+    ownerUserId,
+  );
+  await cleanupReplacedAppIntroMedia(
+    existing?.posterUrl,
+    saved?.posterUrl,
+    ownerUserId,
+  );
 
   const settings = resolveAppIntroSettingsPayload(saved);
   const paidIntros = await resolvePaidIntrosForPublicPlayback();

@@ -18,6 +18,7 @@ import {
   assertRafflePrizeMediaOrThrow,
   loadRaffleOrThrow,
 } from "./raffleServiceHelpers.js";
+import { withCoordinatedMediaLinks } from "../upload/withCoordinatedMediaLinks.js";
 
 /**
  * @param {{
@@ -40,15 +41,20 @@ export async function patchMyRaffle({ sellerId, raffleId, body }) {
   applyRaffleBodyPatch(raffle, body);
   assertRafflePrizeMediaOrThrow(raffle);
 
+  const saveCoordinated = () =>
+    withCoordinatedMediaLinks([raffle.prizeImageUrl, raffle.prizeVideoUrl], (session) =>
+      raffle.save({ session }),
+    );
+
   if (raffle.status === RAFFLE_STATUS_PENDING_STAFF) {
-    await raffle.save();
+    await saveCoordinated();
     return {
       raffle: toPublicRafflePayload(raffle.toObject(), { includePrivateFields: true }),
     };
   }
 
   if (raffle.status === RAFFLE_STATUS_ACTIVE) {
-    await raffle.save();
+    await saveCoordinated();
     await recalculateRaffleSalesProgress(raffle._id);
     const fresh = await RaffleModel.findById(raffle._id).lean();
     return {
@@ -57,7 +63,7 @@ export async function patchMyRaffle({ sellerId, raffleId, body }) {
   }
 
   if (raffle.status === RAFFLE_STATUS_PAUSED) {
-    await raffle.save();
+    await saveCoordinated();
     return {
       raffle: toPublicRafflePayload(raffle.toObject(), { includePrivateFields: true }),
     };
@@ -78,7 +84,10 @@ export async function patchRaffleByStaff({ raffleId, body }) {
   applyRaffleBodyPatch(raffle, body);
   assertRafflePrizeMediaOrThrow(raffle);
 
-  await raffle.save();
+  await withCoordinatedMediaLinks(
+    [raffle.prizeImageUrl, raffle.prizeVideoUrl],
+    (session) => raffle.save({ session }),
+  );
 
   if (raffle.status === RAFFLE_STATUS_ACTIVE) {
     await recalculateRaffleSalesProgress(raffle._id);

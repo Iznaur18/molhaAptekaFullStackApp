@@ -276,6 +276,7 @@ export async function materializeHeldOneCProduct({
           moderationHash: fingerprint,
         }
       : {}),
+    categoryPathSlugs: categoryWrite.categoryPathSlugs,
   });
 
   await OneCPendingProductModel.deleteOne({ _id: held._id });

@@ -18,6 +18,7 @@ import { validateIntroAdForm } from "@/features/advertising-page/lib/validateInt
 import { IntroVideoUploadField } from "@/features/image-upload/ui/IntroVideoUploadField";
 import { ImageUrlUploadField } from "@/features/image-upload/ui/ImageUrlUploadField";
 import { INTRO_AD_PAGE_UI } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
 import { useAdvertisingCardStyles } from "@/shared/theme/advertisingPageStyles";
 
@@ -167,7 +168,9 @@ export const IntroAdAdvertisingSection = ({
         </View>
       ) : null}
 
-      {!hasOpenCampaign && !showForm ? (
+      {getMobilePlatformFeatureAccess().advertisingDigitalPurchaseEnabled &&
+      !hasOpenCampaign &&
+      !showForm ? (
         <Pressable style={styles.primaryButton} onPress={() => setShowForm(true)}>
           <Text style={styles.primaryButtonText}>{INTRO_AD_PAGE_UI.OPEN_FORM}</Text>
         </Pressable>

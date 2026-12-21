@@ -13,6 +13,7 @@ import { createUserInAppNotification } from "../user/userInAppNotifications.js";
 import { enrichProductWithAuctionFields } from "./productAuction.js";
 import { enrichProductWithPromoCodeFields } from "./productPromoCode.js";
 import { normalizeExpiredFlashSaleProductFields } from "./productFlashSaleExpiry.js";
+import { resolveEffectiveProductFulfillmentClass } from "./productFulfillmentClass.js";
 
 /**
  * @param {number} price
@@ -110,12 +111,17 @@ export const enrichProductWithDiscountFields = (product) => {
 /**
  * @param {Record<string, unknown>} product
  */
-export const enrichProductApiFields = (product) =>
-  enrichProductWithPromoCodeFields(
+export const enrichProductApiFields = (product) => {
+  const enriched = enrichProductWithPromoCodeFields(
     enrichProductWithDiscountFields(
       enrichProductWithAuctionFields(normalizeExpiredFlashSaleProductFields(product)),
     ),
   );
+  return {
+    ...enriched,
+    productFulfillmentClass: resolveEffectiveProductFulfillmentClass(enriched),
+  };
+};
 
 export const buildProductSaleOnlyMatch = () => ({
   productOldPrice: { $type: "number", $gt: 0 },

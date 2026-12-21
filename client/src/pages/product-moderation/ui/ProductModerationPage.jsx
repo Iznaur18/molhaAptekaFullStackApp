@@ -42,6 +42,9 @@ export function ProductModerationPage({
   const [cardErrors, setCardErrors] = useState(
     /** @type {Record<string, string>} */ ({}),
   );
+  const [fulfillmentClasses, setFulfillmentClasses] = useState(
+    /** @type {Record<string, string>} */ ({}),
+  );
   const [openProductId, setOpenProductId] = useState(
     /** @type {string | null} */ (null),
   );
@@ -89,7 +92,12 @@ export function ProductModerationPage({
       setPendingProductId(productId);
       setActionError("");
       setCardErrors((prev) => ({ ...prev, [productId]: "" }));
-      await approveMutation.mutateAsync(productId);
+      const viewed = products.find((product) => String(product._id) === productId);
+      await approveMutation.mutateAsync({
+        productId,
+        productFulfillmentClass: fulfillmentClasses[productId] ?? "unknown",
+        productModerationContentHash: viewed?.productModerationContentHash,
+      });
       removeFromQueue(productId);
       onQueueChanged?.();
     } catch (e) {
@@ -99,6 +107,9 @@ export function ProductModerationPage({
           : API_CLIENT_UI.APPROVE_PRODUCT_MODERATION_FALLBACK;
       setActionError(message);
       setCardErrors((prev) => ({ ...prev, [productId]: message }));
+      await queryClient.invalidateQueries({
+        queryKey: moderationQueryKeys.pending({ limit: MODERATION_QUEUE_LIMIT }),
+      });
     } finally {
       setPendingProductId(null);
     }
@@ -151,6 +162,9 @@ export function ProductModerationPage({
         setRejectComments((prev) => ({ ...prev, [id]: value })),
       onApprove: () => void handleApprove(id),
       onReject: () => void handleReject(id),
+      fulfillmentClass: fulfillmentClasses[id] ?? "unknown",
+      onFulfillmentClassChange: (value) =>
+        setFulfillmentClasses((prev) => ({ ...prev, [id]: value })),
       onDelete: isAdmin ? () => void handleDelete(id) : undefined,
       canDelete: isAdmin,
       hasOpenSales: product.hasOpenSales === true,

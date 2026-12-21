@@ -23,7 +23,13 @@ export const useProductModerationMutations = () => {
   };
 
   const approveMutation = useMutation({
-    mutationFn: (productId: string) => approveProductModeration(productId),
+    mutationFn: ({
+      productId,
+      productModerationContentHash,
+    }: {
+      productId: string;
+      productModerationContentHash: string;
+    }) => approveProductModeration(productId, productModerationContentHash),
     onSuccess: invalidate,
   });
 

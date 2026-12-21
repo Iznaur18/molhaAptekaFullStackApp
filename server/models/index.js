@@ -21,6 +21,7 @@ import UserStoryModel from "./UserStoryModel.js";
 import UserStoryViewModel from "./UserStoryViewModel.js";
 import UserStoryViewerModel from "./UserStoryViewerModel.js";
 import UserStoryReportModel from "./UserStoryReportModel.js";
+import UgcReportModel from "./UgcReportModel.js";
 import ProductCategoryDisplayModel from "./ProductCategoryDisplayModel.js";
 import ProductCategoryModel from "./ProductCategoryModel.js";
 import ProductSearchSynonymModel from "./ProductSearchSynonymModel.js";
@@ -51,6 +52,7 @@ import { EscrowLedgerEntryModel } from "./EscrowLedgerEntryModel.js";
 import { MoneyIdempotencyRecordModel } from "./MoneyIdempotencyRecordModel.js";
 import { PaymentModel } from "./PaymentModel.js";
 import { PrivateUploadModel } from "./PrivateUploadModel.js";
+import { PublicUploadModel } from "./PublicUploadModel.js";
 import { ShippingCarrierSettingModel } from "./ShippingCarrierSettingModel.js";
 import { ShippingCarrierInfoModel } from "./ShippingCarrierInfoModel.js";
 import OneCExchangeLogModel from "./OneCExchangeLogModel.js";
@@ -68,6 +70,7 @@ import { SellerFortuneWheelConfigModel } from "./SellerFortuneWheelConfigModel.j
 import { SellerFortuneWheelSpinModel } from "./SellerFortuneWheelSpinModel.js";
 import { SellerFortuneWheelWinModel } from "./SellerFortuneWheelWinModel.js";
 import { GeoCacheModel } from "./GeoCacheModel.js";
+import { AccountMediaCleanupJobModel } from "./AccountMediaCleanupJobModel.js";
 
 export {
   UserModel,
@@ -93,6 +96,7 @@ export {
   UserStoryViewModel,
   UserStoryViewerModel,
   UserStoryReportModel,
+  UgcReportModel,
   ProductCategoryDisplayModel,
   ProductCategoryModel,
   ProductSearchSynonymModel,
@@ -123,6 +127,7 @@ export {
   MoneyIdempotencyRecordModel,
   PaymentModel,
   PrivateUploadModel,
+  PublicUploadModel,
   ShippingCarrierSettingModel,
   ShippingCarrierInfoModel,
   OneCExchangeLogModel,
@@ -140,4 +145,5 @@ export {
   SellerFortuneWheelSpinModel,
   SellerFortuneWheelWinModel,
   GeoCacheModel,
+  AccountMediaCleanupJobModel,
 };

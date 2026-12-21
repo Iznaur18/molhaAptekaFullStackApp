@@ -36,6 +36,7 @@ import {
   PROFILE_TAB_RAFFLES,
   PROFILE_TAB_SUBSCRIPTIONS,
   PROFILE_TAB_WISHLIST,
+  PROFILE_TAB_BLOCKED_USERS,
 } from "../lib/profileTabs.js";
 
 import { profileTabToMainView } from "../lib/profileTabToMainView.js";
@@ -230,6 +231,10 @@ export const useHomeProfileNavigation = ({
     navigateFromProfileTab(PROFILE_TAB_WISHLIST);
   }, [navigateFromProfileTab]);
 
+  const handleBlockedUsersFromProfile = useCallback(() => {
+    navigateFromProfileTab(PROFILE_TAB_BLOCKED_USERS);
+  }, [navigateFromProfileTab]);
+
   const handlePremiumPurchased = useCallback(
     async ({ loyaltyPointsBalance }) => {
       setLoyaltyPoints(loyaltyPointsBalance);
@@ -308,6 +313,8 @@ export const useHomeProfileNavigation = ({
     handleFollowersFromProfile,
 
     handleWishlistFromProfile,
+
+    handleBlockedUsersFromProfile,
 
     handlePremiumPurchased,
   };

@@ -71,6 +71,7 @@ export const MY_PROFILE_PAGE_UI = {
   TAB_INSTALLMENT_DISPUTES: "Споры",
   TAB_SUBSCRIPTIONS: "Подписки",
   TAB_WISHLIST: "Мои желания",
+  TAB_BLOCKED_USERS: "Заблокированные",
   DATA_CONFIRMATION: "Подтверждение данных",
   TAB_PREMIUM: "Премиум",
   TAB_LOYALTY_POINTS: "Баллы",

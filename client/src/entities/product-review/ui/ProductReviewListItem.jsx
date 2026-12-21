@@ -7,9 +7,13 @@ import "./ProductReviewListItem.css";
 /**
  * Паритет с mobile `ProductReviewListItem`.
  *
- * @param {{ review: import('../model/types.js').ProductReviewFromApi }} props
+ * @param {{
+ *   review: import('../model/types.js').ProductReviewFromApi;
+ *   canReport?: boolean;
+ *   onReport?: (reviewId: string) => void;
+ * }} props
  */
-export function ProductReviewListItem({ review }) {
+export function ProductReviewListItem({ review, canReport = false, onReport }) {
   const authorName = review.author?.userName?.trim() || "Покупатель";
   const createdAtMs = review.createdAt
     ? new Date(review.createdAt).getTime()
@@ -42,6 +46,15 @@ export function ProductReviewListItem({ review }) {
       <ProductReviewStars value={Number(review.rating) || 0} size="sm" />
       {review.text?.trim() ? (
         <p className="product-review-item__text">{review.text.trim()}</p>
+      ) : null}
+      {canReport && onReport ? (
+        <button
+          type="button"
+          className="product-review-item__report"
+          onClick={() => onReport(review._id)}
+        >
+          Пожаловаться
+        </button>
       ) : null}
     </article>
   );

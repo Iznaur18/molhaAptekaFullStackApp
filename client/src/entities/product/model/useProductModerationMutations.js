@@ -12,7 +12,16 @@ export function useProductModerationMutations() {
   };
 
   const approveMutation = useMutation({
-    mutationFn: (productId) => approveProductModeration(productId),
+    mutationFn: ({
+      productId,
+      productFulfillmentClass,
+      productModerationContentHash,
+    }) =>
+      approveProductModeration(
+        productId,
+        productFulfillmentClass,
+        productModerationContentHash,
+      ),
     onSuccess: invalidateModeration,
   });
 

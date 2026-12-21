@@ -22,6 +22,7 @@ import {
   INTRO_AD_PAGE_UI,
   MY_PROFILE_PAGE_UI,
 } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 import { formatApiErrorMessage } from "@/shared/lib";
 import { pluralizeRuBall } from "@/shared/lib/pluralizeRuBall";
 import { useProfileAdaptiveLayout } from "@/shared/model/useProfileAdaptiveLayout";
@@ -43,6 +44,9 @@ export const AdvertisingPage = () => {
   const campaignQuery = useMyIntroAdCampaignQuery(isAuthorized);
   const [navSheetVisible, setNavSheetVisible] = useState(false);
   const [activeTab, setActiveTab] = useState<"ads" | "games">("ads");
+  const featureAccess = getMobilePlatformFeatureAccess();
+  const showGamesTab =
+    featureAccess.luckyBoxEnabled || featureAccess.fortuneWheelEnabled;
 
   useFocusEffect(
     useCallback(() => {
@@ -126,27 +130,31 @@ export const AdvertisingPage = () => {
             </View>
           </View>
 
-          <ModalSectionTabs
-            variant="segment"
-            tabs={[
-              { id: "ads", label: ADVERTISING_PAGE_UI.TAB_ADS },
-              { id: "games", label: ADVERTISING_PAGE_UI.TAB_GAMES },
-            ]}
-            activeTabId={activeTab}
-            onTabChange={(tabId) => setActiveTab(tabId as "ads" | "games")}
-            ariaLabel={ADVERTISING_PAGE_UI.TABS_ARIA}
-          />
+          {showGamesTab ? (
+            <ModalSectionTabs
+              variant="segment"
+              tabs={[
+                { id: "ads", label: ADVERTISING_PAGE_UI.TAB_ADS },
+                { id: "games", label: ADVERTISING_PAGE_UI.TAB_GAMES },
+              ]}
+              activeTabId={activeTab}
+              onTabChange={(tabId) => setActiveTab(tabId as "ads" | "games")}
+              ariaLabel={ADVERTISING_PAGE_UI.TABS_ARIA}
+            />
+          ) : null}
 
-          {activeTab === "ads" ? (
+          {activeTab === "ads" || !showGamesTab ? (
             <View style={styles.cards}>
               <IntroAdAdvertisingSection loyaltyBalance={loyaltyBalance} />
               <PersonalCategoryAdvertisingSection loyaltyBalance={loyaltyBalance} />
               <SiteHeaderBannerAdvertisingSection loyaltyBalance={loyaltyBalance} />
-              <RaffleAdvertisingSection loyaltyBalance={loyaltyBalance} />
+              {featureAccess.rafflesEnabled ? (
+                <RaffleAdvertisingSection loyaltyBalance={loyaltyBalance} />
+              ) : null}
             </View>
           ) : null}
 
-          {activeTab === "games" ? (
+          {showGamesTab && activeTab === "games" ? (
             <View style={styles.cards}>
               <LuckyBoxAdvertisingSection />
               <FortuneWheelAdvertisingSection />

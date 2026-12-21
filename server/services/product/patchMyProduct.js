@@ -19,10 +19,13 @@ import {
 import { buildProductPatchSet } from "./buildProductPatchSet.js";
 import { formatLogError, logServerEvent } from "../../utils/logServerEvent.js";
 import { resetBuyNFreeProgressForProduct } from "./applyBuyNFreeFields.js";
+import { assertUgcPublicationAllowed } from "../ugc/assertUgcPublicationAllowed.js";
 import {
   loadProductWithSellerSnapshot,
   runProductPatchSideEffects,
 } from "./runProductPatchSideEffects.js";
+import { withCoordinatedMediaLinks } from "../upload/withCoordinatedMediaLinks.js";
+import { releaseReplacedUploadFile } from "../upload/safelyReleaseUploadFile.js";
 
 const buildOwnerFilter = (productId, userId, isAdmin) =>
   isAdmin ? { _id: productId } : { _id: productId, productSeller: userId };
@@ -77,6 +80,13 @@ export async function patchMyProduct({ userId, productId, body }) {
     throw new AppError(404, "Товар не найден или нет прав на изменение");
   }
 
+  if (body?.productName != null || body?.productDescription != null) {
+    assertUgcPublicationAllowed(
+      body.productName ?? existing.productName,
+      body.productDescription ?? existing.productDescription,
+    );
+  }
+
   if (
     patchTouchesOpenSalesLock(body, existing) &&
     (await hasProductOpenSales(productId))
@@ -102,6 +112,7 @@ export async function patchMyProduct({ userId, productId, body }) {
     nextAuctionEnabled,
     flashSaleNowEnabled,
     shouldResetBuyNFreeProgress,
+    replacedPreviewVideoUrl,
   } = await buildProductPatchSet({
     existing,
     body,
@@ -119,15 +130,30 @@ export async function patchMyProduct({ userId, productId, body }) {
     update.$unset = $unset;
   }
 
-  const product = await ProductModel.findOneAndUpdate(ownerFilter, update, {
-    returnDocument: "after",
-    runValidators: true,
-  })
-    .populate("productSeller", PRODUCT_SELLER_PUBLIC_SELECT)
-    .lean();
+  const nextMediaUrls = [
+    ...(Array.isArray($set.productImageUrls) ? $set.productImageUrls : []),
+    $set.productPreviewVideoUrl,
+  ];
+  const product = await withCoordinatedMediaLinks(nextMediaUrls, (session) =>
+    ProductModel.findOneAndUpdate(ownerFilter, update, {
+      returnDocument: "after",
+      runValidators: true,
+      session,
+    })
+      .populate("productSeller", PRODUCT_SELLER_PUBLIC_SELECT)
+      .lean(),
+  );
 
   if (!product) {
     throw new AppError(404, "Товар не найден или нет прав на изменение");
+  }
+
+  if (replacedPreviewVideoUrl) {
+    await releaseReplacedUploadFile({
+      previousUrl: replacedPreviewVideoUrl,
+      nextUrl: product.productPreviewVideoUrl,
+      ownerUserId: String(existing.productSeller),
+    });
   }
 
   // Пополнение остатка само возвращает товар на витрину — во время паузы

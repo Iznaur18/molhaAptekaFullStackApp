@@ -117,7 +117,13 @@ export const ProductModerationPage = () => {
       setPendingProductId(productId);
       setActionError("");
       setCardErrors((prev) => ({ ...prev, [productId]: "" }));
-      await approveMutation.mutateAsync(productId);
+      const viewed = products.find((product) => String(product._id) === productId);
+      await approveMutation.mutateAsync({
+        productId,
+        productModerationContentHash: String(
+          viewed?.productModerationContentHash ?? "",
+        ),
+      });
       removeFromQueue(productId);
       await handleQueueChanged();
     } catch (error) {
@@ -127,6 +133,7 @@ export const ProductModerationPage = () => {
       );
       setActionError(message);
       setCardErrors((prev) => ({ ...prev, [productId]: message }));
+      await queueQuery.refetch();
     } finally {
       setPendingProductId(null);
     }

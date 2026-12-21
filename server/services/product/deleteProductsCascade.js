@@ -21,7 +21,7 @@ import { rejectAllPendingOffersForProduct } from "../../utils/productPriceOfferH
 import { resetBuyNFreeProgressForProduct } from "./applyBuyNFreeFields.js";
 import { getProductIdsWithOpenSales } from "./productOrderLocks.js";
 import { dismissPendingReportsForProduct } from "./productReportHelpers.js";
-import { deleteUploadFileByUrl } from "../upload/deleteUploadFileByUrl.js";
+import { releaseUploadFileAfterCommit } from "../upload/safelyReleaseUploadFile.js";
 
 /**
  * @param {string[]} productIds
@@ -62,7 +62,7 @@ async function removeProductIdsFromAllCarts(productIds) {
  * Такие возвращаются в `blockedIds` — вызывающий сам решает, что с ними делать
  * (обычно достаточно снять с витрины).
  *
- * @param {Array<{ _id: unknown; productPreviewVideoUrl?: unknown }>} products
+ * @param {Array<{ _id: unknown; productPreviewVideoUrl?: unknown; productSeller?: unknown }>} products
  * @returns {Promise<{ deletedIds: string[]; blockedIds: string[] }>}
  */
 export async function deleteProductsCascade(products) {
@@ -80,12 +80,6 @@ export async function deleteProductsCascade(products) {
   }
 
   for (const product of deletable) {
-    const previewVideoUrl = normalizeProductPreviewVideoUrl(
-      product.productPreviewVideoUrl,
-    );
-    if (previewVideoUrl) {
-      await deleteUploadFileByUrl(previewVideoUrl);
-    }
     await dismissPendingReportsForProduct(product._id);
     await rejectAllPendingOffersForProduct(product._id);
     await cancelProductPromotionsForProduct({
@@ -107,6 +101,19 @@ export async function deleteProductsCascade(products) {
   await ProductModel.deleteMany({ _id: { $in: deletedIds } });
   await removeProductIdsFromAllWishlists(deletedIds);
   await removeProductIdsFromAllCarts(deletedIds);
+
+  for (const product of deletable) {
+    const previewVideoUrl = normalizeProductPreviewVideoUrl(
+      product.productPreviewVideoUrl,
+    );
+    if (!previewVideoUrl) {
+      continue;
+    }
+    await releaseUploadFileAfterCommit({
+      mediaUrl: previewVideoUrl,
+      ownerUserId: product.productSeller ? String(product.productSeller) : null,
+    });
+  }
 
   return { deletedIds, blockedIds: [...openSalesIds] };
 }

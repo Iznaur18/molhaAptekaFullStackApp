@@ -8,7 +8,9 @@ import {
   PaymentModel,
   PendingRegistrationModel,
   ProductPriceOfferModel,
+  PublicUploadModel,
   ReferralLedgerEntryModel,
+  UgcReportModel,
   UserModel,
 } from "../models/index.js";
 import { logServerEvent } from "../utils/logServerEvent.js";
@@ -57,4 +59,6 @@ export async function syncCriticalIndexes() {
   // и, как следствие, зарезервировать баллы дважды.
   await syncModelIndexes(IntroAdCampaignModel, "IntroAdCampaign");
   await syncModelIndexes(SiteHeaderBannerCampaignModel, "SiteHeaderBannerCampaign");
+  await syncModelIndexes(PublicUploadModel, "PublicUpload");
+  await syncModelIndexes(UgcReportModel, "UgcReport");
 }

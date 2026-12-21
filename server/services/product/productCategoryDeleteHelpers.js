@@ -2,6 +2,7 @@ import ProductCategoryDisplayModel from "../../models/ProductCategoryDisplayMode
 import ProductCategoryModel from "../../models/ProductCategoryModel.js";
 import ProductModel from "../../models/ProductModel.js";
 import { applyProductSearchBlobToSet } from "./applyProductSearchBlobToProductWrite.js";
+import { applyFulfillmentClassResetOnCategoryChange } from "./productFulfillmentClass.js";
 import { getProductCategoryDescendantIds } from "./getProductCategoryDescendantIds.js";
 import {
   resolveProductCategoryWriteFromId,
@@ -170,6 +171,7 @@ export const reassignProductsFromCategoryLeaf = async (
       categoryPathIds: categoryWrite.categoryPathIds,
       categoryBreadcrumbRu: categoryWrite.categoryBreadcrumbRu,
     };
+    applyFulfillmentClassResetOnCategoryChange($set, categoryWrite);
 
     applyProductSearchBlobToSet($set, {
       productName: product.productName,
@@ -236,6 +238,7 @@ export const detachProductsFromCategoryLeaf = async (doc) => {
       categoryPathIds: categoryWrite.categoryPathIds,
       categoryBreadcrumbRu: categoryWrite.categoryBreadcrumbRu,
     };
+    applyFulfillmentClassResetOnCategoryChange($set, categoryWrite);
 
     applyProductSearchBlobToSet($set, {
       productName: product.productName,

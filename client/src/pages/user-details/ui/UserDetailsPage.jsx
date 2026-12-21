@@ -22,6 +22,8 @@ import { UserProfileProductsList } from "../../../entities/user/ui/UserProfilePr
 import { UserProfilePurchasesList } from "../../../entities/user/ui/UserProfilePurchasesList.jsx";
 import { UserFollowButton } from "../../../entities/user-follow/ui/UserFollowButton.jsx";
 import { UserBlockProfileRow } from "../../../entities/user-block/ui/UserBlockProfileRow.jsx";
+import { ReportUgcModal } from "../../../entities/ugc-report/ui/ReportUgcModal.jsx";
+import { submitUserReport } from "../../../entities/ugc-report/api/ugcReportApi.js";
 import { UserVoteRatingForm } from "../../../entities/user-vote-rating/ui/UserVoteRatingForm.jsx";
 import {
   ADMIN_EDIT_USER_UI,
@@ -72,6 +74,7 @@ export function UserDetailsPage() {
     setStaffActionNotice,
   } = useUserDetailsPage();
 
+  const [isUserReportOpen, setIsUserReportOpen] = useState(false);
   const [isAdminEditOpen, setIsAdminEditOpen] = useState(false);
   const [isAdminDeleteOpen, setIsAdminDeleteOpen] = useState(false);
   const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
@@ -268,14 +271,29 @@ export function UserDetailsPage() {
           hidePhoneUntilReveal
           userId={userId}
           accountSectionFooter={
-            <UserBlockProfileRow
-              targetUserId={userId}
-              isBlockedByMe={user.isBlockedByMe === true}
-              isAuthorized={isAuthorized}
-              isSelf={false}
-              onRequestLogin={handleRequestLogin}
-              onBlockedChange={handleBlockChange}
-            />
+            <>
+              <UserBlockProfileRow
+                targetUserId={userId}
+                isBlockedByMe={user.isBlockedByMe === true}
+                isAuthorized={isAuthorized}
+                isSelf={false}
+                onRequestLogin={handleRequestLogin}
+                onBlockedChange={handleBlockChange}
+              />
+              <button
+                type="button"
+                className="app-btn app-btn--outline"
+                onClick={() => {
+                  if (!isAuthorized) {
+                    handleRequestLogin();
+                    return;
+                  }
+                  setIsUserReportOpen(true);
+                }}
+              >
+                Пожаловаться
+              </button>
+            </>
           }
         />
 
@@ -320,6 +338,14 @@ export function UserDetailsPage() {
         />
       </div>
 
+      <ReportUgcModal
+        isOpen={isUserReportOpen}
+        title="Пожаловаться на пользователя"
+        subtitle={user?.userName ?? ""}
+        onSubmit={(reportText) => submitUserReport(userId, reportText)}
+        onClose={() => setIsUserReportOpen(false)}
+        onSubmitted={() => setIsUserReportOpen(false)}
+      />
       <EditProfileModal
         isOpen={isAdminEditOpen}
         onClose={() => setIsAdminEditOpen(false)}

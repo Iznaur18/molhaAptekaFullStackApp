@@ -1,4 +1,9 @@
 import { apiClient } from "@/shared/api";
+import {
+  assertMobilePlatformFeature,
+  getMobilePlatformFeatureAccess,
+} from "@/shared/config/getMobilePlatformFeatureAccess";
+import { PLATFORM_FEATURE_BLOCKED_MESSAGE } from "@/shared/config/platformFeatureAccess";
 import { formatApiErrorMessage } from "@/shared/lib";
 
 /** Приз игры: скидка (%) ИЛИ товар за 0 ₽ (prizeProductId задан). */
@@ -75,6 +80,10 @@ export async function playLuckyBox(
   sellerId: string,
   boxIndex: number,
 ): Promise<LuckyBoxPlay | null> {
+  assertMobilePlatformFeature(
+    getMobilePlatformFeatureAccess().luckyBoxEnabled,
+    PLATFORM_FEATURE_BLOCKED_MESSAGE.luckyBox,
+  );
   try {
     const { data } = await apiClient.post(
       `/seller-lucky-box/seller/${encodeURIComponent(sellerId)}/play`,
@@ -134,6 +143,10 @@ export async function fetchMyLuckyBoxConfig(): Promise<MyLuckyBoxConfig | null> 
 export async function putMyLuckyBoxConfig(
   body: PutMyLuckyBoxConfigBody,
 ): Promise<MyLuckyBoxConfig | null> {
+  assertMobilePlatformFeature(
+    getMobilePlatformFeatureAccess().luckyBoxEnabled,
+    PLATFORM_FEATURE_BLOCKED_MESSAGE.luckyBox,
+  );
   try {
     const { data } = await apiClient.put("/seller-lucky-box/me/config", body);
     return (data?.data?.config as MyLuckyBoxConfig | undefined) ?? null;

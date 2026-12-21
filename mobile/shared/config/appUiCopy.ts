@@ -272,7 +272,8 @@ export const DELETE_ACCOUNT_UI = {
     "профиль и личные данные",
     "ваши товары и их просмотры",
     "оценки, отзывы и рейтинг",
-    "подписки, избранное и корзина",
+    "вопросы, сторис и заявки на подтверждение данных",
+    "подписки, избранное, корзина и список блокировок",
     "рекламные кампании",
   ],
   KEPT_TITLE: "Будет сохранено:",
@@ -1942,6 +1943,7 @@ export const MY_PROFILE_PAGE_UI = {
   TAB_INSTALLMENT_DISPUTES: "Споры",
   TAB_SUBSCRIPTIONS: "Подписки",
   TAB_WISHLIST: "Мои желания",
+  TAB_BLOCKED_USERS: "Заблокированные",
   TAB_PREMIUM: "Премиум",
   TAB_LOYALTY_POINTS: "Баллы",
   TAB_PARTNER_PROGRAM: "Партнёрская программа",
@@ -2406,6 +2408,8 @@ export const SELLER_PRODUCTS_LIMIT_MODAL_UI = {
   TITLE: "Лимит товаров",
   BODY_REGULAR: (limit: number, premiumLimit: number) =>
     `Достигнут лимит размещения товаров (${limit}). Увеличить лимит до ${premiumLimit} можно, оформив премиум.`,
+  BODY_REGULAR_IOS: (limit: number) =>
+    `Достигнут лимит размещения товаров (${limit}). Текущий лимит аккаунта: ${limit}.`,
   BODY_PREMIUM: (limit: number) =>
     `Достигнут максимальный лимит премиум (${limit} товаров). Чтобы разместить новый товар, удалите один из существующих.`,
   BODY_PERSONAL: (limit: number) =>
@@ -2433,6 +2437,8 @@ export const ACCOUNT_REQUIREMENT_MODAL_UI = {
       "Сторис и фон профиля",
     ],
     CTA: "Оформить премиум",
+    DESCRIPTION_IOS: "Действие доступно пользователям с активным премиумом.",
+    CTA_IOS: "Статус премиума",
   },
   "data-confirmation": {
     TITLE: "Нужен подтверждённый аккаунт",
@@ -3136,6 +3142,8 @@ export const CREATE_RAFFLE_MODAL_UI = {
 export const PREMIUM_PAGE_UI = {
   PAGE_ARIA: "Премиум",
   LOGIN_HINT: "Войдите, чтобы оформить премиум.",
+  LOGIN_HINT_IOS: "Войдите, чтобы посмотреть статус премиума.",
+  INACTIVE_IOS: "Премиум не активен",
   LOGIN_BUTTON: "Войти",
   LOADING: "Загрузка…",
   FETCH_FALLBACK: "Не удалось загрузить премиум",
@@ -3439,6 +3447,18 @@ export const SELLER_PERSONAL_CATEGORY_MODERATION_PAGE_UI = {
   REJECT_FALLBACK: "Не удалось отклонить заявку",
 } as const;
 
+export const BLOCKED_USERS_PAGE_UI = {
+  TITLE: "Заблокированные",
+  LOADING: "Загрузка списка…",
+  EMPTY: "Вы никого не блокировали.",
+  LOGIN: "Войдите, чтобы увидеть список блокировок.",
+  LOGIN_ACTION: "Войти",
+  LOAD_ERROR: "Не удалось загрузить список",
+  UNBLOCK: "Разблокировать",
+  UNBLOCK_ERROR: "Не удалось разблокировать",
+  UNKNOWN_USER: "Пользователь",
+} as const;
+
 export const PRODUCT_REPORTS_PAGE_UI = {
   TITLE: "Жалобы",
   COUNT: (count: number) => `${count} групп`,
@@ -3449,6 +3469,12 @@ export const PRODUCT_REPORTS_PAGE_UI = {
   EMPTY_BY_FILTER: "В выбранном разделе жалоб нет.",
   SECTION_PRODUCTS: "Товары",
   SECTION_STORIES: "Сторисы",
+  SECTION_REVIEWS: "Отзывы",
+  SECTION_QUESTIONS: "Вопросы",
+  SECTION_USERS: "Пользователи",
+  ACTION_HIDE_REVIEW: "Скрыть отзыв",
+  ACTION_HIDE_QUESTION: "Скрыть вопрос",
+  ACTION_CLOSE_USER: "Закрыть без блокировки",
   REPORTS_COUNT_LABEL: (count: number) => `Жалоб: ${count}`,
   REPORT_ITEM_META: (userName: string, dateText: string) => `${userName} · ${dateText}`,
   STAFF_NOTE_LABEL: "Комментарий staff",

@@ -152,11 +152,12 @@ export async function deletePublicUploadImageThumbnail(
     if (error?.code === "ENOENT") {
       return;
     }
-    logServerEvent("warn", {
+    logServerEvent("error", {
       event: "upload_image_thumbnail_delete_failed",
       filename: thumbnailFilename,
       error: toErrorMessage(error),
     });
+    throw error;
   }
 }
 

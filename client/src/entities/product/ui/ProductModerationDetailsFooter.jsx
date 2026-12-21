@@ -18,6 +18,8 @@ import "./ProductModerationDetailsFooter.css";
  *   hasOpenSales?: boolean;
  *   isBusy?: boolean;
  *   errorMessage?: string;
+ *   fulfillmentClass?: string;
+ *   onFulfillmentClassChange?: (value: string) => void;
  * }} props
  */
 export function ProductModerationDetailsFooter({
@@ -30,6 +32,8 @@ export function ProductModerationDetailsFooter({
   hasOpenSales = false,
   isBusy = false,
   errorMessage = "",
+  fulfillmentClass = "unknown",
+  onFulfillmentClassChange,
 }) {
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
 
@@ -43,6 +47,27 @@ export function ProductModerationDetailsFooter({
         <p className="product-moderation-details-footer__error" role="alert">
           {errorMessage}
         </p>
+      ) : null}
+      {typeof onFulfillmentClassChange === "function" ? (
+        <label className="product-moderation-details-footer__reject-label">
+          {PRODUCT_MODERATION_PAGE_UI.FULFILLMENT_CLASS_LABEL}
+          <select
+            className="product-moderation-details-footer__reject-input"
+            value={fulfillmentClass}
+            disabled={isBusy || isDeleteConfirmOpen}
+            onChange={(event) => onFulfillmentClassChange(event.target.value)}
+          >
+            <option value="unknown">
+              {PRODUCT_MODERATION_PAGE_UI.FULFILLMENT_CLASS_UNKNOWN}
+            </option>
+            <option value="physical">
+              {PRODUCT_MODERATION_PAGE_UI.FULFILLMENT_CLASS_PHYSICAL}
+            </option>
+            <option value="digital">
+              {PRODUCT_MODERATION_PAGE_UI.FULFILLMENT_CLASS_DIGITAL}
+            </option>
+          </select>
+        </label>
       ) : null}
       <label className="product-moderation-details-footer__reject-label">
         {PRODUCT_MODERATION_PAGE_UI.REJECT_COMMENT_LABEL}

@@ -64,6 +64,7 @@ const STATIC_PATH_ROUTES: Record<string, string> = {
   // Аккаунт
   "/subscriptions": "/hub/subscriptions",
   "/wishlist": "/hub/wishlist",
+  "/blocked-users": "/hub/blocked-users",
   "/notifications": "/notifications",
   "/data-confirmation": "/hub/data-confirmation",
   "/premium": "/hub/premium",

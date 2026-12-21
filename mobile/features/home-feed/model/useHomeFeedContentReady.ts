@@ -4,6 +4,7 @@ import { useViewerRegion } from "@/entities/region/model/ViewerRegionProvider";
 import { useAuthSessionQuery } from "@/entities/session/model/useAuthSessionQuery";
 import { useSiteHeaderBannerSlidesQuery } from "@/entities/site-header-banner/model/useSiteHeaderBannerSlidesQuery";
 import { useUserStoriesFeedQuery } from "@/entities/user-story/model/useUserStoriesFeedQuery";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 
 type HomeFeedContentReadyParams = {
   enabled: boolean;
@@ -30,7 +31,7 @@ export const useHomeFeedContentReady = ({
   });
   const storiesQuery = useUserStoriesFeedQuery(enabled);
   const rafflesQuery = useFeaturedRafflesQuery({
-    enabled,
+    enabled: enabled && getMobilePlatformFeatureAccess().rafflesEnabled,
     regionCode: viewerRegionCode,
   });
   const curatedListsQuery = useHomeCuratedProductListsQuery({

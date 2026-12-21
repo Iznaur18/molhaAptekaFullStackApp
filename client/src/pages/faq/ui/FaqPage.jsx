@@ -55,7 +55,7 @@ export function FaqPage() {
             <ul className="faq-page__list">
               {section.items.map((item) => {
                 const expanded = expandedId === item.id;
-                const href = linksByItemId.get(item.id) ?? null;
+                const href = linksByItemId.get(item.id) ?? item.href ?? null;
 
                 return (
                   <li

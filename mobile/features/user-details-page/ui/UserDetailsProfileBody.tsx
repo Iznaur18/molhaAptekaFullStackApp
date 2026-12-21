@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import type { ProfileRow } from "@/entities/user/lib/getUserProfileRows";
@@ -7,9 +8,12 @@ import { UserProfileInfoPanel } from "@/entities/user/ui/UserProfileInfoPanel";
 import { UserBlockProfileRow } from "@/entities/user-block/ui/UserBlockProfileRow";
 import { UserProfileProductsList } from "@/entities/user/ui/UserProfileProductsList";
 import { UserProfilePurchasesList } from "@/entities/user/ui/UserProfilePurchasesList";
+import { submitUserReport } from "@/entities/ugc-report/api/ugcReportApi";
+import { ReportUgcModal } from "@/features/ugc-report/ui/ReportUgcModal";
 import { USER_DETAILS_PAGE_UI } from "@/shared/config";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
 import { useUserDetailsPageStyles } from "@/shared/theme/profileChromeStyles";
+import { AppButton } from "@/shared/ui/AppButton";
 
 type UserDetailsProfileBodyProps = {
   user: Record<string, unknown>;
@@ -36,6 +40,7 @@ export const UserDetailsProfileBody = ({
 }: UserDetailsProfileBodyProps) => {
   const theme = useAppTheme();
   const styles = useUserDetailsPageStyles();
+  const [isUserReportOpen, setIsUserReportOpen] = useState(false);
 
   return (
     <View style={styles.profileBody}>
@@ -68,14 +73,33 @@ export const UserDetailsProfileBody = ({
         hidePhoneUntilReveal
         userId={userId}
         accountSectionFooter={
-          <UserBlockProfileRow
-            targetUserId={userId}
-            isBlockedByMe={user.isBlockedByMe === true}
-            isAuthorized={isAuthorized}
-            isSelf={false}
-            onRequestLogin={onRequestLogin}
-            onBlockedChange={onBlockedChange}
-          />
+          <>
+            <UserBlockProfileRow
+              targetUserId={userId}
+              isBlockedByMe={user.isBlockedByMe === true}
+              isAuthorized={isAuthorized}
+              isSelf={false}
+              onRequestLogin={onRequestLogin}
+              onBlockedChange={onBlockedChange}
+            />
+            <AppButton
+              label="Пожаловаться"
+              variant="outline"
+              onPress={() => {
+                if (!isAuthorized) {
+                  onRequestLogin();
+                  return;
+                }
+                setIsUserReportOpen(true);
+              }}
+            />
+            <ReportUgcModal
+              visible={isUserReportOpen}
+              title="Пожаловаться на пользователя"
+              onSubmit={(reportText) => submitUserReport(userId, reportText)}
+              onClose={() => setIsUserReportOpen(false)}
+            />
+          </>
         }
       />
     </View>

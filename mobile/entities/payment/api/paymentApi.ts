@@ -7,8 +7,14 @@ import {
 } from "@molha/api-contract";
 import { z } from "zod";
 
+import { assertIosExistingOrderPaymentAllowed } from "@/entities/order/lib/assertIosExistingOrderPaymentAllowed";
 import { apiClient, parseApiContractData } from "@/shared/api";
 import { PAYMENT_UI } from "@/shared/config";
+import {
+  assertMobilePlatformFeature,
+  getMobilePlatformFeatureAccess,
+} from "@/shared/config/getMobilePlatformFeatureAccess";
+import { PLATFORM_FEATURE_BLOCKED_MESSAGE } from "@/shared/config/platformFeatureAccess";
 import { formatApiErrorMessage } from "@/shared/lib";
 
 const myPaymentDataSchema = z.object({
@@ -56,7 +62,11 @@ export const createOrderPayment = async ({
   returnUrl: string;
 }) => {
   try {
-    const { data } = await apiClient.post(`/payments/order/${orderId}`, { returnUrl });
+    await assertIosExistingOrderPaymentAllowed(orderId);
+    const paymentPath = getMobilePlatformFeatureAccess().digitalGoodsCheckoutEnabled
+      ? `/payments/order/${orderId}`
+      : `/payments/order/${orderId}/ios-physical`;
+    const { data } = await apiClient.post(paymentPath, { returnUrl });
     return parseApiContractData(data, createdPaymentDataSchema).payment;
   } catch (error) {
     throw new Error(formatApiErrorMessage(error, PAYMENT_UI.CREATE_FALLBACK));
@@ -77,6 +87,10 @@ export const createLoyaltyPointsPayment = async ({
   returnUrl: string;
   idempotencyKey?: string;
 }) => {
+  assertMobilePlatformFeature(
+    getMobilePlatformFeatureAccess().loyaltyTopUpEnabled,
+    PLATFORM_FEATURE_BLOCKED_MESSAGE.loyaltyTopUp,
+  );
   try {
     const { data } = await apiClient.post("/payments/loyalty-points", {
       amountRub,

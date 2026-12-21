@@ -7,6 +7,8 @@ import { PRODUCT_QUESTION_TEXT_MAX_LENGTH } from "../model/constants.js";
 import { ProductQaSummary } from "./ProductQaSummary.jsx";
 import { ProductQuestionForm } from "./ProductQuestionForm.jsx";
 import { ProductQuestionListItem } from "./ProductQuestionListItem.jsx";
+import { ReportUgcModal } from "../../ugc-report/ui/ReportUgcModal.jsx";
+import { submitProductQuestionReport } from "../../ugc-report/api/ugcReportApi.js";
 
 import "./ProductQaSection.css";
 
@@ -42,6 +44,9 @@ export function ProductQaSection({
   const summary = summaryQuery.data ?? null;
   const [askError, setAskError] = useState("");
   const [answerError, setAnswerError] = useState("");
+  const [reportQuestionId, setReportQuestionId] = useState(
+    /** @type {string | null} */ (null),
+  );
 
   const handleAsk = async (text) => {
     setAskError("");
@@ -171,6 +176,14 @@ export function ProductQaSection({
                 isAnswerPending={answerMutation.isPending}
                 isActionPending={isActionPending}
                 answerError={answerError}
+                canReport={isAuthorized}
+                onReport={(questionId) => {
+                  if (!isAuthorized) {
+                    onRequestLogin();
+                    return;
+                  }
+                  setReportQuestionId(questionId);
+                }}
               />
             </li>
           ))}
@@ -187,6 +200,16 @@ export function ProductQaSection({
           {isLoadingMore ? PRODUCT_QA_UI.LOADING : PRODUCT_QA_UI.LOAD_MORE}
         </button>
       ) : null}
+
+      <ReportUgcModal
+        isOpen={Boolean(reportQuestionId)}
+        title="Пожаловаться на вопрос"
+        onSubmit={(reportText) =>
+          submitProductQuestionReport(productId, String(reportQuestionId), reportText)
+        }
+        onClose={() => setReportQuestionId(null)}
+        onSubmitted={() => setReportQuestionId(null)}
+      />
     </section>
   );
 }

@@ -2,6 +2,7 @@ import { createAsyncRouter } from "../utils/createAsyncRouter.js";
 
 import {
   makeOrderController,
+  getIosPhysicalPaymentEligibilityController,
   postShippingEstimateController,
   postCdekQuoteController,
   getCdekDeliveryPointsController,
@@ -60,6 +61,7 @@ import {
   cdekReceptionPointsValidation,
   cdekIntakeValidation,
   updateOrderStatusValidation,
+  iosPhysicalPaymentValidation,
   getAllOrdersValidation,
   getMyOrdersValidation,
   getMySalesValidation,
@@ -229,6 +231,12 @@ router.post(
   orderCreateRateLimiter,
   makeOrderValidation,
   makeOrderController,
+);
+router.get(
+  "/:orderId/ios-physical-payment",
+  checkAuthMW,
+  iosPhysicalPaymentValidation,
+  getIosPhysicalPaymentEligibilityController,
 );
 router.patch(
   "/:orderId/status",

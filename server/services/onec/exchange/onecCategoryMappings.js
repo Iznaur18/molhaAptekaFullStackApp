@@ -8,11 +8,13 @@ import {
   ProductCategoryModel,
 } from "../../../models/index.js";
 import { resolveProductCategoryWriteFromId } from "../../product/resolveProductCategoryWrite.js";
+import { resolveInitialProductFulfillmentClass } from "../../product/productFulfillmentClass.js";
 
 /** Категория сайта не выбрана — товар не должен попасть в каталог. */
 export const UNCATEGORIZED_CATEGORY_WRITE = Object.freeze({
   productCategoryId: null,
   categoryPathIds: [],
+  categoryPathSlugs: [],
   categoryBreadcrumbRu: "",
   productCategory: UNCATEGORIZED_PRODUCT_CATEGORY_SLUG,
   productDealType: CATEGORY_DEAL_TYPE_DEFAULT,
@@ -292,11 +294,27 @@ export async function remapOneCProductsForSeller(sellerId) {
         }
       : false;
 
+    const initialClass = resolveInitialProductFulfillmentClass(categoryWrite);
+    const categoryChangedFilter = categoryWrite.productCategoryId
+      ? {
+          $or: [
+            { productCategoryId: { $ne: categoryWrite.productCategoryId } },
+            { productCategory: { $ne: categoryWrite.productCategory } },
+          ],
+        }
+      : {
+          $or: [
+            { productCategoryId: { $ne: null } },
+            { productCategory: { $ne: categoryWrite.productCategory } },
+          ],
+        };
+
     const result = await ProductModel.updateMany(
       {
         productSeller: sellerId,
         productFromOneC: true,
         product1cGroupId: groupId,
+        ...categoryChangedFilter,
       },
       [
         {
@@ -310,6 +328,12 @@ export async function remapOneCProductsForSeller(sellerId) {
             categoryBreadcrumbRu: { $literal: categoryWrite.categoryBreadcrumbRu },
             productIsAvailable: availability,
             productOutOfStock: { $lte: ["$productStockQuantity", 0] },
+            productFulfillmentClass: initialClass.productFulfillmentClass,
+            productFulfillmentClassSource: initialClass.productFulfillmentClassSource,
+            productFulfillmentClassConfirmedAt:
+              initialClass.productFulfillmentClassConfirmedAt,
+            productFulfillmentClassConfirmedBy: null,
+            productFulfillmentClassConfirmedHash: "",
           },
         },
       ],

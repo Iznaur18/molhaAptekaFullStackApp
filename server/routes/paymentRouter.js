@@ -1,6 +1,7 @@
 import {
   createLoyaltyPointsPaymentController,
   createOrderPaymentController,
+  createIosPhysicalOrderPaymentController,
   createPlatformServicePaymentController,
   createUsersMonthlyDonationPaymentController,
   getMyPaymentController,
@@ -45,6 +46,13 @@ router.post(
   checkAuthMW,
   orderPaymentValidation,
   createOrderPaymentController,
+);
+
+router.post(
+  "/order/:orderId/ios-physical",
+  checkAuthMW,
+  orderPaymentValidation,
+  createIosPhysicalOrderPaymentController,
 );
 
 router.post(

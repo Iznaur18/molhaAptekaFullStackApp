@@ -71,6 +71,7 @@ const PROFILE_NAV_SECTION_TONE_MAP = {
   "installment-sales": "slate",
   subscriptions: "purple",
   wishlist: "red",
+  "blocked-users": "slate",
   "data-confirmation": "green",
   premium: "amber",
   "loyalty-points": "red",

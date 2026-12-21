@@ -1,5 +1,4 @@
-import { deleteUploadFileByUrl } from "../upload/deleteUploadFileByUrl.js";
-import { logServerEvent } from "../../utils/logServerEvent.js";
+import { releaseReplacedUploadFile } from "../upload/safelyReleaseUploadFile.js";
 
 const UPLOAD_ASSET_PATH_RE = /\/uploads\/[^?#]+/i;
 
@@ -17,19 +16,21 @@ export const isManagedAppIntroUploadUrl = (url) => {
 /**
  * @param {string | null | undefined} previousUrl
  * @param {string | null | undefined} nextUrl
+ * @param {string | null | undefined} ownerUserId
  */
-export const cleanupReplacedAppIntroMedia = async (previousUrl, nextUrl) => {
+export const cleanupReplacedAppIntroMedia = async (
+  previousUrl,
+  nextUrl,
+  ownerUserId = null,
+) => {
   const prev = String(previousUrl ?? "").trim();
   const next = String(nextUrl ?? "").trim();
   if (!prev || prev === next || !isManagedAppIntroUploadUrl(prev)) {
     return;
   }
-  try {
-    await deleteUploadFileByUrl(prev);
-  } catch (error) {
-    logServerEvent("error", {
-      event: "cleanupreplacedappintromedia",
-      error: error instanceof Error ? error.message : String(error),
-    });
-  }
+  await releaseReplacedUploadFile({
+    previousUrl: prev,
+    nextUrl: next,
+    ownerUserId,
+  });
 };

@@ -147,6 +147,7 @@ export async function approveSellerPersonalCategoryCampaign({
     await cleanupReplacedSellerPersonalCategoryImage(
       existingCategory?.imageUrl,
       saved.imageUrl,
+      String(campaign.sellerId),
     );
 
     return {
@@ -387,7 +388,11 @@ export async function deleteSellerPersonalCategoryCampaignByStaff({ campaignId }
   });
 
   if (category?.imageUrl) {
-    await cleanupReplacedSellerPersonalCategoryImage(category.imageUrl, null);
+    await cleanupReplacedSellerPersonalCategoryImage(
+      category.imageUrl,
+      null,
+      String(campaign.sellerId),
+    );
   }
 
   await notifySellerPersonalCategoryDeletedByStaff(campaign);

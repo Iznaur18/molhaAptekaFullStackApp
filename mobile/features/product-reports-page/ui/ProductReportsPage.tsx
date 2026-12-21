@@ -9,6 +9,8 @@ import { ProductReportGroupCard } from "@/entities/product-report/ui/ProductRepo
 import { usePendingProductReportsQuery } from "@/entities/product-report/model/useProductReportStaffMutations";
 import { usePendingUserStoryReportsQuery } from "@/entities/user-story/model/useUserStoryReportStaffMutations";
 import { UserStoryReportGroupCard } from "@/entities/user-story/ui/UserStoryReportGroupCard";
+import { usePendingUgcReportsQuery } from "@/entities/ugc-report/model/usePendingUgcReportsQuery";
+import { UgcReportGroupCard } from "@/entities/ugc-report/ui/UgcReportGroupCard";
 import { ProductReportsToolbar } from "@/features/product-reports-page/ui/ProductReportsToolbar";
 import { useProfileAccountNestedListScroll } from "@/features/profile-tab/model/ProfileAccountScrollContext";
 import { ProfileMobileNavSheet } from "@/features/profile-tab/ui/ProfileMobileNavSheet";
@@ -24,7 +26,7 @@ import { useScreenLayout } from "@/shared/model/useScreenLayout";
 import { useProductReportsPageStyles } from "@/shared/theme/productReportsPageStyles";
 import { ScreenErrorState } from "@/shared/ui/ScreenStates";
 
-type SectionFilter = "" | "products" | "stories";
+type SectionFilter = "" | "products" | "stories" | "reviews" | "questions" | "users";
 
 export const ProductReportsPage = () => {
   const router = useRouter();
@@ -35,35 +37,64 @@ export const ProductReportsPage = () => {
   const queryClient = useQueryClient();
   const productReportsQuery = usePendingProductReportsQuery();
   const storyReportsQuery = usePendingUserStoryReportsQuery();
+  const ugcReportsQuery = usePendingUgcReportsQuery();
   const [navSheetVisible, setNavSheetVisible] = useState(false);
   const [sectionFilter, setSectionFilter] = useState<SectionFilter>("");
 
   const productGroups = productReportsQuery.data?.groups ?? [];
   const storyGroups = storyReportsQuery.data?.groups ?? [];
-  const totalGroupsCount = productGroups.length + storyGroups.length;
-  const visibleProductGroups = sectionFilter === "stories" ? [] : productGroups;
-  const visibleStoryGroups = sectionFilter === "products" ? [] : storyGroups;
-  const visibleGroupsCount = visibleProductGroups.length + visibleStoryGroups.length;
-  const isLoading = productReportsQuery.isPending || storyReportsQuery.isPending;
-  const queryError = productReportsQuery.error ?? storyReportsQuery.error;
-  const isEmpty = productGroups.length === 0 && storyGroups.length === 0;
+  const ugcGroups = ugcReportsQuery.data?.groups ?? [];
+  const reviewGroups = ugcGroups.filter((group) => group.targetType === "review");
+  const questionGroups = ugcGroups.filter((group) => group.targetType === "question");
+  const userGroups = ugcGroups.filter((group) => group.targetType === "user");
+  const totalGroupsCount = productGroups.length + storyGroups.length + ugcGroups.length;
+  const visibleProductGroups =
+    sectionFilter && sectionFilter !== "products" ? [] : productGroups;
+  const visibleStoryGroups =
+    sectionFilter && sectionFilter !== "stories" ? [] : storyGroups;
+  const visibleReviewGroups =
+    sectionFilter && sectionFilter !== "reviews" ? [] : reviewGroups;
+  const visibleQuestionGroups =
+    sectionFilter && sectionFilter !== "questions" ? [] : questionGroups;
+  const visibleUserGroups =
+    sectionFilter && sectionFilter !== "users" ? [] : userGroups;
+  const visibleGroupsCount =
+    visibleProductGroups.length +
+    visibleStoryGroups.length +
+    visibleReviewGroups.length +
+    visibleQuestionGroups.length +
+    visibleUserGroups.length;
+  const isLoading =
+    productReportsQuery.isPending ||
+    storyReportsQuery.isPending ||
+    ugcReportsQuery.isPending;
+  const queryError =
+    productReportsQuery.error ?? storyReportsQuery.error ?? ugcReportsQuery.error;
+  const isEmpty =
+    productGroups.length === 0 && storyGroups.length === 0 && ugcGroups.length === 0;
 
   useFocusEffect(
     useCallback(() => {
       void productReportsQuery.refetch();
       void storyReportsQuery.refetch();
-    }, [productReportsQuery.refetch, storyReportsQuery.refetch]),
+      void ugcReportsQuery.refetch();
+    }, [
+      productReportsQuery.refetch,
+      storyReportsQuery.refetch,
+      ugcReportsQuery.refetch,
+    ]),
   );
 
   const reloadQueue = useCallback(async () => {
     await Promise.all([
       productReportsQuery.refetch(),
       storyReportsQuery.refetch(),
+      ugcReportsQuery.refetch(),
       queryClient.invalidateQueries({
         queryKey: [...staffBadgeQueryKeys.all, "product-reports"],
       }),
     ]);
-  }, [productReportsQuery, storyReportsQuery, queryClient]);
+  }, [productReportsQuery, storyReportsQuery, ugcReportsQuery, queryClient]);
 
   const emptyMessage = useMemo(() => {
     if (totalGroupsCount === 0) {
@@ -159,7 +190,11 @@ export const ProductReportsPage = () => {
         accessibilityLabel={PRODUCT_REPORTS_PAGE_UI.TITLE}
         refreshControl={
           <ThemedRefreshControl
-            refreshing={productReportsQuery.isFetching || storyReportsQuery.isFetching}
+            refreshing={
+              productReportsQuery.isFetching ||
+              storyReportsQuery.isFetching ||
+              ugcReportsQuery.isFetching
+            }
             onRefresh={() => reloadQueue()}
           />
         }
@@ -225,6 +260,35 @@ export const ProductReportsPage = () => {
                 </View>
               </View>
             ) : null}
+
+            {(
+              [
+                [PRODUCT_REPORTS_PAGE_UI.SECTION_REVIEWS, visibleReviewGroups],
+                [PRODUCT_REPORTS_PAGE_UI.SECTION_QUESTIONS, visibleQuestionGroups],
+                [PRODUCT_REPORTS_PAGE_UI.SECTION_USERS, visibleUserGroups],
+              ] as Array<[string, typeof visibleReviewGroups]>
+            ).map(([title, groups]) =>
+              groups.length > 0 ? (
+                <View
+                  key={String(title)}
+                  style={styles.section}
+                  accessibilityLabel={String(title)}
+                >
+                  <Text style={styles.sectionTitle}>{title}</Text>
+                  <View style={styles.list}>
+                    {groups.map((group) => (
+                      <UgcReportGroupCard
+                        key={`${group.targetType}:${group.targetId}`}
+                        group={group}
+                        onResolved={() => {
+                          void reloadQueue();
+                        }}
+                      />
+                    ))}
+                  </View>
+                </View>
+              ) : null,
+            )}
           </>
         )}
       </ScrollView>

@@ -37,6 +37,7 @@ import {
   LazyPopularProductsAdminPage,
   LazySubscriptionsPage,
   LazyWishlistPage,
+  LazyBlockedUsersPage,
 } from "./lazyAppShellPages.js";
 import { IS_ONEC_INTEGRATION_ENABLED } from "../../../pages/onec-integration/model/isOneCIntegrationEnabled.js";
 
@@ -179,6 +180,14 @@ export function renderProfileTabPanel(mainView, props) {
           currentUserId={currentUserId}
           isPremiumUser={isPremiumUser}
           onRequestLogin={onRequestLogin}
+        />
+      );
+    case "blocked-users":
+      return (
+        <LazyBlockedUsersPage
+          isAuthorized={isAuthorized}
+          onRequestLogin={onRequestLogin}
+          onUserClick={onSellerNameClick}
         />
       );
     case "my-orders":

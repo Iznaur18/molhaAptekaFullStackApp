@@ -16,6 +16,7 @@ import { AppError } from "../../errors/AppError.js";
 import { formatLogError, logServerEvent } from "../../utils/logServerEvent.js";
 import { attachReferralAttribution } from "../referral/attachReferralAttribution.js";
 import { ensureUserReferralCode } from "../referral/ensureUserReferralCode.js";
+import { withCoordinatedMediaLinks } from "../upload/withCoordinatedMediaLinks.js";
 import {
   deliverEmailVerification,
   generateEmailVerificationCode,
@@ -114,22 +115,26 @@ export async function createPendingRegistration(fields) {
   const userPhoneNumber =
     typeof rawPhone === "string" && rawPhone.trim() ? rawPhone.trim() : null;
 
-  const pending = await PendingRegistrationModel.findOneAndUpdate(
-    { email },
-    {
-      $set: {
-        ...restFields,
-        ...(userPhoneNumber ? { userPhoneNumber } : {}),
-        channel: "email",
-        email,
-        referralCode,
-        codeHash,
-        codeAttemptCount: 0,
-        expiresAt,
-      },
-      ...(userPhoneNumber ? {} : { $unset: { userPhoneNumber: "" } }),
-    },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+  const pending = await withCoordinatedMediaLinks(
+    [fields.userAvatarUrl, fields.userBackgroundUrl],
+    (session) =>
+      PendingRegistrationModel.findOneAndUpdate(
+        { email },
+        {
+          $set: {
+            ...restFields,
+            ...(userPhoneNumber ? { userPhoneNumber } : {}),
+            channel: "email",
+            email,
+            referralCode,
+            codeHash,
+            codeAttemptCount: 0,
+            expiresAt,
+          },
+          ...(userPhoneNumber ? {} : { $unset: { userPhoneNumber: "" } }),
+        },
+        { upsert: true, new: true, setDefaultsOnInsert: true, session },
+      ),
   );
 
   await deliverEmailVerification({ email, userName: fields.userName, code });
@@ -181,21 +186,25 @@ export async function createPendingPhoneRegistration(fields) {
     .toUpperCase();
   const referralCode = referralCodeRaw || null;
 
-  const pending = await PendingRegistrationModel.findOneAndUpdate(
-    { userPhoneNumber },
-    {
-      $set: {
-        ...fields,
-        channel: "phone",
-        userPhoneNumber,
-        referralCode,
-        codeHash,
-        codeAttemptCount: 0,
-        expiresAt,
-      },
-      $unset: { email: "" },
-    },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+  const pending = await withCoordinatedMediaLinks(
+    [fields.userAvatarUrl, fields.userBackgroundUrl],
+    (session) =>
+      PendingRegistrationModel.findOneAndUpdate(
+        { userPhoneNumber },
+        {
+          $set: {
+            ...fields,
+            channel: "phone",
+            userPhoneNumber,
+            referralCode,
+            codeHash,
+            codeAttemptCount: 0,
+            expiresAt,
+          },
+          $unset: { email: "" },
+        },
+        { upsert: true, new: true, setDefaultsOnInsert: true, session },
+      ),
   );
 
   await deliverPhoneVerificationSms({ phoneNumber: userPhoneNumber, code });
@@ -296,36 +305,41 @@ export async function confirmPendingRegistration(registrationId, rawCode) {
       ? pending.userPhoneNumber
       : undefined;
 
-  const doc = new UserModel({
-    ...(pending.email ? { email: pending.email } : {}),
-    passwordHash: pending.passwordHash,
-    userName: pending.userName,
-    ...(phone ? { userPhoneNumber: phone } : {}),
-    userAvatarUrl: pending.userAvatarUrl,
-    userBackgroundUrl: pending.userBackgroundUrl,
-    isEmailVerified: !isPhoneChannel && Boolean(pending.email),
-    isPhoneVerified: Boolean(isPhoneChannel && phone),
-    ...(pending.userBirthDate ? { userBirthDate: pending.userBirthDate } : {}),
-    ...(pending.userGender ? { userGender: pending.userGender } : {}),
-    ...(typeof pending.notificationsEnabled === "boolean"
-      ? { notificationsEnabled: pending.notificationsEnabled }
-      : {}),
-    ...(pending.userAddress
-      ? {
-          userAddress: pending.userAddress,
-          userAddressFlat: pending.userAddressFlat,
-          userAddressFiasId: pending.userAddressFiasId,
-          userAddressGeo: pending.userAddressGeo,
-        }
-      : {}),
-    ...(registrationAttribution
-      ? { marketingAttribution: registrationAttribution }
-      : {}),
-  });
-
   let user;
   try {
-    user = await doc.save();
+    user = await withCoordinatedMediaLinks(
+      [pending.userAvatarUrl, pending.userBackgroundUrl],
+      async (session) => {
+        const doc = new UserModel({
+          ...(pending.email ? { email: pending.email } : {}),
+          passwordHash: pending.passwordHash,
+          userName: pending.userName,
+          ...(phone ? { userPhoneNumber: phone } : {}),
+          userAvatarUrl: pending.userAvatarUrl,
+          userBackgroundUrl: pending.userBackgroundUrl,
+          isEmailVerified: !isPhoneChannel && Boolean(pending.email),
+          isPhoneVerified: Boolean(isPhoneChannel && phone),
+          ...(pending.userBirthDate ? { userBirthDate: pending.userBirthDate } : {}),
+          ...(pending.userGender ? { userGender: pending.userGender } : {}),
+          ...(typeof pending.notificationsEnabled === "boolean"
+            ? { notificationsEnabled: pending.notificationsEnabled }
+            : {}),
+          ...(pending.userAddress
+            ? {
+                userAddress: pending.userAddress,
+                userAddressFlat: pending.userAddressFlat,
+                userAddressFiasId: pending.userAddressFiasId,
+                userAddressGeo: pending.userAddressGeo,
+              }
+            : {}),
+          ...(registrationAttribution
+            ? { marketingAttribution: registrationAttribution }
+            : {}),
+        });
+        await doc.save({ session });
+        return doc;
+      },
+    );
   } catch (saveError) {
     // гонка: между проверкой и save() кто-то успел занять email/ник
     if (saveError?.code === 11000) {

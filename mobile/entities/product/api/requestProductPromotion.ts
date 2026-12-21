@@ -1,5 +1,10 @@
 import { apiClient } from "@/shared/api";
 import { API_CLIENT_UI } from "@/shared/config";
+import {
+  assertMobilePlatformFeature,
+  getMobilePlatformFeatureAccess,
+} from "@/shared/config/getMobilePlatformFeatureAccess";
+import { PLATFORM_FEATURE_BLOCKED_MESSAGE } from "@/shared/config/platformFeatureAccess";
 import { formatApiErrorMessage } from "@/shared/lib";
 
 export type ProductPromotionPaymentMethod = "sbp" | "points";
@@ -15,6 +20,10 @@ export const requestProductPromotion = async (
   productId: string,
   body: RequestProductPromotionBody,
 ) => {
+  assertMobilePlatformFeature(
+    getMobilePlatformFeatureAccess().productPromotionPurchaseEnabled,
+    PLATFORM_FEATURE_BLOCKED_MESSAGE.productPromotion,
+  );
   try {
     const { data } = await apiClient.post(
       `/product/${productId}/promotions/request`,

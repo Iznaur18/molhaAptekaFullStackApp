@@ -19,6 +19,7 @@ import {
 import { InsufficientLoyaltyPointsError } from "../loyalty/loyaltyPointsSpend.js";
 import { runInTransaction, withMongoSession } from "../../utils/mongoTransaction.js";
 import { quoteAndConsumePromoReturnStreakAmount } from "../promo-return-streak/index.js";
+import { claimMediaLinksForWrite } from "../upload/claimMediaLinksForWrite.js";
 
 export async function getSiteHeaderBannerCampaignConfig() {
   return getSiteHeaderBannerCampaignConfigPayload();
@@ -69,6 +70,7 @@ export async function submitSiteHeaderBannerCampaign({ userId, body }) {
           amount: quoted.amount,
           session,
         });
+        await claimMediaLinksForWrite(session, [payload.imageUrl]);
 
         const [campaign] = await SiteHeaderBannerCampaignModel.create(
           [

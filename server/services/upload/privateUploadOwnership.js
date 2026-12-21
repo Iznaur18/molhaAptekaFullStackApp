@@ -1,25 +1,33 @@
+import { PUBLIC_UPLOAD_OWNER_SAVE_FAILED_MESSAGE } from "../../constants/publicUploadConstants.js";
 import { AppError } from "../../errors/AppError.js";
 import { PrivateUploadModel } from "../../models/index.js";
 import { logServerEvent } from "../../utils/logServerEvent.js";
 import { parsePrivateUploadFilenameFromUrl } from "./privateUploadPaths.js";
 
 /**
- * Запоминает, кто загрузил приватный файл.
- *
- * Не критично для самой загрузки: если запись не легла, файл всё равно
- * сохранён — просто сослаться на него в заявке потом не выйдет.
+ * Запоминает, кто загрузил приватный файл. Без записи владельца загрузка неуспешна.
  *
  * @param {{ filename: string; uploaderId: string; purpose: string }} input
  */
 export async function rememberPrivateUploadOwner({ filename, uploaderId, purpose }) {
+  if (!filename || !uploaderId) {
+    throw new AppError(500, PUBLIC_UPLOAD_OWNER_SAVE_FAILED_MESSAGE);
+  }
   try {
-    await PrivateUploadModel.create({ filename, uploaderId, purpose });
+    await PrivateUploadModel.create({
+      filename,
+      uploaderId,
+      purpose,
+      status: "active",
+      linkSeq: 0,
+    });
   } catch (error) {
     logServerEvent("error", {
       event: "private_upload_owner_not_saved",
       filename: String(filename),
       error: error instanceof Error ? error.message : String(error),
     });
+    throw new AppError(500, PUBLIC_UPLOAD_OWNER_SAVE_FAILED_MESSAGE);
   }
 }
 

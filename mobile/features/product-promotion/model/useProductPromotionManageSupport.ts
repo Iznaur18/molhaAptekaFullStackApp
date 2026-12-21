@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { useMyRaffleQuery } from "@/entities/raffle/model/useMyRaffleQuery";
 import { useSetProductRaffleParticipationMutation } from "@/entities/raffle/model/useSetProductRaffleParticipationMutation";
 import { API_CLIENT_UI } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 
 type CatalogProduct = Record<string, unknown> & { _id: string };
 
@@ -24,7 +25,9 @@ export const useProductPromotionManageSupport = ({
   const [raffleParticipationPendingProductId, setRaffleParticipationPendingProductId] =
     useState<string | null>(null);
 
-  const sellerRaffleActive = myRaffleQuery.data?.raffle?.status === "active";
+  const sellerRaffleActive =
+    getMobilePlatformFeatureAccess().rafflesEnabled &&
+    myRaffleQuery.data?.raffle?.status === "active";
   const productId = product?._id != null ? String(product._id) : null;
 
   const handleToggleRaffleParticipation = useCallback(

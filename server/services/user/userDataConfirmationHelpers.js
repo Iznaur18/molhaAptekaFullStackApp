@@ -20,6 +20,7 @@ import { normalizeStoredUploadUrl } from "../upload/buildPublicUploadUrl.js";
 import { parsePrivateUploadFilenameFromUrl } from "../upload/privateUploadPaths.js";
 import { buildPrivateUploadApiUrl } from "../upload/privateUploadPaths.js";
 import { isForeignPrivateUpload } from "../upload/privateUploadOwnership.js";
+import { withCoordinatedMediaLinks } from "../upload/withCoordinatedMediaLinks.js";
 import {
   openPassportStored,
   recordPassportVaultAccess,
@@ -126,11 +127,18 @@ export const submitDataConfirmationRequest = async ({
   }
 
   try {
-    await UserDataConfirmationRequestModel.create({
-      userId,
-      passport: sealPassportPlain(passport),
-      passportSelfiePhotoUrl,
-    });
+    await withCoordinatedMediaLinks([passportSelfiePhotoUrl], (session) =>
+      UserDataConfirmationRequestModel.create(
+        [
+          {
+            userId,
+            passport: sealPassportPlain(passport),
+            passportSelfiePhotoUrl,
+          },
+        ],
+        { session },
+      ),
+    );
   } catch (error) {
     if (error?.code === 11000) {
       throw new AppError(409, USER_DATA_CONFIRMATION_ALREADY_PENDING_MESSAGE);

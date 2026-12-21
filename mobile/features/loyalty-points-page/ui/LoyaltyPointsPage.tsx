@@ -41,6 +41,8 @@ import {
   MY_PROFILE_PAGE_UI,
   PAYMENT_UI,
 } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
+import { PLATFORM_FEATURE_BLOCKED_MESSAGE } from "@/shared/config/platformFeatureAccess";
 import { rublesToLoyaltyPoints } from "@/shared/config/loyaltyPointsConstants";
 import { formatApiErrorMessage } from "@/shared/lib";
 import { pluralizeRuBall } from "@/shared/lib/pluralizeRuBall";
@@ -143,6 +145,10 @@ export const LoyaltyPointsPage = () => {
   const handlePurchaseSubmit = async () => {
     setComingSoonMessage("");
     setPaymentError("");
+    if (!getMobilePlatformFeatureAccess().loyaltyTopUpEnabled) {
+      setPaymentError(PLATFORM_FEATURE_BLOCKED_MESSAGE.loyaltyTopUp);
+      return;
+    }
     if (purchaseAmountRub == null) {
       setPurchaseValidationError(LOYALTY_POINTS_PAGE_UI.PURCHASE_AMOUNT_MIN(1));
       return;
@@ -272,6 +278,13 @@ export const LoyaltyPointsPage = () => {
   }
 
   const balance = statusQuery.data?.loyaltyPointsBalance ?? 0;
+  const loyaltyTopUpEnabled = getMobilePlatformFeatureAccess().loyaltyTopUpEnabled;
+  const loyaltyUses = loyaltyTopUpEnabled
+    ? LOYALTY_POINTS_PAGE_UI.USES
+    : [
+        "Бонус за покупку у продавца (поле на товаре)",
+        "Оплата подтверждённых физических товаров",
+      ];
   const canSubmitPurchase =
     purchaseAmountRub != null &&
     purchaseAmountRub >= LOYALTY_POINTS_PURCHASE_MIN_RUB &&
@@ -320,82 +333,86 @@ export const LoyaltyPointsPage = () => {
             </View>
           </View>
 
-          <View style={styles.purchase}>
-            <Text style={styles.purchaseTitle}>
-              {LOYALTY_POINTS_PAGE_UI.PURCHASE_SECTION}
-            </Text>
-            <Text style={styles.purchaseLabel}>
-              {LOYALTY_POINTS_PAGE_UI.PURCHASE_AMOUNT_LABEL}
-            </Text>
-            <TextInput
-              style={styles.purchaseInput}
-              value={purchaseAmountInput}
-              onChangeText={handlePurchaseAmountChange}
-              keyboardType="number-pad"
-              inputMode="numeric"
-              placeholder={String(LOYALTY_POINTS_PURCHASE_MIN_RUB)}
-              placeholderTextColor={theme.colors.textMuted}
-              // `invalid` — web-only (react-native-web → aria-invalid); RN-типы его не знают.
-              accessibilityState={
-                {
-                  invalid: Boolean(purchaseValidationError),
-                } as unknown as AccessibilityState
-              }
-            />
-            <Text style={styles.purchaseHint}>
-              {LOYALTY_POINTS_PAGE_UI.PURCHASE_AMOUNT_HINT}
-            </Text>
-            {purchasePointsPreview > 0 ? (
-              <Text style={styles.purchasePreview}>
-                {LOYALTY_POINTS_PAGE_UI.PURCHASE_POINTS_PREVIEW(purchasePointsPreview)}
+          {loyaltyTopUpEnabled ? (
+            <View style={styles.purchase}>
+              <Text style={styles.purchaseTitle}>
+                {LOYALTY_POINTS_PAGE_UI.PURCHASE_SECTION}
               </Text>
-            ) : null}
-            {purchaseValidationError ? (
-              <Text style={styles.purchaseError} accessibilityRole="alert">
-                {purchaseValidationError}
+              <Text style={styles.purchaseLabel}>
+                {LOYALTY_POINTS_PAGE_UI.PURCHASE_AMOUNT_LABEL}
               </Text>
-            ) : null}
-            <AppButton
-              label={
-                createPaymentMutation.isPending
-                  ? LOYALTY_POINTS_PAGE_UI.PAY_REDIRECT
-                  : LOYALTY_POINTS_PAGE_UI.BUY
-              }
-              variant="primary"
-              style={styles.buyButton}
-              onPress={() => {
-                void handlePurchaseSubmit();
-              }}
-              disabled={!canSubmitPurchase}
-            />
-            {comingSoonMessage ? (
-              <Text style={styles.soon} accessibilityRole="text">
-                {comingSoonMessage}
+              <TextInput
+                style={styles.purchaseInput}
+                value={purchaseAmountInput}
+                onChangeText={handlePurchaseAmountChange}
+                keyboardType="number-pad"
+                inputMode="numeric"
+                placeholder={String(LOYALTY_POINTS_PURCHASE_MIN_RUB)}
+                placeholderTextColor={theme.colors.textMuted}
+                // `invalid` — web-only (react-native-web → aria-invalid); RN-типы его не знают.
+                accessibilityState={
+                  {
+                    invalid: Boolean(purchaseValidationError),
+                  } as unknown as AccessibilityState
+                }
+              />
+              <Text style={styles.purchaseHint}>
+                {LOYALTY_POINTS_PAGE_UI.PURCHASE_AMOUNT_HINT}
               </Text>
-            ) : null}
-            {paymentError ? (
-              <Text style={styles.purchaseError} accessibilityRole="alert">
-                {paymentError}
-              </Text>
-            ) : null}
-            {watchedPayment?.status === "created" ? (
-              <Text style={styles.soon} accessibilityRole="text">
-                {LOYALTY_POINTS_PAGE_UI.PAY_PENDING}
-              </Text>
-            ) : null}
-            {watchedPayment?.status === "succeeded" ? (
-              <Text style={styles.soon} accessibilityRole="text">
-                {LOYALTY_POINTS_PAGE_UI.PAY_SUCCESS(
-                  watchedPayment.creditedPoints ?? purchasePointsPreview,
-                )}
-              </Text>
-            ) : null}
-            {watchedPayment?.status === "canceled" ? (
-              <Text style={styles.purchaseError} accessibilityRole="alert">
-                {LOYALTY_POINTS_PAGE_UI.PAY_CANCELED}
-              </Text>
-            ) : null}
-          </View>
+              {purchasePointsPreview > 0 ? (
+                <Text style={styles.purchasePreview}>
+                  {LOYALTY_POINTS_PAGE_UI.PURCHASE_POINTS_PREVIEW(
+                    purchasePointsPreview,
+                  )}
+                </Text>
+              ) : null}
+              {purchaseValidationError ? (
+                <Text style={styles.purchaseError} accessibilityRole="alert">
+                  {purchaseValidationError}
+                </Text>
+              ) : null}
+              <AppButton
+                label={
+                  createPaymentMutation.isPending
+                    ? LOYALTY_POINTS_PAGE_UI.PAY_REDIRECT
+                    : LOYALTY_POINTS_PAGE_UI.BUY
+                }
+                variant="primary"
+                style={styles.buyButton}
+                onPress={() => {
+                  void handlePurchaseSubmit();
+                }}
+                disabled={!canSubmitPurchase}
+              />
+              {comingSoonMessage ? (
+                <Text style={styles.soon} accessibilityRole="text">
+                  {comingSoonMessage}
+                </Text>
+              ) : null}
+              {paymentError ? (
+                <Text style={styles.purchaseError} accessibilityRole="alert">
+                  {paymentError}
+                </Text>
+              ) : null}
+              {watchedPayment?.status === "created" ? (
+                <Text style={styles.soon} accessibilityRole="text">
+                  {LOYALTY_POINTS_PAGE_UI.PAY_PENDING}
+                </Text>
+              ) : null}
+              {watchedPayment?.status === "succeeded" ? (
+                <Text style={styles.soon} accessibilityRole="text">
+                  {LOYALTY_POINTS_PAGE_UI.PAY_SUCCESS(
+                    watchedPayment.creditedPoints ?? purchasePointsPreview,
+                  )}
+                </Text>
+              ) : null}
+              {watchedPayment?.status === "canceled" ? (
+                <Text style={styles.purchaseError} accessibilityRole="alert">
+                  {LOYALTY_POINTS_PAGE_UI.PAY_CANCELED}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
 
           {isAdmin ? (
             <View style={styles.purchase}>
@@ -451,7 +468,7 @@ export const LoyaltyPointsPage = () => {
 
           <View style={styles.usesCard}>
             <Text style={styles.usesTitle}>{LOYALTY_POINTS_PAGE_UI.USES_TITLE}</Text>
-            {LOYALTY_POINTS_PAGE_UI.USES.map((item, index) => (
+            {loyaltyUses.map((item, index) => (
               <View key={item} style={styles.useRow}>
                 <View style={styles.useIconWrap}>
                   <Feather

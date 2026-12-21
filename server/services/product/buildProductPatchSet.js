@@ -4,7 +4,6 @@ import {
 } from "../../constants/productModerationConstants.js";
 import { AppError } from "../../errors/AppError.js";
 import { mergeProductImageUrlsFromBody } from "./mergeProductImageUrlsFromBody.js";
-import { deleteUploadFileByUrl } from "../upload/deleteUploadFileByUrl.js";
 import {
   assertProductPreviewVideoRequiresPhotos,
   normalizeProductPreviewVideoUrl,
@@ -16,6 +15,10 @@ import {
   buildLegacyDeliveryFlags,
   resolveProductDeliveryCarrier,
 } from "@molha/api-contract";
+import {
+  applyFulfillmentClassInvalidationIfContentChanged,
+  applyFulfillmentClassResetOnCategoryChange,
+} from "./productFulfillmentClass.js";
 
 import {
   buildProductFieldsFromSellerDefaults,
@@ -564,6 +567,7 @@ const applyCategoryFields = async (body, $set, existing) => {
     $set.categoryBreadcrumbRu = categoryWrite.categoryBreadcrumbRu;
     $set.productCategory = categoryWrite.productCategory;
     $set.productDealType = categoryWrite.productDealType;
+    applyFulfillmentClassResetOnCategoryChange($set, categoryWrite);
   } catch (error) {
     throwFieldError(error, "Некорректная категория товара");
   }
@@ -672,12 +676,6 @@ const applyPreviewVideoFields = async (body, $set, existing) => {
       throwFieldError(error, "Некорректное превью-видео");
     }
 
-    const prevPreviewVideoUrl = normalizeProductPreviewVideoUrl(
-      existing.productPreviewVideoUrl,
-    );
-    if (prevPreviewVideoUrl && prevPreviewVideoUrl !== nextPreviewVideoUrl) {
-      await deleteUploadFileByUrl(prevPreviewVideoUrl);
-    }
     $set.productPreviewVideoUrl = nextPreviewVideoUrl;
     return;
   }
@@ -869,6 +867,7 @@ export async function buildProductPatchSet({
   Object.assign($set, resolveProductDealTermsWrite(body));
   const flashSaleState = applyFlashSaleFields(body, $set, $unset, existing);
   applyPointsSaleFields(body, $set, existing);
+  applyFulfillmentClassInvalidationIfContentChanged($set, existing);
 
   const availabilityBecameHidden =
     hasSetField($set, "productIsAvailable") &&
@@ -886,5 +885,22 @@ export async function buildProductPatchSet({
     ...flashSaleState,
     shouldResetBuyNFreeProgress:
       buyNFreeState.shouldResetProgress === true || availabilityBecameHidden,
+    replacedPreviewVideoUrl: resolveReplacedPreviewVideoUrl($set, existing),
   };
 }
+
+/**
+ * @param {Record<string, unknown>} $set
+ * @param {Record<string, unknown>} existing
+ */
+const resolveReplacedPreviewVideoUrl = ($set, existing) => {
+  if (!hasSetField($set, "productPreviewVideoUrl")) {
+    return null;
+  }
+  const prev = normalizeProductPreviewVideoUrl(existing.productPreviewVideoUrl);
+  const next = normalizeProductPreviewVideoUrl($set.productPreviewVideoUrl);
+  if (prev && prev !== next) {
+    return prev;
+  }
+  return null;
+};

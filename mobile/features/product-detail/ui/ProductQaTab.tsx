@@ -12,6 +12,8 @@ import { PRODUCT_QA_UI } from "@/shared/config";
 import { formatApiErrorMessage } from "@/shared/lib";
 import { useProductDetailTabStyles } from "@/shared/theme/catalogProductStyles";
 import { AppButton } from "@/shared/ui/AppButton";
+import { ReportUgcModal } from "@/features/ugc-report/ui/ReportUgcModal";
+import { submitProductQuestionReport } from "@/entities/ugc-report/api/ugcReportApi";
 import { ScreenErrorState, ScreenLoadingState } from "@/shared/ui/ScreenStates";
 
 type ProductQaTabProps = {
@@ -42,6 +44,7 @@ export const ProductQaTab = ({
     useProductQuestionMutations(productId);
   const [askError, setAskError] = useState("");
   const [answerError, setAnswerError] = useState("");
+  const [reportQuestionId, setReportQuestionId] = useState<string | null>(null);
 
   if (isLoading) {
     return <ScreenLoadingState message={PRODUCT_QA_UI.LOADING} />;
@@ -154,6 +157,14 @@ export const ProductQaTab = ({
               isAnswerPending={answerMutation.isPending}
               isActionPending={isActionPending}
               answerError={answerError}
+              canReport={isAuthorized}
+              onReport={(questionId) => {
+                if (!isAuthorized) {
+                  router.push("/(auth)/login");
+                  return;
+                }
+                setReportQuestionId(questionId);
+              }}
             />
           )}
         />
@@ -167,6 +178,15 @@ export const ProductQaTab = ({
           disabled={isLoadingMore}
         />
       ) : null}
+
+      <ReportUgcModal
+        visible={reportQuestionId != null}
+        title="Пожаловаться на вопрос"
+        onSubmit={(reportText) =>
+          submitProductQuestionReport(productId, String(reportQuestionId), reportText)
+        }
+        onClose={() => setReportQuestionId(null)}
+      />
     </View>
   );
 };

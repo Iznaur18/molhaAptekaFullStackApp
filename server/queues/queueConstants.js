@@ -36,3 +36,5 @@ export const JOB_PROCESS_ORDER_PREPAYMENT_DEADLINES =
 export const JOB_PROCESS_COURIER_STUCK_SHIPMENTS =
   "processCourierStuckShipmentCronTasks";
 export const JOB_PROCESS_PRODUCT_BULK_IMPORT = "processProductBulkImport";
+export const JOB_PROCESS_ACCOUNT_MEDIA_CLEANUP = "processAccountMediaCleanupJobs";
+export const JOB_RETRY_PENDING_PHYSICAL_DELETES = "retryPendingPhysicalDeletes";

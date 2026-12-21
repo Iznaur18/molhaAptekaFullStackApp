@@ -16,6 +16,8 @@ import { resolveProductPurchaseBlockState } from "@/entities/product/lib/resolve
 import { resolveProductSellerClosedPurchaseState } from "@/entities/product/lib/resolveProductSellerClosedPurchaseState";
 import { ADD_TO_CART_BUTTON_LAYOUT } from "@/entities/product/lib/addToCartButtonLayout";
 import { ADD_TO_CART_UI } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
+import { resolveIosCatalogPurchaseBlockMessage } from "@/shared/lib/iosCatalogPurchaseGate";
 import { BlockedPurchaseButton } from "@/shared/ui/BlockedPurchaseButton";
 import { FIXED_FONT_PROPS } from "@/shared/lib/fixedTypography";
 import { useAppTheme } from "@/shared/theme/AppThemeProvider";
@@ -94,6 +96,14 @@ export const AddToCartButton = ({
 
   if (isSellerClosed) {
     return <BlockedPurchaseButton label={sellerClosedLabel} variant={blockedVariant} />;
+  }
+
+  const iosPurchaseBlock = resolveIosCatalogPurchaseBlockMessage(
+    product as Record<string, unknown> | null | undefined,
+    getMobilePlatformFeatureAccess(),
+  );
+  if (iosPurchaseBlock) {
+    return <BlockedPurchaseButton label={iosPurchaseBlock} variant={blockedVariant} />;
   }
 
   const handleLogin = () => {

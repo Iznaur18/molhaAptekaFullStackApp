@@ -18,6 +18,8 @@ type ProductQuestionListItemProps = {
   isAnswerPending?: boolean;
   isActionPending?: boolean;
   answerError?: string;
+  canReport?: boolean;
+  onReport?: (questionId: string) => void;
 };
 
 const formatQaDate = (value: string | null | undefined): string => {
@@ -40,6 +42,8 @@ export const ProductQuestionListItem = ({
   isAnswerPending = false,
   isActionPending = false,
   answerError = "",
+  canReport = false,
+  onReport,
 }: ProductQuestionListItemProps) => {
   const styles = useProductDetailTabStyles();
   const [isAnswerOpen, setIsAnswerOpen] = useState(false);
@@ -107,6 +111,12 @@ export const ProductQuestionListItem = ({
 
       {isPending && question.isMine && !isSeller ? (
         <Text style={styles.qaItemHint}>{PRODUCT_QA_UI.PENDING_HINT}</Text>
+      ) : null}
+
+      {canReport && onReport && !question.isMine ? (
+        <Pressable onPress={() => onReport(question._id)}>
+          <Text style={styles.itemDate}>Пожаловаться</Text>
+        </Pressable>
       ) : null}
 
       {(canAnswer || canHide || canDelete) && !isAnswerOpen ? (

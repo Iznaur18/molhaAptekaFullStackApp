@@ -24,7 +24,7 @@ export async function deleteMyProduct({ actorUserId, productId }) {
       };
 
   const product = await ProductModel.findOne(ownerFilter)
-    .select("_id productPreviewVideoUrl")
+    .select("_id productPreviewVideoUrl productSeller")
     .lean();
 
   if (!product) {

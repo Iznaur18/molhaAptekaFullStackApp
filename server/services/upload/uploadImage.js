@@ -1,11 +1,13 @@
 import fs from "node:fs/promises";
 
+import { MEDIA_RELEASE_MODE_ROLLBACK } from "../../constants/mediaUploadCoordinationConstants.js";
 import {
   COURIER_DOCUMENT_MAX_DIM,
   COURIER_DOCUMENT_WEBP_QUALITY,
   COURIER_DOCUMENT_UPLOAD_PURPOSE,
   PASSPORT_SELFIE_UPLOAD_PURPOSE,
 } from "../../constants/privateUploadConstants.js";
+import { PUBLIC_UPLOAD_PURPOSE_IMAGE } from "../../constants/publicUploadConstants.js";
 import { AppError } from "../../errors/AppError.js";
 import { formatLogError, logServerEvent } from "../../utils/logServerEvent.js";
 import { buildPublicUploadUrl } from "./buildPublicUploadUrl.js";
@@ -20,7 +22,9 @@ import {
   isObjectStorageUploadEnabled,
   persistPrivateUploadToObjectStorage,
 } from "./objectStorageUpload.js";
+import { safelyReleaseUploadFile } from "./safelyReleaseUploadFile.js";
 import { rememberPrivateUploadOwner } from "./privateUploadOwnership.js";
+import { rememberPublicUploadOwner } from "./publicUploadOwnership.js";
 import { createPublicUploadImageThumbnailSafe } from "./uploadImageThumbnail.js";
 
 const UPLOAD_REJECTED_MESSAGE =
@@ -99,14 +103,25 @@ export async function uploadImage({ file, uploaderId, purpose: purposeRaw }) {
       ? await persistPrivateUploadToObjectStorage(file)
       : await moveUploadFileToPrivateDir(await finalizeUploadedFile(file));
 
-    await rememberPrivateUploadOwner({
-      filename,
-      uploaderId: String(uploaderId),
-      purpose,
-    });
+    const url = buildPrivateUploadApiUrl(filename);
+    try {
+      await rememberPrivateUploadOwner({
+        filename,
+        uploaderId: String(uploaderId),
+        purpose,
+      });
+    } catch (ownerError) {
+      await safelyReleaseUploadFile({
+        mediaUrl: url,
+        ownerUserId: String(uploaderId),
+        mode: MEDIA_RELEASE_MODE_ROLLBACK,
+        createdInThisRequest: true,
+      });
+      throw ownerError;
+    }
 
     return {
-      url: buildPrivateUploadApiUrl(filename),
+      url,
       filename,
       originalname: file.originalname,
       private: true,
@@ -130,6 +145,21 @@ export async function uploadImage({ file, uploaderId, purpose: purposeRaw }) {
     filePath: file.path,
   });
   const url = buildPublicUploadUrl({ filename });
+  try {
+    await rememberPublicUploadOwner({
+      filename,
+      uploaderId: String(uploaderId),
+      purpose: PUBLIC_UPLOAD_PURPOSE_IMAGE,
+    });
+  } catch (ownerError) {
+    await safelyReleaseUploadFile({
+      mediaUrl: url,
+      ownerUserId: String(uploaderId),
+      mode: MEDIA_RELEASE_MODE_ROLLBACK,
+      createdInThisRequest: true,
+    });
+    throw ownerError;
+  }
   return {
     url,
     filename,

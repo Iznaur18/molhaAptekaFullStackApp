@@ -34,6 +34,8 @@ import { productsSearchValidation } from "./product/productsSearchValidation.js"
 import { catalogProductsByIdsValidation } from "./product/catalogProductsByIdsValidation.js";
 import { patchMyProductValidation } from "./product/patchMyProductValidation.js";
 import { rejectProductModerationValidation } from "./product/rejectProductModerationValidation.js";
+import { approveProductModerationValidation } from "./product/approveProductModerationValidation.js";
+import { classifyProductFulfillmentValidation } from "./product/classifyProductFulfillmentValidation.js";
 import { productModerationTrustValidation } from "./product/productModerationTrustValidation.js";
 import { submitProductReportValidation } from "./product/submitProductReportValidation.js";
 import { resolveProductReportsValidation } from "./product/resolveProductReportsValidation.js";
@@ -74,6 +76,7 @@ import {
 } from "./raffle/raffleValidation.js";
 import { makeOrderValidation } from "./order/makeOrderValidation.js";
 import { updateOrderStatusValidation } from "./order/updateOrderStatusValidation.js";
+import { iosPhysicalPaymentValidation } from "./order/iosPhysicalPaymentValidation.js";
 import { getAllOrdersValidation } from "./order/getAllOrdersValidation.js";
 import { getMySalesValidation } from "./order/getMySalesValidation.js";
 import { getMyOrdersValidation } from "./order/getMyOrdersValidation.js";
@@ -100,6 +103,10 @@ import {
   platformServicePaymentValidation,
   paymentIdParamsValidation,
 } from "./payment/paymentValidation.js";
+import {
+  accountMediaCleanupJobIdValidation,
+  accountMediaCleanupReviewValidation,
+} from "./staff/accountMediaCleanupValidation.js";
 import {
   courierHandoverCodeValidation,
   courierShipmentValidation,
@@ -147,6 +154,13 @@ import {
   submitUserStoryReportValidation,
   resolveUserStoryReportsValidation,
 } from "./user/userStoryValidation.js";
+import {
+  submitUgcReportValidation,
+  resolveUgcReportsValidation,
+  productReviewReportParamsValidation,
+  productQuestionReportParamsValidation,
+  ugcReportIdParamValidation,
+} from "./ugc/ugcReportValidation.js";
 
 import {
   productCategorySlugParamValidation,
@@ -241,6 +255,8 @@ export {
   catalogProductsByIdsValidation,
   patchMyProductValidation,
   rejectProductModerationValidation,
+  approveProductModerationValidation,
+  classifyProductFulfillmentValidation,
   productModerationTrustValidation,
   submitProductReportValidation,
   resolveProductReportsValidation,
@@ -269,6 +285,7 @@ export {
   setProductRaffleParticipationValidation,
   makeOrderValidation,
   updateOrderStatusValidation,
+  iosPhysicalPaymentValidation,
   getAllOrdersValidation,
   getMySalesValidation,
   getMyOrdersValidation,
@@ -307,6 +324,11 @@ export {
   createUserStoryValidation,
   submitUserStoryReportValidation,
   resolveUserStoryReportsValidation,
+  submitUgcReportValidation,
+  resolveUgcReportsValidation,
+  productReviewReportParamsValidation,
+  productQuestionReportParamsValidation,
+  ugcReportIdParamValidation,
   productCategorySlugParamValidation,
   patchProductCategoryDisplayValidation,
   patchProductCategoryNodeDisplayValidation,
@@ -352,6 +374,8 @@ export {
   getMyInstallmentContractsListValidation,
   getMyInstallmentSalesValidation,
   staffAuditListValidation,
+  accountMediaCleanupJobIdValidation,
+  accountMediaCleanupReviewValidation,
   analyticsPeriodQueryValidation,
   trackAdAnalyticsValidation,
   trackSellerQrScanValidation,

@@ -77,6 +77,7 @@ import {
   createLoyaltyPointsPaymentController,
   createUsersMonthlyDonationPaymentController,
   createOrderPaymentController,
+  createIosPhysicalOrderPaymentController,
   getMyPaymentController,
   postYookassaWebhookController,
 } from "./Payment/paymentController.js";
@@ -248,8 +249,15 @@ import {
   getPendingModerationProductsCountController,
   approveProductModerationController,
   rejectProductModerationController,
+  classifyProductFulfillmentController,
   patchSellerProductModerationTrustController,
 } from "./Product/productModerationControllers.js";
+import { getIosPhysicalPaymentEligibilityController } from "./Order/getIosPhysicalPaymentEligibilityController.js";
+import {
+  getStaffAccountMediaCleanupJobsController,
+  getStaffAccountMediaCleanupJobController,
+  patchStaffAccountMediaCleanupFileController,
+} from "./Staff/accountMediaCleanupControllers.js";
 import {
   submitProductReportController,
   getMyProductReportStatusController,
@@ -257,6 +265,17 @@ import {
   getPendingProductReportsCountController,
   resolveProductReportsForProductController,
 } from "./Product/productReportControllers.js";
+import {
+  submitProductReviewReportController,
+  getMyProductReviewReportStatusController,
+  submitProductQuestionReportController,
+  getMyProductQuestionReportStatusController,
+  submitUserReportController,
+  getMyUserReportStatusController,
+  getPendingUgcReportsController,
+  getPendingUgcReportsCountController,
+  resolveUgcReportsController,
+} from "./Ugc/ugcReportControllers.js";
 import {
   submitProductPriceOfferController,
   patchMyProductPriceOfferController,
@@ -515,6 +534,7 @@ export {
   createLoyaltyPointsPaymentController,
   createUsersMonthlyDonationPaymentController,
   createOrderPaymentController,
+  createIosPhysicalOrderPaymentController,
   getMyPaymentController,
   postYookassaWebhookController,
   acceptShipmentController,
@@ -596,12 +616,26 @@ export {
   getPendingModerationProductsCountController,
   approveProductModerationController,
   rejectProductModerationController,
+  classifyProductFulfillmentController,
   patchSellerProductModerationTrustController,
+  getIosPhysicalPaymentEligibilityController,
+  getStaffAccountMediaCleanupJobsController,
+  getStaffAccountMediaCleanupJobController,
+  patchStaffAccountMediaCleanupFileController,
   submitProductReportController,
   getMyProductReportStatusController,
   getPendingProductReportsController,
   getPendingProductReportsCountController,
   resolveProductReportsForProductController,
+  submitProductReviewReportController,
+  getMyProductReviewReportStatusController,
+  submitProductQuestionReportController,
+  getMyProductQuestionReportStatusController,
+  submitUserReportController,
+  getMyUserReportStatusController,
+  getPendingUgcReportsController,
+  getPendingUgcReportsCountController,
+  resolveUgcReportsController,
   submitProductPriceOfferController,
   patchMyProductPriceOfferController,
   cancelMyProductPriceOfferController,

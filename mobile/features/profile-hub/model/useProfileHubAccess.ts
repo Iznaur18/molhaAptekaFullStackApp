@@ -7,6 +7,7 @@ import {
 
 import { useUserAccess } from "@/entities/access/model/useUserAccess";
 import { useAuthSessionQuery } from "@/entities/session/model/useAuthSessionQuery";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 
 export type ProfileHubAccess = {
   isProfileReady: boolean;
@@ -22,6 +23,7 @@ export type ProfileHubAccess = {
   canUseInstallment: boolean;
   canUseSubscriptions: boolean;
   canUseWishlist: boolean;
+  canUseBlockedUsers: boolean;
   canUseDataConfirmation: boolean;
   canUsePremium: boolean;
   canUseLoyaltyPoints: boolean;
@@ -73,13 +75,17 @@ export const useProfileHubAccess = (): ProfileHubAccess => {
     canUseInstallment: isProfileReady,
     canUseSubscriptions: isProfileReady,
     canUseWishlist: isProfileReady,
+    canUseBlockedUsers: isProfileReady,
     canUseDataConfirmation: isProfileReady,
     canUsePremium: isProfileReady,
     canUseLoyaltyPoints: isProfileReady,
     canUsePartnerProgram: isProfileReady,
     canUseAdvertising: isProfileReady,
     canUseEditProfile: isProfileReady,
-    canUseCreateRaffle: isProfileReady && isUserDataConfirmed,
+    canUseCreateRaffle:
+      isProfileReady &&
+      isUserDataConfirmed &&
+      getMobilePlatformFeatureAccess().rafflesEnabled,
     canUseProductModeration: isProfileReady && canModerate,
     canUseIntroAdModeration: isProfileReady && canModerate,
     canUseSellerPersonalCategoryModeration: isProfileReady && canModerate,
@@ -141,6 +147,7 @@ export const canAccessProfileSection = (
     auction: hubAccess.canUseAuction,
     subscriptions: hubAccess.canUseSubscriptions,
     wishlist: hubAccess.canUseWishlist,
+    "blocked-users": hubAccess.canUseBlockedUsers,
     "data-confirmation": hubAccess.canUseDataConfirmation,
     premium: hubAccess.canUsePremium,
     "loyalty-points": hubAccess.canUseLoyaltyPoints,

@@ -6,6 +6,7 @@ import {
   rejectProductModeration,
 } from "../../services/product/productModerationQueue.js";
 import { setSellerProductModerationTrust } from "../../services/product/setSellerProductModerationTrust.js";
+import { classifyApprovedProductFulfillment } from "../../services/product/productFulfillmentClass.js";
 
 /** `GET /product/moderation/pending` — очередь на модерацию (FIFO). */
 export const getPendingModerationProductsController = async (req, res) => {
@@ -27,6 +28,20 @@ export const approveProductModerationController = async (req, res) => {
   const data = await approveProductModeration({
     productId: String(req.params.productId),
     requestId: req.requestId,
+    productFulfillmentClass: req.body?.productFulfillmentClass,
+    productModerationContentHash: req.body?.productModerationContentHash,
+    actorUserId: String(req.userId),
+  });
+  return successRes(res, data);
+};
+
+/** `PATCH /product/:productId/moderation/fulfillment-class` */
+export const classifyProductFulfillmentController = async (req, res) => {
+  const data = await classifyApprovedProductFulfillment({
+    productId: String(req.params.productId),
+    productFulfillmentClass: req.body.productFulfillmentClass,
+    productModerationContentHash: req.body.productModerationContentHash,
+    actorUserId: String(req.userId),
   });
   return successRes(res, data);
 };

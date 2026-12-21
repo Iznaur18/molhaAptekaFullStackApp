@@ -40,6 +40,7 @@ import {
   USER_LIST_ROW_UI,
   PRODUCT_CARD_UI,
 } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 import { SELLER_PRODUCTS_PAGE_LAYOUT as L } from "@/features/seller-products-page/lib/sellerProductsPageLayout";
 import { formatApiErrorMessage } from "@/shared/lib";
 import { navigateBackOrHome } from "@/shared/lib/navigateBackOrHome";
@@ -366,18 +367,25 @@ export const SellerProductsPage = () => {
                   </View>
 
                   {/* Игры продавца — паритет web: между мета-зоной и полками. */}
-                  <View style={gamesStyles.gamesRow}>
-                    <SellerLuckyBoxGame
-                      sellerId={sellerId}
-                      isAuthorized={isAuthorized}
-                      isSelf={isSelf}
-                    />
-                    <SellerFortuneWheelGame
-                      sellerId={sellerId}
-                      isAuthorized={isAuthorized}
-                      isSelf={isSelf}
-                    />
-                  </View>
+                  {getMobilePlatformFeatureAccess().luckyBoxEnabled ||
+                  getMobilePlatformFeatureAccess().fortuneWheelEnabled ? (
+                    <View style={gamesStyles.gamesRow}>
+                      {getMobilePlatformFeatureAccess().luckyBoxEnabled ? (
+                        <SellerLuckyBoxGame
+                          sellerId={sellerId}
+                          isAuthorized={isAuthorized}
+                          isSelf={isSelf}
+                        />
+                      ) : null}
+                      {getMobilePlatformFeatureAccess().fortuneWheelEnabled ? (
+                        <SellerFortuneWheelGame
+                          sellerId={sellerId}
+                          isAuthorized={isAuthorized}
+                          isSelf={isSelf}
+                        />
+                      ) : null}
+                    </View>
+                  ) : null}
 
                   {hasShelfFilters ? (
                     <ScrollView

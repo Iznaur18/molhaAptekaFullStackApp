@@ -3,6 +3,7 @@ import { UsersLoyaltyRaffleSettingsModel } from "../../models/UsersLoyaltyRaffle
 import { successRes } from "../../services/http/index.js";
 import { getRawMonthlyLoyaltyPointsAwarded } from "../../services/loyalty/sumMonthlyLoyaltyPointsAwarded.js";
 import { resolveUsersLoyaltyRaffleSettingsPayload } from "../../services/loyalty/resolveUsersLoyaltyRaffleSettingsPayload.js";
+import { withCoordinatedMediaLinks } from "../../services/upload/withCoordinatedMediaLinks.js";
 import { logServerEvent } from "../../utils/logServerEvent.js";
 
 /** GET /users-loyalty-raffle */
@@ -34,11 +35,13 @@ export const patchUsersLoyaltyRaffleSettingsController = async (req, res) => {
     update.goal = body.goal;
   }
 
-  const saved = await UsersLoyaltyRaffleSettingsModel.findOneAndUpdate(
-    { settingsKey: USERS_LOYALTY_RAFFLE_SETTINGS_KEY },
-    { $set: update },
-    { upsert: true, returnDocument: "after", runValidators: true },
-  ).lean();
+  const saved = await withCoordinatedMediaLinks([update.donationImageUrl], (session) =>
+    UsersLoyaltyRaffleSettingsModel.findOneAndUpdate(
+      { settingsKey: USERS_LOYALTY_RAFFLE_SETTINGS_KEY },
+      { $set: update },
+      { upsert: true, returnDocument: "after", runValidators: true, session },
+    ).lean(),
+  );
 
   return successRes(res, {
     settings: resolveUsersLoyaltyRaffleSettingsPayload(saved),

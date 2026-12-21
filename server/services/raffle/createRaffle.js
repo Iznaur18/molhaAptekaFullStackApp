@@ -7,6 +7,7 @@ import { assertSellerCanCreateRaffle, toPublicRafflePayload } from "./raffleHelp
 import { normalizeRafflePrizeImageFocus } from "../user/profileImageFocus.js";
 import { normalizePrizeMediaType } from "./rafflePrizeMedia.js";
 import { consumeRaffleCreateUnlock } from "./raffleCreateAccess.js";
+import { claimMediaLinksForWrite } from "../upload/claimMediaLinksForWrite.js";
 
 /**
  * @param {{
@@ -24,6 +25,13 @@ export async function createRaffle({ sellerId, body }) {
 
   const raffle = await runInTransaction(async (session) => {
     const unlock = await consumeRaffleCreateUnlock({ sellerId, session });
+    const prizeImageUrl = normalizeStoredUploadUrl(
+      String(body.prizeImageUrl ?? "").trim(),
+    );
+    const prizeVideoUrl = normalizeStoredUploadUrl(
+      String(body.prizeVideoUrl ?? "").trim(),
+    );
+    await claimMediaLinksForWrite(session, [prizeImageUrl, prizeVideoUrl]);
 
     const [created] = await RaffleModel.create(
       [
@@ -32,12 +40,8 @@ export async function createRaffle({ sellerId, body }) {
           title: String(body.title).trim(),
           description: String(body.description ?? "").trim(),
           prizeMediaType,
-          prizeImageUrl: normalizeStoredUploadUrl(
-            String(body.prizeImageUrl ?? "").trim(),
-          ),
-          prizeVideoUrl: normalizeStoredUploadUrl(
-            String(body.prizeVideoUrl ?? "").trim(),
-          ),
+          prizeImageUrl,
+          prizeVideoUrl,
           prizeImageFocus: normalizeRafflePrizeImageFocus(body.prizeImageFocus),
           targetSales: Number(body.targetSales),
           winnersCount: Math.floor(Number(body.winnersCount) || 1),

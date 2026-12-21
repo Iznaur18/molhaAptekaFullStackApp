@@ -197,6 +197,7 @@ export {
   PRODUCT_MODERATION_PAGE_UI,
   PRODUCT_REPORTS_PAGE_UI,
 } from "./copy/moderation-advertising.js";
+export { BLOCKED_USERS_PAGE_UI } from "./copy/blocked-users.js";
 export {
   USERS_PAGE_UI,
   USERS_PODIUM_UI,

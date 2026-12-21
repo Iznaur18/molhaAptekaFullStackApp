@@ -1,4 +1,4 @@
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { UserDataConfirmedBadge } from "@/entities/user/ui/UserDataConfirmedBadge";
 import { UserPremiumVerifiedBadge } from "@/entities/user/ui/UserPremiumVerifiedBadge";
@@ -11,9 +11,15 @@ const ANONYMOUS_AUTHOR = "Покупатель";
 
 type ProductReviewListItemProps = {
   review: ProductReview;
+  canReport?: boolean;
+  onReport?: (reviewId: string) => void;
 };
 
-export const ProductReviewListItem = ({ review }: ProductReviewListItemProps) => {
+export const ProductReviewListItem = ({
+  review,
+  canReport = false,
+  onReport,
+}: ProductReviewListItemProps) => {
   const styles = useProductDetailTabStyles();
   const authorName = review.author?.userName?.trim() || ANONYMOUS_AUTHOR;
   const dateLabel = new Date(review.createdAt).toLocaleDateString("ru-RU");
@@ -55,6 +61,11 @@ export const ProductReviewListItem = ({ review }: ProductReviewListItemProps) =>
       </View>
       {review.text?.trim() ? (
         <Text style={styles.itemBody}>{review.text.trim()}</Text>
+      ) : null}
+      {canReport && onReport ? (
+        <Pressable onPress={() => onReport(review._id)}>
+          <Text style={styles.itemDate}>Пожаловаться</Text>
+        </Pressable>
       ) : null}
     </View>
   );

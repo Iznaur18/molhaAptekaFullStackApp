@@ -3,6 +3,7 @@ import { useCallback } from "react";
 
 import { cartQueryKeys } from "@/shared/api";
 
+import { assertIosCartProductAllowed } from "../lib/assertIosCartProductAllowed";
 import {
   addCartItem,
   clearCartItems,
@@ -33,6 +34,7 @@ export const useCartActions = () => {
 
   const addItem = useCallback(
     async (productId: string, quantity = 1) => {
+      await assertIosCartProductAllowed(productId);
       await commitItems(addCartItem(getItems(), productId, quantity));
     },
     [commitItems, getItems],
@@ -40,6 +42,10 @@ export const useCartActions = () => {
 
   const setItemQuantity = useCallback(
     async (productId: string, quantity: number) => {
+      const current = getItems()[productId] ?? 0;
+      if (quantity > current) {
+        await assertIosCartProductAllowed(productId);
+      }
       await commitItems(setCartItemQuantity(getItems(), productId, quantity));
     },
     [commitItems, getItems],

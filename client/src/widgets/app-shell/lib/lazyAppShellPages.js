@@ -168,6 +168,11 @@ export const LazyWishlistPage = lazyNamedExport(
   "WishlistPage",
 );
 
+export const LazyBlockedUsersPage = lazyNamedExport(
+  () => import("../../../pages/blocked-users/ui/BlockedUsersPage.jsx"),
+  "BlockedUsersPage",
+);
+
 export const LazyNotificationsPage = lazyNamedExport(
   () => import("../../../pages/notifications/ui/NotificationsPage.jsx"),
   "NotificationsPage",

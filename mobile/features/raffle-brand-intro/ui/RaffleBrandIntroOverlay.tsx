@@ -6,6 +6,7 @@ import {
   isRaffleBrandIntroPending,
   subscribeRaffleBrandIntro,
 } from "@/entities/raffle/lib/raffleBrandIntroMotion";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
 import { DISPLAY_FONT_FAMILY } from "@/shared/theme/displayTypography";
 import { memo, useEffect, useState } from "react";
 import { AccessibilityInfo, Modal, StyleSheet, Text, View } from "react-native";
@@ -147,6 +148,7 @@ RaffleBrandIntroOverlayRun.displayName = "RaffleBrandIntroOverlayRun";
 
 /** App-level host: arm с home, вне route розыгрыша. */
 export const RaffleBrandIntroOverlay = memo(() => {
+  const rafflesEnabled = getMobilePlatformFeatureAccess().rafflesEnabled;
   const [runKey, setRunKey] = useState<number | null>(() =>
     isRaffleBrandIntroPending() ? getRaffleBrandIntroGeneration() : null,
   );
@@ -157,7 +159,7 @@ export const RaffleBrandIntroOverlay = memo(() => {
     });
   }, []);
 
-  if (runKey == null) {
+  if (!rafflesEnabled || runKey == null) {
     return null;
   }
 

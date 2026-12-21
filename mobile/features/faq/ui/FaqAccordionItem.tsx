@@ -3,9 +3,12 @@ import * as Linking from "expo-linking";
 import { useRouter, type Href } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
+import { resolveIosSafeExternalHref } from "@/features/deep-linking/lib/resolveIosSafeExternalHref";
 import type { FaqItem } from "@/features/faq/model/faqTypes";
 import { FaqItemLinkAdminField } from "@/features/faq/ui/FaqItemLinkAdminField";
 import { FAQ_UI } from "@/shared/config";
+import { getMobilePlatformFeatureAccess } from "@/shared/config/getMobilePlatformFeatureAccess";
+import { filterPlatformMobileRoute } from "@/shared/lib/filterPlatformMobileRoute";
 import { useAppThemeSettings } from "@/shared/theme/AppThemeProvider";
 import { useFaqPageStyles } from "@/shared/theme/faqPageStyles";
 
@@ -22,11 +25,27 @@ const useOpenFaqHref = () => {
 
   return async (href: string) => {
     if (href.startsWith("/")) {
-      router.push(href as Href);
+      const route = filterPlatformMobileRoute(
+        href,
+        getMobilePlatformFeatureAccess(),
+        "/faq",
+      );
+      if (route) {
+        router.push(route as Href);
+      }
       return;
     }
 
-    await Linking.openURL(href);
+    const resolved = resolveIosSafeExternalHref(href, getMobilePlatformFeatureAccess());
+    if (resolved.kind === "in-app") {
+      router.push(resolved.route as Href);
+      return;
+    }
+    if (resolved.kind === "blocked") {
+      return;
+    }
+
+    await Linking.openURL(resolved.href);
   };
 };
 

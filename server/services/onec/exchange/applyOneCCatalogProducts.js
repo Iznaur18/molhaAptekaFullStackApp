@@ -8,6 +8,11 @@ import { PRODUCT_MODERATION_APPROVED } from "../../../constants/productModeratio
 import { ONEC_IMPORT_MAX_IMAGES_PER_PRODUCT } from "../../../constants/onecExchangeConstants.js";
 import { ProductModel } from "../../../models/index.js";
 import { productHasImages } from "../../product/productImagePresence.js";
+import {
+  applyFulfillmentClassInvalidationIfContentChanged,
+  resolveInitialProductFulfillmentClass,
+} from "../../product/productFulfillmentClass.js";
+import { buildProductModerationFingerprint } from "../../product/productContentFingerprint.js";
 import { importOneCLocalImage } from "./importOneCLocalImage.js";
 import {
   dropHeldOneCProducts,
@@ -22,6 +27,7 @@ import {
   createOneCProduct,
   normalizeCharacteristics,
 } from "./onecProductFields.js";
+import { withCoordinatedMediaLinks } from "../../upload/withCoordinatedMediaLinks.js";
 
 const MAX_IMAGES = Math.min(PRODUCT_IMAGE_URLS_MAX, ONEC_IMPORT_MAX_IMAGES_PER_PRODUCT);
 
@@ -44,6 +50,15 @@ const EXISTING_PRODUCT_FIELDS = [
   "productIsAvailable",
   "product1cContentHash",
   "product1cHeld",
+  "productCategoryId",
+  "productCategory",
+  "productName",
+  "productDescription",
+  "productCharacteristics",
+  "productImageUrls",
+  "productPreviewVideoUrl",
+  "productFulfillmentClass",
+  "productFulfillmentClassConfirmedHash",
 ].join(" ");
 
 /**
@@ -54,6 +69,7 @@ const EXISTING_PRODUCT_FIELDS = [
  *   imagePaths: string[];
  *   resolveImagePath: (relativePath: string) => string | null;
  *   onIssue: (message: string) => void;
+ *   sellerId: string;
  * }} params
  * @returns {Promise<{ urls: string[]; hashes: string[]; uploaded: number } | null>}
  */
@@ -62,6 +78,7 @@ async function resolveProductImages({
   imagePaths,
   resolveImagePath,
   onIssue,
+  sellerId,
 }) {
   if (!Array.isArray(imagePaths) || imagePaths.length === 0) return null;
 
@@ -101,7 +118,10 @@ async function resolveProductImages({
         continue;
       }
 
-      const imported = await importOneCLocalImage({ filePath: absolutePath });
+      const imported = await importOneCLocalImage({
+        filePath: absolutePath,
+        uploaderId: sellerId,
+      });
       if (!imported) {
         onIssue(`Не картинка или слишком большой файл: ${relativePath}`);
         continue;
@@ -303,6 +323,7 @@ export function createOneCCatalogApplier({
         product: existing,
         imagePaths: item.imagePaths,
         resolveImagePath,
+        sellerId,
         onIssue: (message) =>
           onIssue({ externalId: item.externalId, name: item.name, message }),
       });
@@ -356,13 +377,53 @@ export function createOneCCatalogApplier({
         }
 
         commonFields.product1cContentHash = contentHash;
+        const nextCard = {
+          ...existing,
+          ...commonFields,
+          productImageUrls: Array.isArray(commonFields.productImageUrls)
+            ? commonFields.productImageUrls
+            : existing.productImageUrls,
+        };
+        if (
+          String(existing.productCategoryId ?? "") !==
+            String(commonFields.productCategoryId ?? "") ||
+          buildProductModerationFingerprint(existing) !==
+            buildProductModerationFingerprint(nextCard)
+        ) {
+          applyFulfillmentClassInvalidationIfContentChanged(commonFields, existing);
+          if (
+            String(existing.productCategoryId ?? "") !==
+            String(commonFields.productCategoryId ?? "")
+          ) {
+            Object.assign(
+              commonFields,
+              resolveInitialProductFulfillmentClass({
+                ...commonFields,
+                categoryPathSlugs: categoryWrite.categoryPathSlugs,
+              }),
+            );
+          }
+        }
         if (needsUnlist) commonFields.productIsAvailable = false;
         if (needsUnhold) commonFields.product1cHeld = false;
         if (needsPickupDefaults) Object.assign(commonFields, sellerDefaults);
 
-        operations.push({
-          updateOne: { filter: { _id: existing._id }, update: { $set: commonFields } },
-        });
+        if (Array.isArray(commonFields.productImageUrls)) {
+          await withCoordinatedMediaLinks(commonFields.productImageUrls, (session) =>
+            ProductModel.updateOne(
+              { _id: existing._id },
+              { $set: commonFields },
+              { session },
+            ),
+          );
+        } else {
+          operations.push({
+            updateOne: {
+              filter: { _id: existing._id },
+              update: { $set: commonFields },
+            },
+          });
+        }
         stats.updated += 1;
         continue;
       }
@@ -378,6 +439,7 @@ export function createOneCCatalogApplier({
         price: held?.lastKnownPrice ?? 0,
         stock: held?.lastKnownStock ?? 0,
         ...(moderationTrusted ? { moderationStatus: PRODUCT_MODERATION_APPROVED } : {}),
+        categoryPathSlugs: categoryWrite.categoryPathSlugs,
       });
       stats.created += 1;
 

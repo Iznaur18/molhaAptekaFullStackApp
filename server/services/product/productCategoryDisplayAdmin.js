@@ -3,7 +3,7 @@ import { normalizeUploadUrlForStorage } from "@izibuy/shared-lib";
 import { AppError } from "../../errors/AppError.js";
 import ProductCategoryDisplayModel from "../../models/ProductCategoryDisplayModel.js";
 import ProductCategoryModel from "../../models/ProductCategoryModel.js";
-import { deleteUploadFileByUrl } from "../upload/deleteUploadFileByUrl.js";
+import { releaseReplacedUploadFile } from "../upload/safelyReleaseUploadFile.js";
 import {
   resolveProductCategoryDisplayPatchTarget,
   upsertProductCategoryDisplay,
@@ -57,23 +57,13 @@ const buildCategoryDisplayUpdate = async (existing, body, userId) => {
   }
 
   if (resetImageUrl === true) {
-    if (existing?.imageUrl) {
-      await deleteUploadFileByUrl(existing.imageUrl);
-    }
     update.imageUrl = null;
   } else if (imageUrl !== undefined) {
     const raw =
       imageUrl == null || String(imageUrl).trim() === ""
         ? null
         : String(imageUrl).trim();
-    const nextUrl = raw ? normalizeUploadUrlForStorage(raw) || null : null;
-    if (existing?.imageUrl && nextUrl && existing.imageUrl !== nextUrl) {
-      await deleteUploadFileByUrl(existing.imageUrl);
-    }
-    if (!nextUrl && existing?.imageUrl) {
-      await deleteUploadFileByUrl(existing.imageUrl);
-    }
-    update.imageUrl = nextUrl;
+    update.imageUrl = raw ? normalizeUploadUrlForStorage(raw) || null : null;
   }
 
   return update;
@@ -123,6 +113,11 @@ export async function patchProductCategoryDisplayBySlug({
     categoryId: target.categoryId,
     update,
   });
+  await releaseReplacedUploadFile({
+    previousUrl: target.existing?.imageUrl,
+    nextUrl: saved?.imageUrl,
+    ownerUserId: adminId,
+  });
   return { display: toCategoryDisplayPayload(saved) };
 }
 
@@ -144,6 +139,11 @@ export async function patchProductCategoryDisplayById({ categoryId, body, adminI
   const saved = await upsertProductCategoryDisplay({
     categoryId,
     update,
+  });
+  await releaseReplacedUploadFile({
+    previousUrl: target.existing?.imageUrl,
+    nextUrl: saved?.imageUrl,
+    ownerUserId: adminId,
   });
   return { display: toCategoryDisplayPayload(saved) };
 }
