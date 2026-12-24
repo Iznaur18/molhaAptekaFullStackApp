@@ -623,7 +623,7 @@ npx eas submit --platform ios
 | `category-tree-admin` | `/category-tree-admin` | `/hub/category-tree-admin` | **full** | CRUD дерева (WF-6.2 ✅) |
 | `app-intro-admin` | `/app-intro-admin` | `/hub/app-intro-admin` | **full** | timing + preview/replay (WF-6.3 ✅) |
 | `popular-products-admin` | `/profile/popular-products-admin` | `/hub/popular-products-admin` | **full** | edit lists + items (WF-6.4 ✅) |
-| `product-moderation` | `/moderation-products` | `/hub/product-moderation` | **full** | approve/reject |
+| `product-moderation` | `/moderation-products` | `/hub/product-moderation` | **full** | approve/reject + класс одобренных |
 | `intro-ad-moderation` | `/moderation-intro-ad` | `/hub/intro-ad-moderation` | **full** | — |
 | `seller-personal-category-moderation` | `/moderation-seller-categories` | `/hub/seller-personal-category-moderation` | **full** | — |
 | `product-reports` | `/product-reports` | `/hub/product-reports` | **full** | products + story reports queue (WF-6.5 ✅) |

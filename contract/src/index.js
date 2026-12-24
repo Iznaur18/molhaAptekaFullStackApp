@@ -165,6 +165,7 @@ export {
   productFulfillmentClassSchema,
   approveProductModerationBodySchema,
   classifyProductFulfillmentBodySchema,
+  classifiedModerationProductsQuerySchema,
   iosPhysicalPaymentEligibilitySchema,
 } from "./productFulfillmentClass.js";
 export {

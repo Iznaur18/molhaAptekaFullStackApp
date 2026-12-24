@@ -3,6 +3,41 @@
   color: var(--iz-color-text-secondary);
 }
 
+.product-moderation-page__classified {
+  margin-top: 1.5rem;
+}
+
+.product-moderation-page__classified-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+}
+
+.product-moderation-page__classified-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+  color: var(--iz-color-text-secondary);
+}
+
+.product-moderation-page__classified-filter input,
+.product-moderation-page__classified-filter select {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--iz-color-border-strong);
+  border-radius: 14px;
+  padding: 0.5rem 0.625rem;
+  font: inherit;
+}
+
+.product-moderation-page__classified-pager {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
 .product-moderation-page__state_error {
   color: var(--iz-color-danger);
 }

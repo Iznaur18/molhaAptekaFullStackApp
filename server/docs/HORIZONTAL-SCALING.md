@@ -105,6 +105,7 @@ Sticky sessions **не нужны** (JWT stateless).
 |--------|------|
 | `GET /product` (листинг) | товар только что одобрен — задержка 1–2 с |
 | `GET /product/moderation/pending` | лучше **primary** (очередь staff) |
+| `GET /product/moderation/classified` | лучше **primary** (классификация staff) |
 | `GET /order`, `POST /order` | **только primary** |
 | `GET /order/sales` | можно secondary с lag monitor |
 

@@ -81,6 +81,7 @@
 | [EAS-DEV-BUILD.md](../mobile/docs/EAS-DEV-BUILD.md) | EAS dev build |
 | [SCREEN-ADAPTATION-CHECKLIST.md](../mobile/docs/SCREEN-ADAPTATION-CHECKLIST.md) | Адаптация экранов |
 | [STORE-SCREENSHOTS.md](../mobile/docs/STORE-SCREENSHOTS.md) | Скриншоты для сторов |
+| [m4.2-ios-catalog-readiness.md](quality/m4.2-ios-catalog-readiness.md) | Классификация каталога для iOS |
 
 ### Контракт API
 

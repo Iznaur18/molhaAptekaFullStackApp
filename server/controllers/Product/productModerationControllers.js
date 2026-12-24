@@ -2,6 +2,7 @@ import { successRes } from "../../services/http/index.js";
 import {
   approveProductModeration,
   countPendingModerationProducts,
+  listClassifiedApprovedProducts,
   listPendingModerationProducts,
   rejectProductModeration,
 } from "../../services/product/productModerationQueue.js";
@@ -20,6 +21,18 @@ export const getPendingModerationProductsController = async (req, res) => {
 /** `GET /product/moderation/pending/count` */
 export const getPendingModerationProductsCountController = async (_req, res) => {
   const data = await countPendingModerationProducts();
+  return successRes(res, data);
+};
+
+/** `GET /product/moderation/classified` — уже одобренные, фильтр по классу. */
+export const getClassifiedApprovedProductsController = async (req, res) => {
+  const query = req.validatedQuery ?? req.query;
+  const data = await listClassifiedApprovedProducts({
+    page: query.page,
+    limit: query.limit,
+    productFulfillmentClass: query.productFulfillmentClass,
+    q: query.q,
+  });
   return successRes(res, data);
 };
 

@@ -36,6 +36,7 @@ import { patchMyProductValidation } from "./product/patchMyProductValidation.js"
 import { rejectProductModerationValidation } from "./product/rejectProductModerationValidation.js";
 import { approveProductModerationValidation } from "./product/approveProductModerationValidation.js";
 import { classifyProductFulfillmentValidation } from "./product/classifyProductFulfillmentValidation.js";
+import { classifiedModerationProductsValidation } from "./product/classifiedModerationProductsValidation.js";
 import { productModerationTrustValidation } from "./product/productModerationTrustValidation.js";
 import { submitProductReportValidation } from "./product/submitProductReportValidation.js";
 import { resolveProductReportsValidation } from "./product/resolveProductReportsValidation.js";
@@ -257,6 +258,7 @@ export {
   rejectProductModerationValidation,
   approveProductModerationValidation,
   classifyProductFulfillmentValidation,
+  classifiedModerationProductsValidation,
   productModerationTrustValidation,
   submitProductReportValidation,
   resolveProductReportsValidation,

@@ -84,18 +84,32 @@ test("moderation: одобрить товар из очереди", async ({ pag
   await page.goto("/me");
 
   await page.getByRole("button", { name: "Товар (модерация)", exact: true }).click();
-  const pendingHeading = page.getByRole("heading", {
+  const pendingList = page.getByRole("list", {
+    name: "Очередь товаров на модерации",
+  });
+  const pendingHeading = pendingList.getByRole("heading", {
     name: E2E_FIXTURE.pendingProductName,
     exact: true,
   });
   await expect(pendingHeading).toBeVisible({ timeout: 20_000 });
 
-  await page.getByRole("button", { name: "Одобрить", exact: true }).first().click();
+  await pendingList
+    .getByRole("button", { name: "Одобрить", exact: true })
+    .first()
+    .click();
 
   await expect(pendingHeading).toBeHidden({ timeout: 20_000 });
   await expect(page.getByText("Нет товаров, ожидающих проверки.")).toBeVisible({
     timeout: 15_000,
   });
+  await expect(
+    page
+      .getByRole("list", { name: "Одобренные товары для классификации" })
+      .getByRole("heading", {
+        name: E2E_FIXTURE.pendingProductName,
+        exact: true,
+      }),
+  ).toBeVisible({ timeout: 20_000 });
 });
 
 test("story upload: модератор публикует фото-сторис", async ({ page, request }) => {

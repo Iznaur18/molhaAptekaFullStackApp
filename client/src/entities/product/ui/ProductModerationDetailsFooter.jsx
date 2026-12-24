@@ -20,6 +20,8 @@ import "./ProductModerationDetailsFooter.css";
  *   errorMessage?: string;
  *   fulfillmentClass?: string;
  *   onFulfillmentClassChange?: (value: string) => void;
+ *   onSaveClass?: () => void;
+ *   statusMessage?: string;
  * }} props
  */
 export function ProductModerationDetailsFooter({
@@ -34,8 +36,11 @@ export function ProductModerationDetailsFooter({
   errorMessage = "",
   fulfillmentClass = "unknown",
   onFulfillmentClassChange,
+  onSaveClass,
+  statusMessage = "",
 }) {
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const isClassifyOnly = typeof onSaveClass === "function";
 
   useEffect(() => {
     setIsDeleteConfirmOpen(false);
@@ -47,6 +52,9 @@ export function ProductModerationDetailsFooter({
         <p className="product-moderation-details-footer__error" role="alert">
           {errorMessage}
         </p>
+      ) : null}
+      {statusMessage ? (
+        <p className="product-moderation-details-footer__status">{statusMessage}</p>
       ) : null}
       {typeof onFulfillmentClassChange === "function" ? (
         <label className="product-moderation-details-footer__reject-label">
@@ -69,83 +77,100 @@ export function ProductModerationDetailsFooter({
           </select>
         </label>
       ) : null}
-      <label className="product-moderation-details-footer__reject-label">
-        {PRODUCT_MODERATION_PAGE_UI.REJECT_COMMENT_LABEL}
-        <textarea
-          className="product-moderation-details-footer__reject-input"
-          rows={2}
-          value={rejectComment}
-          disabled={isBusy || isDeleteConfirmOpen}
-          placeholder={PRODUCT_MODERATION_PAGE_UI.REJECT_COMMENT_PLACEHOLDER}
-          onChange={(event) => onRejectCommentChange(event.target.value)}
-        />
-      </label>
-      <div className="product-moderation-details-footer__actions">
-        {canDelete && typeof onDelete === "function" ? (
-          hasOpenSales ? (
-            <p className="product-moderation-details-footer__open-sales-hint">
-              {PRODUCT_CARD_UI.OPEN_SALES_LOCKED_HINT}
-            </p>
-          ) : isDeleteConfirmOpen ? (
-            <>
-              <p className="product-moderation-details-footer__delete-confirm-question">
-                {PRODUCT_CARD_UI.DELETE_CONFIRM_QUESTION}
-              </p>
-              <button
-                type="button"
-                className="app-btn app-btn--danger"
-                disabled={isBusy}
-                onClick={() => {
-                  setIsDeleteConfirmOpen(false);
-                  void onDelete();
-                }}
-              >
-                {PRODUCT_CARD_UI.DELETE_CONFIRM_YES}
-              </button>
-              <button
-                type="button"
-                className="app-btn app-btn--secondary"
-                disabled={isBusy}
-                onClick={() => setIsDeleteConfirmOpen(false)}
-              >
-                {PRODUCT_CARD_UI.DELETE_CONFIRM_CANCEL}
-              </button>
-            </>
-          ) : (
+      {isClassifyOnly ? (
+        <div className="product-moderation-details-footer__actions">
+          <button
+            type="button"
+            className="app-btn app-btn--success product-moderation-details-footer__btn--wide"
+            disabled={isBusy}
+            onClick={onSaveClass}
+          >
+            {isBusy
+              ? PRODUCT_MODERATION_PAGE_UI.ACTION_PENDING
+              : PRODUCT_MODERATION_PAGE_UI.SAVE_FULFILLMENT_CLASS}
+          </button>
+        </div>
+      ) : (
+        <>
+          <label className="product-moderation-details-footer__reject-label">
+            {PRODUCT_MODERATION_PAGE_UI.REJECT_COMMENT_LABEL}
+            <textarea
+              className="product-moderation-details-footer__reject-input"
+              rows={2}
+              value={rejectComment}
+              disabled={isBusy || isDeleteConfirmOpen}
+              placeholder={PRODUCT_MODERATION_PAGE_UI.REJECT_COMMENT_PLACEHOLDER}
+              onChange={(event) => onRejectCommentChange(event.target.value)}
+            />
+          </label>
+          <div className="product-moderation-details-footer__actions">
+            {canDelete && typeof onDelete === "function" ? (
+              hasOpenSales ? (
+                <p className="product-moderation-details-footer__open-sales-hint">
+                  {PRODUCT_CARD_UI.OPEN_SALES_LOCKED_HINT}
+                </p>
+              ) : isDeleteConfirmOpen ? (
+                <>
+                  <p className="product-moderation-details-footer__delete-confirm-question">
+                    {PRODUCT_CARD_UI.DELETE_CONFIRM_QUESTION}
+                  </p>
+                  <button
+                    type="button"
+                    className="app-btn app-btn--danger"
+                    disabled={isBusy}
+                    onClick={() => {
+                      setIsDeleteConfirmOpen(false);
+                      void onDelete();
+                    }}
+                  >
+                    {PRODUCT_CARD_UI.DELETE_CONFIRM_YES}
+                  </button>
+                  <button
+                    type="button"
+                    className="app-btn app-btn--secondary"
+                    disabled={isBusy}
+                    onClick={() => setIsDeleteConfirmOpen(false)}
+                  >
+                    {PRODUCT_CARD_UI.DELETE_CONFIRM_CANCEL}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="app-btn app-btn--danger"
+                  disabled={isBusy}
+                  onClick={() => setIsDeleteConfirmOpen(true)}
+                >
+                  {PRODUCT_CARD_UI.DELETE_PRODUCT}
+                </button>
+              )
+            ) : null}
             <button
               type="button"
-              className="app-btn app-btn--danger"
-              disabled={isBusy}
-              onClick={() => setIsDeleteConfirmOpen(true)}
+              className="app-btn app-btn--outline"
+              disabled={isBusy || isDeleteConfirmOpen}
+              onClick={onReject}
             >
-              {PRODUCT_CARD_UI.DELETE_PRODUCT}
+              {PRODUCT_MODERATION_PAGE_UI.REJECT}
             </button>
-          )
-        ) : null}
-        <button
-          type="button"
-          className="app-btn app-btn--outline"
-          disabled={isBusy || isDeleteConfirmOpen}
-          onClick={onReject}
-        >
-          {PRODUCT_MODERATION_PAGE_UI.REJECT}
-        </button>
-        <button
-          type="button"
-          className={[
-            "app-btn app-btn--success",
-            canDelete ? "product-moderation-details-footer__btn--wide" : "",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-          disabled={isBusy || isDeleteConfirmOpen}
-          onClick={onApprove}
-        >
-          {isBusy
-            ? PRODUCT_MODERATION_PAGE_UI.ACTION_PENDING
-            : PRODUCT_MODERATION_PAGE_UI.APPROVE}
-        </button>
-      </div>
+            <button
+              type="button"
+              className={[
+                "app-btn app-btn--success",
+                canDelete ? "product-moderation-details-footer__btn--wide" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              disabled={isBusy || isDeleteConfirmOpen}
+              onClick={onApprove}
+            >
+              {isBusy
+                ? PRODUCT_MODERATION_PAGE_UI.ACTION_PENDING
+                : PRODUCT_MODERATION_PAGE_UI.APPROVE}
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
