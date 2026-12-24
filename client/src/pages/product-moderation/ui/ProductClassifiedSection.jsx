@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useProductModerationMutations } from "../../../entities/product/model/useProductModerationMutations.js";
 import { useClassifiedModerationProductsQuery } from "../../../entities/product/model/useClassifiedModerationProductsQuery.js";
@@ -10,6 +10,24 @@ import {
 
 const CLASSIFIED_PAGE_LIMIT = 20;
 const DEFAULT_CLASS_FILTER = "unknown";
+const CLASSIFY_CONFLICT_STATUS = 409;
+
+/**
+ * @param {number} currentPage
+ * @param {number} nextTotalPages
+ */
+const clampClassifiedPage = (currentPage, nextTotalPages) => {
+  if (nextTotalPages <= 0) {
+    return 1;
+  }
+  return Math.min(currentPage, nextTotalPages);
+};
+
+/**
+ * @param {unknown} error
+ */
+const isClassifyConflictError = (error) =>
+  error instanceof Error && error.status === CLASSIFY_CONFLICT_STATUS;
 
 /**
  * @param {{
@@ -48,6 +66,19 @@ export function ProductClassifiedSection({ onSellerNameClick, onOpenDetails }) {
       ? classifiedQuery.error.message
       : API_CLIENT_UI.FETCH_CLASSIFIED_MODERATION_FALLBACK;
 
+  useEffect(() => {
+    if (!classifiedQuery.isSuccess) {
+      return;
+    }
+    setPage((current) => clampClassifiedPage(current, totalPages));
+  }, [classifiedQuery.isSuccess, totalPages]);
+
+  const refreshClassifiedPage = async () => {
+    const result = await classifiedQuery.refetch();
+    const nextTotalPages = result.data?.totalPages ?? 0;
+    setPage((current) => clampClassifiedPage(current, nextTotalPages));
+  };
+
   const handleSaveClass = async (product) => {
     const productId = String(product._id);
     const scrollY = window.scrollY;
@@ -70,7 +101,12 @@ export function ProductClassifiedSection({ onSellerNameClick, onOpenDetails }) {
         [productId]: savedMessage,
       }));
       setLastSaveMessage(savedMessage);
-      await classifiedQuery.refetch();
+      setFulfillmentClasses((prev) => {
+        const next = { ...prev };
+        delete next[productId];
+        return next;
+      });
+      await refreshClassifiedPage();
       requestAnimationFrame(() => window.scrollTo(0, scrollY));
     } catch (e) {
       const message =
@@ -78,7 +114,15 @@ export function ProductClassifiedSection({ onSellerNameClick, onOpenDetails }) {
           ? e.message
           : API_CLIENT_UI.CLASSIFY_PRODUCT_FULFILLMENT_FALLBACK;
       setCardErrors((prev) => ({ ...prev, [productId]: message }));
-      await classifiedQuery.refetch();
+      if (isClassifyConflictError(e)) {
+        setFulfillmentClasses((prev) => {
+          const next = { ...prev };
+          delete next[productId];
+          return next;
+        });
+        setCardStatus((prev) => ({ ...prev, [productId]: "" }));
+      }
+      await refreshClassifiedPage();
       requestAnimationFrame(() => window.scrollTo(0, scrollY));
     } finally {
       setPendingProductId(null);

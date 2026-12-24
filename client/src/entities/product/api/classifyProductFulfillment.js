@@ -30,6 +30,8 @@ export async function classifyProductFulfillment(
       e?.response?.data?.message ??
       e?.message ??
       API_CLIENT_UI.CLASSIFY_PRODUCT_FULFILLMENT_FALLBACK;
-    throw new Error(message);
+    const error = new Error(message);
+    error.status = e?.response?.status;
+    throw error;
   }
 }
