@@ -10,6 +10,12 @@
   color: var(--iz-color-danger);
 }
 
+.product-moderation-details-footer__status {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--iz-color-success);
+}
+
 .product-moderation-details-footer__reject-label {
   display: flex;
   flex-direction: column;

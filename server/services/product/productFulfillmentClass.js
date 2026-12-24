@@ -8,6 +8,7 @@ import {
   normalizeProductFulfillmentClass,
 } from "@molha/api-contract";
 
+import { PRODUCT_MODERATION_APPROVED } from "../../constants/productModerationConstants.js";
 import { AppError } from "../../errors/AppError.js";
 import ProductCategoryModel from "../../models/ProductCategoryModel.js";
 import ProductModel from "../../models/ProductModel.js";
@@ -223,6 +224,9 @@ export async function classifyApprovedProductFulfillment({
   if (!product) {
     throw new AppError(404, "Товар не найден");
   }
+  if (product.productModerationStatus !== PRODUCT_MODERATION_APPROVED) {
+    throw new AppError(409, "Классифицировать можно только одобренный товар");
+  }
   const viewedHash = String(productModerationContentHash ?? "").trim();
   if (!viewedHash) {
     throw new AppError(400, "Нужен отпечаток просмотренной карточки");
@@ -258,5 +262,11 @@ export async function classifyApprovedProductFulfillment({
   if (!updated) {
     throw new AppError(409, "Карточка изменилась во время классификации");
   }
-  return { product: updated.toObject() };
+  const productObject = updated.toObject();
+  return {
+    product: {
+      ...productObject,
+      productFulfillmentClass: resolveEffectiveProductFulfillmentClass(productObject),
+    },
+  };
 }

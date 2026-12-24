@@ -81,6 +81,13 @@ export const classifyProductFulfillmentBodySchema = z.object({
   productModerationContentHash: z.string().trim().min(1),
 });
 
+export const classifiedModerationProductsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+  productFulfillmentClass: productFulfillmentClassSchema.optional(),
+  q: z.string().trim().max(80).optional(),
+});
+
 export const iosPhysicalPaymentEligibilitySchema = z.object({
   allowed: z.boolean(),
   reason: z.string().nullable(),

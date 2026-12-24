@@ -116,9 +116,12 @@ export const API_CLIENT_UI = {
   UPDATE_ORDER_STATUS_FALLBACK: "Не удалось обновить статус заказа",
   DELETE_USER_FALLBACK: "Не удалось удалить пользователя",
   FETCH_MODERATION_QUEUE_FALLBACK: "Не удалось загрузить очередь модерации",
+  FETCH_CLASSIFIED_MODERATION_FALLBACK:
+    "Не удалось загрузить классификацию одобренных товаров",
   FETCH_MODERATION_COUNT_FALLBACK: "Не удалось загрузить счётчик модерации",
   APPROVE_PRODUCT_MODERATION_FALLBACK: "Не удалось одобрить товар",
   REJECT_PRODUCT_MODERATION_FALLBACK: "Не удалось отклонить товар",
+  CLASSIFY_PRODUCT_FULFILLMENT_FALLBACK: "Не удалось сохранить тип товара",
   SUBMIT_PRODUCT_REPORT_FALLBACK: "Не удалось отправить жалобу",
   FETCH_PRODUCT_REPORT_STATUS_FALLBACK: "Не удалось проверить жалобу",
   FETCH_PRODUCT_REPORTS_FALLBACK: "Не удалось загрузить жалобы",

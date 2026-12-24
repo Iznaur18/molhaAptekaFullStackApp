@@ -926,6 +926,262 @@ test("approve со старым отпечатком возвращает 409 и
   assert.equal(approved.productModerationStatus, "approved");
 });
 
+test("GET classified: без сессии 401, продавец 403, pending не попадает", async () => {
+  await ensureProductCategoryTreeSeeded();
+  const seller = await registerVerified("m42-list-seller");
+  const pending = await createProductViaApi(request, seller.cookie, {
+    productName: "Ещё на проверке",
+  });
+  const approved = await createApproved(
+    seller.cookie,
+    { productName: "Уже одобрен без класса" },
+    PRODUCT_FULFILLMENT_CLASS_UNKNOWN,
+  );
+  const unauth = await request(
+    "/product/moderation/classified?productFulfillmentClass=unknown",
+  );
+  assert.equal(unauth.status, 401, await unauth.clone().text());
+  const sellerList = await request(
+    "/product/moderation/classified?productFulfillmentClass=unknown",
+    { headers: { Cookie: seller.cookie } },
+  );
+  assert.equal(sellerList.status, 403, await sellerList.clone().text());
+  if (!moderatorSession) {
+    moderatorSession = await registerVerified(`m${Date.now()}`);
+    await setUserRole(moderatorSession.user._id, "moderator");
+  }
+  const listed = await parseSuccessData(
+    await request(
+      "/product/moderation/classified?productFulfillmentClass=unknown&limit=100",
+      { headers: { Cookie: moderatorSession.cookie } },
+    ),
+  );
+  const ids = listed.products.map((row) => String(row._id));
+  assert.equal(ids.includes(String(approved._id)), true);
+  assert.equal(ids.includes(String(pending._id)), false);
+  const viewed = listed.products.find(
+    (row) => String(row._id) === String(approved._id),
+  );
+  assert.equal(viewed.productFulfillmentClass, PRODUCT_FULFILLMENT_CLASS_UNKNOWN);
+  assert.ok(viewed.productModerationContentHash);
+});
+
+test("PATCH fulfillment-class классифицирует одобренный товар и фильтр видит physical", async () => {
+  const seller = await registerVerified("m42-class-seller");
+  const product = await createApproved(
+    seller.cookie,
+    { productName: "Весы для классификации" },
+    PRODUCT_FULFILLMENT_CLASS_UNKNOWN,
+  );
+  if (!moderatorSession) {
+    moderatorSession = await registerVerified(`m${Date.now()}`);
+    await setUserRole(moderatorSession.user._id, "moderator");
+  }
+  const listed = await parseSuccessData(
+    await request(
+      "/product/moderation/classified?productFulfillmentClass=unknown&limit=100",
+      { headers: { Cookie: moderatorSession.cookie } },
+    ),
+  );
+  const viewed = listed.products.find((row) => String(row._id) === String(product._id));
+  assert.ok(viewed?.productModerationContentHash);
+  const classified = await parseSuccessData(
+    await request(`/product/${product._id}/moderation/fulfillment-class`, {
+      method: "PATCH",
+      headers: jsonHeaders(moderatorSession.cookie),
+      body: JSON.stringify({
+        productFulfillmentClass: PRODUCT_FULFILLMENT_CLASS_PHYSICAL,
+        productModerationContentHash: viewed.productModerationContentHash,
+      }),
+    }),
+  );
+  assert.equal(
+    classified.product.productFulfillmentClass,
+    PRODUCT_FULFILLMENT_CLASS_PHYSICAL,
+  );
+  const physical = await parseSuccessData(
+    await request(
+      "/product/moderation/classified?productFulfillmentClass=physical&limit=100",
+      { headers: { Cookie: moderatorSession.cookie } },
+    ),
+  );
+  assert.equal(
+    physical.products.some((row) => String(row._id) === String(product._id)),
+    true,
+  );
+  const stale = await request(`/product/${product._id}/moderation/fulfillment-class`, {
+    method: "PATCH",
+    headers: jsonHeaders(moderatorSession.cookie),
+    body: JSON.stringify({
+      productFulfillmentClass: PRODUCT_FULFILLMENT_CLASS_DIGITAL,
+      productModerationContentHash: "stale-hash",
+    }),
+  });
+  assert.equal(stale.status, 409, await stale.clone().text());
+  const stored = await ProductModel.findById(product._id).lean();
+  assert.equal(stored.productFulfillmentClass, PRODUCT_FULFILLMENT_CLASS_PHYSICAL);
+  const priced = await request(`/product/${product._id}`, {
+    method: "PATCH",
+    headers: jsonHeaders(seller.cookie),
+    body: JSON.stringify({ productPrice: 150 }),
+  });
+  assert.equal(priced.status, 200, await priced.clone().text());
+  const afterPrice = await ProductModel.findById(product._id).lean();
+  assert.equal(
+    resolveEffectiveProductFulfillmentClass(afterPrice),
+    PRODUCT_FULFILLMENT_CLASS_PHYSICAL,
+  );
+  const renamed = await request(`/product/${product._id}`, {
+    method: "PATCH",
+    headers: jsonHeaders(seller.cookie),
+    body: JSON.stringify({ productName: "Весы после правки имени" }),
+  });
+  assert.equal(renamed.status, 200, await renamed.clone().text());
+  const afterName = await ProductModel.findById(product._id).lean();
+  assert.equal(
+    resolveEffectiveProductFulfillmentClass(afterName),
+    PRODUCT_FULFILLMENT_CLASS_UNKNOWN,
+  );
+});
+
+test("фильтр unknown включает stale physical и совпадает с total/пагинацией", async () => {
+  const seller = await registerVerified("m421-stale-seller");
+  const stale = await createApproved(
+    seller.cookie,
+    { productName: "Устаревший physical" },
+    PRODUCT_FULFILLMENT_CLASS_PHYSICAL,
+  );
+  const fresh = await createApproved(
+    seller.cookie,
+    { productName: "Живой physical" },
+    PRODUCT_FULFILLMENT_CLASS_PHYSICAL,
+  );
+  await ProductModel.updateOne(
+    { _id: stale._id },
+    { $set: { productName: "Устаревший physical после правки" } },
+  );
+  if (!moderatorSession) {
+    moderatorSession = await registerVerified(`m${Date.now()}`);
+    await setUserRole(moderatorSession.user._id, "moderator");
+  }
+  const unknownPage = await parseSuccessData(
+    await request(
+      "/product/moderation/classified?productFulfillmentClass=unknown&limit=1&page=1",
+      { headers: { Cookie: moderatorSession.cookie } },
+    ),
+  );
+  assert.equal(unknownPage.total, 1);
+  assert.equal(unknownPage.totalPages, 1);
+  assert.equal(unknownPage.products.length, 1);
+  assert.equal(String(unknownPage.products[0]._id), String(stale._id));
+  assert.equal(
+    unknownPage.products[0].productFulfillmentClass,
+    PRODUCT_FULFILLMENT_CLASS_UNKNOWN,
+  );
+  const physical = await parseSuccessData(
+    await request(
+      "/product/moderation/classified?productFulfillmentClass=physical&limit=20",
+      { headers: { Cookie: moderatorSession.cookie } },
+    ),
+  );
+  const physicalIds = physical.products.map((row) => String(row._id));
+  assert.equal(physical.total, 1);
+  assert.equal(physicalIds.includes(String(fresh._id)), true);
+  assert.equal(physicalIds.includes(String(stale._id)), false);
+  const searched = await parseSuccessData(
+    await request(
+      "/product/moderation/classified?productFulfillmentClass=unknown&q=Устаревший",
+      { headers: { Cookie: moderatorSession.cookie } },
+    ),
+  );
+  assert.equal(searched.total, 1);
+  assert.equal(String(searched.products[0]._id), String(stale._id));
+});
+
+test("PATCH fulfillment-class: rejected 409, unknown class, category reset", async () => {
+  const seller = await registerVerified("m421-guard-seller");
+  const pending = await createProductViaApi(request, seller.cookie, {
+    productName: "Отклонят до классификации",
+  });
+  if (!moderatorSession) {
+    moderatorSession = await registerVerified(`m${Date.now()}`);
+    await setUserRole(moderatorSession.user._id, "moderator");
+  }
+  const rejected = await request(`/product/${pending._id}/moderation/reject`, {
+    method: "PATCH",
+    headers: jsonHeaders(moderatorSession.cookie),
+    body: JSON.stringify({ productModerationComment: "нет" }),
+  });
+  assert.equal(rejected.status, 200, await rejected.clone().text());
+  const storedRejected = await ProductModel.findById(pending._id).lean();
+  const rejectClassify = await request(
+    `/product/${pending._id}/moderation/fulfillment-class`,
+    {
+      method: "PATCH",
+      headers: jsonHeaders(moderatorSession.cookie),
+      body: JSON.stringify({
+        productFulfillmentClass: PRODUCT_FULFILLMENT_CLASS_PHYSICAL,
+        productModerationContentHash: buildProductModerationFingerprint(storedRejected),
+      }),
+    },
+  );
+  assert.equal(rejectClassify.status, 409, await rejectClassify.clone().text());
+  const product = await createApproved(
+    seller.cookie,
+    { productName: "Сброс класса" },
+    PRODUCT_FULFILLMENT_CLASS_PHYSICAL,
+  );
+  const viewedHash = buildProductModerationFingerprint(product);
+  const unknownSave = await parseSuccessData(
+    await request(`/product/${product._id}/moderation/fulfillment-class`, {
+      method: "PATCH",
+      headers: jsonHeaders(moderatorSession.cookie),
+      body: JSON.stringify({
+        productFulfillmentClass: PRODUCT_FULFILLMENT_CLASS_UNKNOWN,
+        productModerationContentHash: viewedHash,
+      }),
+    }),
+  );
+  assert.equal(
+    unknownSave.product.productFulfillmentClass,
+    PRODUCT_FULFILLMENT_CLASS_UNKNOWN,
+  );
+  const rephysical = await parseSuccessData(
+    await request(`/product/${product._id}/moderation/fulfillment-class`, {
+      method: "PATCH",
+      headers: jsonHeaders(moderatorSession.cookie),
+      body: JSON.stringify({
+        productFulfillmentClass: PRODUCT_FULFILLMENT_CLASS_PHYSICAL,
+        productModerationContentHash: viewedHash,
+      }),
+    }),
+  );
+  assert.equal(
+    rephysical.product.productFulfillmentClass,
+    PRODUCT_FULFILLMENT_CLASS_PHYSICAL,
+  );
+  const bogus = await request(`/product/${product._id}/moderation/fulfillment-class`, {
+    method: "PATCH",
+    headers: jsonHeaders(moderatorSession.cookie),
+    body: JSON.stringify({
+      productFulfillmentClass: "goods",
+      productModerationContentHash: viewedHash,
+    }),
+  });
+  assert.equal(bogus.status, 400, await bogus.clone().text());
+  const categoryPatch = await request(`/product/${product._id}`, {
+    method: "PATCH",
+    headers: jsonHeaders(seller.cookie),
+    body: JSON.stringify({ productCategory: "digital" }),
+  });
+  assert.equal(categoryPatch.status, 200, await categoryPatch.clone().text());
+  const afterCategory = await ProductModel.findById(product._id).lean();
+  assert.notEqual(
+    resolveEffectiveProductFulfillmentClass(afterCategory),
+    PRODUCT_FULFILLMENT_CLASS_PHYSICAL,
+  );
+});
+
 test("повторная запись неизменившегося mapping 1С не сбрасывает physical", async () => {
   const seller = await registerVerified("m31-map-seller");
   const product = await createApproved(

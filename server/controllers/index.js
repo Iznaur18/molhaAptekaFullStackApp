@@ -247,6 +247,7 @@ import { recordProductViewController } from "./Product/recordProductViewControll
 import {
   getPendingModerationProductsController,
   getPendingModerationProductsCountController,
+  getClassifiedApprovedProductsController,
   approveProductModerationController,
   rejectProductModerationController,
   classifyProductFulfillmentController,
@@ -614,6 +615,7 @@ export {
   recordProductViewController,
   getPendingModerationProductsController,
   getPendingModerationProductsCountController,
+  getClassifiedApprovedProductsController,
   approveProductModerationController,
   rejectProductModerationController,
   classifyProductFulfillmentController,

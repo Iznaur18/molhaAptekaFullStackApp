@@ -1,4 +1,10 @@
 import {
+  PRODUCT_FULFILLMENT_CLASS_DIGITAL,
+  PRODUCT_FULFILLMENT_CLASS_PHYSICAL,
+  normalizeProductFulfillmentClass,
+} from "@molha/api-contract";
+
+import {
   PRODUCT_MODERATION_APPROVED,
   PRODUCT_MODERATION_PENDING,
   PRODUCT_MODERATION_REJECTED,
@@ -29,6 +35,7 @@ import {
 import {
   confirmProductFulfillmentClass,
   loadCanonicalCategorySlugs,
+  resolveEffectiveProductFulfillmentClass,
   resolveInitialProductFulfillmentClass,
 } from "./productFulfillmentClass.js";
 
@@ -84,6 +91,125 @@ export async function countPendingModerationProducts() {
     productModerationStatus: PRODUCT_MODERATION_PENDING,
   });
   return { totalPending };
+}
+
+const CLASSIFIED_SCAN_SELECT = [
+  "_id",
+  "productName",
+  "productDescription",
+  "productImageUrls",
+  "productPreviewVideoUrl",
+  "productCategoryId",
+  "productCharacteristics",
+  "productFulfillmentClass",
+  "productFulfillmentClassConfirmedHash",
+  "updatedAt",
+  "createdAt",
+].join(" ");
+
+/**
+ * @param {unknown} value
+ */
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Кандидаты Mongo ещё не знают effective class: stale physical хранится как physical.
+ *
+ * @param {{ productFulfillmentClass?: unknown; q?: unknown }} args
+ */
+const buildClassifiedCandidateFilter = ({ productFulfillmentClass, q }) => {
+  const filter = { productModerationStatus: PRODUCT_MODERATION_APPROVED };
+  const query = String(q ?? "").trim();
+  if (query) {
+    filter.productName = { $regex: escapeRegex(query), $options: "i" };
+  }
+  if (productFulfillmentClass == null || productFulfillmentClass === "") {
+    return filter;
+  }
+  const normalized = normalizeProductFulfillmentClass(productFulfillmentClass);
+  if (normalized === PRODUCT_FULFILLMENT_CLASS_DIGITAL) {
+    return { ...filter, productFulfillmentClass: PRODUCT_FULFILLMENT_CLASS_DIGITAL };
+  }
+  if (normalized === PRODUCT_FULFILLMENT_CLASS_PHYSICAL) {
+    return { ...filter, productFulfillmentClass: PRODUCT_FULFILLMENT_CLASS_PHYSICAL };
+  }
+  return {
+    ...filter,
+    productFulfillmentClass: { $ne: PRODUCT_FULFILLMENT_CLASS_DIGITAL },
+  };
+};
+
+/**
+ * @param {Record<string, unknown>[]} products
+ * @param {unknown} productFulfillmentClass
+ */
+const filterByEffectiveFulfillmentClass = (products, productFulfillmentClass) => {
+  if (productFulfillmentClass == null || productFulfillmentClass === "") {
+    return products;
+  }
+  const wanted = normalizeProductFulfillmentClass(productFulfillmentClass);
+  return products.filter(
+    (product) => resolveEffectiveProductFulfillmentClass(product) === wanted,
+  );
+};
+
+/**
+ * @param {unknown[]} pageIds
+ */
+const loadClassifiedProductsByIds = async (pageIds) => {
+  if (pageIds.length === 0) {
+    return [];
+  }
+  const products = await ProductModel.find({ _id: { $in: pageIds } })
+    .populate("productSeller", PRODUCT_SELLER_PUBLIC_SELECT)
+    .lean();
+  const byId = new Map(products.map((product) => [String(product._id), product]));
+  return pageIds.map((id) => byId.get(String(id))).filter(Boolean);
+};
+
+/**
+ * @param {{
+ *   page?: unknown;
+ *   limit?: unknown;
+ *   productFulfillmentClass?: unknown;
+ *   q?: unknown;
+ * }} args
+ */
+export async function listClassifiedApprovedProducts({
+  page,
+  limit,
+  productFulfillmentClass,
+  q,
+} = {}) {
+  const pagination = parsePagination({ page, limit });
+  const candidates = await ProductModel.find(
+    buildClassifiedCandidateFilter({ productFulfillmentClass, q }),
+  )
+    .select(CLASSIFIED_SCAN_SELECT)
+    .sort({ updatedAt: -1, createdAt: -1 })
+    .lean();
+  const matched = filterByEffectiveFulfillmentClass(
+    candidates,
+    productFulfillmentClass,
+  );
+  const pageIds = matched
+    .slice(pagination.skip, pagination.skip + pagination.limit)
+    .map((product) => product._id);
+  const products = await loadClassifiedProductsByIds(pageIds);
+  const productsWithSeller = await attachProductSellerSnapshots(products);
+  const productsWithClass = productsWithSeller.map((product) => ({
+    ...product,
+    productFulfillmentClass: resolveEffectiveProductFulfillmentClass(product),
+    productModerationContentHash: buildProductModerationFingerprint(product),
+  }));
+
+  return {
+    products: productsWithClass,
+    total: matched.length,
+    page: pagination.page,
+    limit: pagination.limit,
+    totalPages: Math.ceil(matched.length / pagination.limit) || 0,
+  };
 }
 
 /**

@@ -52,6 +52,7 @@ import {
   recordProductViewController,
   getPendingModerationProductsController,
   getPendingModerationProductsCountController,
+  getClassifiedApprovedProductsController,
   approveProductModerationController,
   rejectProductModerationController,
   classifyProductFulfillmentController,
@@ -153,6 +154,7 @@ import {
   rejectProductModerationValidation,
   approveProductModerationValidation,
   classifyProductFulfillmentValidation,
+  classifiedModerationProductsValidation,
   submitProductReportValidation,
   resolveProductReportsValidation,
   submitUgcReportValidation,
@@ -677,6 +679,13 @@ router.get(
   checkProductModeratorMW,
   productsSearchValidation,
   getPendingModerationProductsController,
+);
+router.get(
+  "/moderation/classified",
+  checkAuthMW,
+  checkProductModeratorMW,
+  classifiedModerationProductsValidation,
+  getClassifiedApprovedProductsController,
 );
 router.get(
   "/reports/pending/count",

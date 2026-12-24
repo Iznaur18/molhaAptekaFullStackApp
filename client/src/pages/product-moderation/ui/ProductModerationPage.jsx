@@ -11,6 +11,7 @@ import {
   API_CLIENT_UI,
   PRODUCT_MODERATION_PAGE_UI,
 } from "../../../shared/config/appUiCopy.js";
+import { ProductClassifiedSection } from "./ProductClassifiedSection.jsx";
 
 import "./ProductModerationPage.css";
 
@@ -45,13 +46,13 @@ export function ProductModerationPage({
   const [fulfillmentClasses, setFulfillmentClasses] = useState(
     /** @type {Record<string, string>} */ ({}),
   );
-  const [openProductId, setOpenProductId] = useState(
-    /** @type {string | null} */ (null),
+  const [openProduct, setOpenProduct] = useState(
+    /** @type {import('../../../entities/product/model/types.js').ProductFromApi | null} */ (
+      null
+    ),
   );
 
   const products = queueQuery.data?.products ?? [];
-  const openProduct =
-    products.find((product) => String(product._id) === openProductId) ?? null;
   const phase = queueQuery.isPending
     ? "loading"
     : queueQuery.isError && products.length === 0
@@ -173,35 +174,26 @@ export function ProductModerationPage({
     };
   };
 
-  if (phase === "loading") {
-    return (
-      <p className="product-moderation-page__state">
-        {PRODUCT_MODERATION_PAGE_UI.LOADING}
-      </p>
-    );
-  }
-
-  if (phase === "error" && products.length === 0) {
-    return (
-      <p
-        className="product-moderation-page__state product-moderation-page__state_error"
-        role="alert"
-      >
-        {error}
-      </p>
-    );
-  }
-
-  if (products.length === 0) {
-    return (
-      <p className="product-moderation-page__state">
-        {PRODUCT_MODERATION_PAGE_UI.EMPTY}
-      </p>
-    );
-  }
-
   return (
     <div className="product-moderation-page">
+      {phase === "loading" ? (
+        <p className="product-moderation-page__state">
+          {PRODUCT_MODERATION_PAGE_UI.LOADING}
+        </p>
+      ) : null}
+      {phase === "error" ? (
+        <p
+          className="product-moderation-page__state product-moderation-page__state_error"
+          role="alert"
+        >
+          {error}
+        </p>
+      ) : null}
+      {phase === "success" && products.length === 0 ? (
+        <p className="product-moderation-page__state">
+          {PRODUCT_MODERATION_PAGE_UI.EMPTY}
+        </p>
+      ) : null}
       {actionError ? (
         <p
           className="product-moderation-page__state product-moderation-page__state_error"
@@ -210,31 +202,37 @@ export function ProductModerationPage({
           {actionError}
         </p>
       ) : null}
-      <div
-        className="product-moderation-page__list"
-        role="list"
-        aria-label={PRODUCT_MODERATION_PAGE_UI.PRODUCTS_LIST_ARIA}
-      >
-        {products.map((product) => {
-          const id = String(product._id);
+      {products.length > 0 ? (
+        <div
+          className="product-moderation-page__list"
+          role="list"
+          aria-label={PRODUCT_MODERATION_PAGE_UI.PRODUCTS_LIST_ARIA}
+        >
+          {products.map((product) => {
+            const id = String(product._id);
 
-          return (
-            <div key={id} className="product-moderation-page__item" role="listitem">
-              <ProductCard
-                product={product}
-                onSellerNameClick={onSellerNameClick}
-                onOpenDetails={() => setOpenProductId(id)}
-                isModerationQueue
-                moderationActions={getModerationActions(product)}
-              />
-            </div>
-          );
-        })}
-      </div>
+            return (
+              <div key={id} className="product-moderation-page__item" role="listitem">
+                <ProductCard
+                  product={product}
+                  onSellerNameClick={onSellerNameClick}
+                  onOpenDetails={() => setOpenProduct(product)}
+                  isModerationQueue
+                  moderationActions={getModerationActions(product)}
+                />
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+      <ProductClassifiedSection
+        onSellerNameClick={onSellerNameClick}
+        onOpenDetails={setOpenProduct}
+      />
       <ProductModerationCreateDetailsModal
         product={openProduct}
         isOpen={openProduct != null}
-        onClose={() => setOpenProductId(null)}
+        onClose={() => setOpenProduct(null)}
         onSellerNameClick={onSellerNameClick}
       />
     </div>

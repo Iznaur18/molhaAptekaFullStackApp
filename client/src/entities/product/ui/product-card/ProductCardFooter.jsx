@@ -34,6 +34,8 @@ export function ProductCardFooter({ vm, sellerToolbar, stopCardDetailsActivation
           errorMessage={vm.moderationActions.errorMessage}
           fulfillmentClass={vm.moderationActions.fulfillmentClass}
           onFulfillmentClassChange={vm.moderationActions.onFulfillmentClassChange}
+          onSaveClass={vm.moderationActions.onSaveClass}
+          statusMessage={vm.moderationActions.statusMessage}
         />
       ) : null}
       {sellerToolbar}
