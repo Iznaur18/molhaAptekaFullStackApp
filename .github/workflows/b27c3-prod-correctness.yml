@@ -51,6 +51,9 @@ jobs:
           grep -q 'KEEP_RECOVERY' scripts/safe-deploy-remote.sh
           grep -q 'pending>0' scripts/lib/safe-deploy-ops.sh
 
+      - name: nginx frontend HTTP acceptance
+        run: bash scripts/lab/nginx-frontend-acceptance.test.sh
+
   harness-matrix:
     runs-on: ubuntu-latest
     strategy:
