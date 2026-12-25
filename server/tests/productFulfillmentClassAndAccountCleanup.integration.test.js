@@ -1096,6 +1096,24 @@ test("фильтр unknown включает stale physical и совпадает
   );
   assert.equal(searched.total, 1);
   assert.equal(String(searched.products[0]._id), String(stale._id));
+
+  const byId = await parseSuccessData(
+    await request(
+      `/product/moderation/classified?productFulfillmentClass=unknown&q=${String(stale._id).toUpperCase()}`,
+      { headers: { Cookie: moderatorSession.cookie } },
+    ),
+  );
+  assert.equal(byId.total, 1);
+  assert.equal(String(byId.products[0]._id), String(stale._id));
+
+  const wrongClass = await parseSuccessData(
+    await request(
+      `/product/moderation/classified?productFulfillmentClass=unknown&q=${fresh._id}`,
+      { headers: { Cookie: moderatorSession.cookie } },
+    ),
+  );
+  assert.equal(wrongClass.total, 0);
+  assert.deepEqual(wrongClass.products, []);
 });
 
 test("PATCH fulfillment-class: rejected 409, unknown class, category reset", async () => {

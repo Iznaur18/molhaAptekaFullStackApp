@@ -92,6 +92,9 @@ test("moderation: одобрить товар из очереди", async ({ pag
     exact: true,
   });
   await expect(pendingHeading).toBeVisible({ timeout: 20_000 });
+  await expect
+    .poll(async () => (await pendingHeading.boundingBox())?.width ?? 0)
+    .toBeGreaterThan(20);
 
   await pendingList
     .getByRole("button", { name: "Одобрить", exact: true })
@@ -102,14 +105,22 @@ test("moderation: одобрить товар из очереди", async ({ pag
   await expect(page.getByText("Нет товаров, ожидающих проверки.")).toBeVisible({
     timeout: 15_000,
   });
-  await expect(
-    page
-      .getByRole("list", { name: "Одобренные товары для классификации" })
-      .getByRole("heading", {
-        name: E2E_FIXTURE.pendingProductName,
-        exact: true,
-      }),
-  ).toBeVisible({ timeout: 20_000 });
+  const classifiedHeading = page
+    .getByRole("list", { name: "Одобренные товары для классификации" })
+    .getByRole("heading", {
+      name: E2E_FIXTURE.pendingProductName,
+      exact: true,
+    });
+  await expect(classifiedHeading).toBeVisible({ timeout: 20_000 });
+  await expect
+    .poll(async () => (await classifiedHeading.boundingBox())?.width ?? 0)
+    .toBeGreaterThan(20);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(classifiedHeading).toBeVisible();
+  await expect
+    .poll(async () => (await classifiedHeading.boundingBox())?.width ?? 0)
+    .toBeGreaterThan(20);
 });
 
 test("story upload: модератор публикует фото-сторис", async ({ page, request }) => {

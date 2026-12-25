@@ -51,14 +51,7 @@ export function ProductCardStandardContent({ vm }) {
           showLabel={false}
         />
       ) : null}
-      <h2
-        id={vm.headingId}
-        className={
-          vm.isModerationQueue
-            ? "product-card__heading product-card__heading--sr-only"
-            : "product-card__heading"
-        }
-      >
+      <h2 id={vm.headingId} className="product-card__heading">
         {vm.heading}
       </h2>
       {!vm.isModerationQueue ? (
