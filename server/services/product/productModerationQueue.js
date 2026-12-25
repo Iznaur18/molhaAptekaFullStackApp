@@ -120,7 +120,9 @@ const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$
 const buildClassifiedCandidateFilter = ({ productFulfillmentClass, q }) => {
   const filter = { productModerationStatus: PRODUCT_MODERATION_APPROVED };
   const query = String(q ?? "").trim();
-  if (query) {
+  if (/^[0-9a-f]{24}$/i.test(query)) {
+    filter._id = query.toLowerCase();
+  } else if (query) {
     filter.productName = { $regex: escapeRegex(query), $options: "i" };
   }
   if (productFulfillmentClass == null || productFulfillmentClass === "") {
