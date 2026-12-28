@@ -46,18 +46,34 @@ function Invoke-Remote([string]$Phase) {
     $values = @($Phase,$shaArg,$oldArg,$rollbackArg,$registryArg) + $hashes
     # All arguments are fixed mode names, lowercase hashes or '-'.
     foreach ($v in $values) { if ($v -cnotmatch '^[A-Za-z0-9-]+$') { throw 'Invalid remote argument' } }
-    # Keep the native command line short: Windows/MSYS can truncate long SSH args.
-    # Normalize Windows CRLF, verify the entire encoded input, then decode.
-    # IFS empty + globbing disabled preserves the decoded script as one argument.
+    # Use a short, plain SSH argv and an LF-only file redirected to native stdin.
+    # No PowerShell object pipeline or nested remote shell quoting.
     $hasher = [Security.Cryptography.SHA256]::Create()
     try {
         $digest = [BitConverter]::ToString($hasher.ComputeHash([Text.Encoding]::ASCII.GetBytes($encoded))).Replace('-','').ToLowerInvariant()
     } finally { $hasher.Dispose() }
-    $transport = 'b=$(tr -d \\015\\012) || exit 1; IFS=; set -f; h=$(printf %s $b | sha256sum) || exit 1; [ ${h%% *} = __HASH__ ] || exit 1; p=$(printf %s $b | base64 -d) || exit 1; printf %s\\n $p | bash -s -- '
-    $prefix = $transport.Replace('__HASH__',$digest)
-    $command = "bash -o pipefail -c '$prefix" + ($values -join ' ') + "'"
-    $encoded | & $ssh -o BatchMode=yes -o ConnectTimeout=15 gitorg $command
-    if ($LASTEXITCODE -ne 0) { throw "Remote $Phase stopped (exit $LASTEXITCODE). Do not retry blindly." }
+    $envelope = @'
+set -euo pipefail
+data='__ENCODED__'
+digest=$(printf '%s' "$data" | sha256sum)
+if [ "${digest%% *}" != '__HASH__' ]; then
+  echo 'SSH_PAYLOAD_HASH_MISMATCH' >&2
+  exit 1
+fi
+payload=$(printf '%s' "$data" | base64 -d) || { echo 'SSH_PAYLOAD_DECODE_FAILED' >&2; exit 1; }
+printf '%s\n' "$payload" | bash -s -- "$@"
+echo OPERATOR_TRANSPORT_OK
+'@
+    $envelope = $envelope.Replace('__ENCODED__',$encoded).Replace('__HASH__',$digest).Replace([string][char]13,'') + [char]10
+    $inputFile = [IO.Path]::GetTempFileName()
+    try {
+        [IO.File]::WriteAllText($inputFile,$envelope,([Text.UTF8Encoding]::new($false)))
+        $arguments = @('-T','-o','BatchMode=yes','-o','ConnectTimeout=15','gitorg','bash','-s','--') + $values
+        $p = Start-Process -FilePath $ssh -ArgumentList $arguments -NoNewWindow -Wait -PassThru -RedirectStandardInput $inputFile
+        if ($p.ExitCode -ne 0) { throw "Remote $Phase stopped (exit $($p.ExitCode)). Do not retry blindly." }
+    } finally {
+        Remove-Item -LiteralPath $inputFile -Force
+    }
 }
 
 try {
