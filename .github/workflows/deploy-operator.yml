@@ -21,30 +21,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash -n scripts/deploy-operator-remote.sh && bash scripts/lab/deploy-operator.test.sh
-      - name: Verify actual Bash transport with CRLF and corrupt input
+      - name: Verify exact SSH stdin envelope and corrupted input rejection
         run: |
           python3 - <<'PY'
           import base64, hashlib, pathlib, re, subprocess
           text = pathlib.Path('scripts/deploy-windows.ps1').read_text()
-          prefix = re.search(r"(?m)^\s*\$transport = '([^']*)'$", text).group(1)
+          envelope = re.search(r"(?ms)^\s*\$envelope = @'\n(.*?)\n'@", text).group(1)
           probe = b'printf "%s|%s\\n" "transport OK" "$1"\n'
-          encoded = base64.b64encode(probe)
-          digest = hashlib.sha256(encoded).hexdigest()
-          command = "bash -o pipefail -c '" + prefix.replace('__HASH__', digest) + "Status'"
-          def run(data, cmd=command):
-              return subprocess.run(['bash','-c',cmd],input=data,capture_output=True)
-          good = run(encoded+b'\r\n')
-          assert good.returncode == 0 and good.stdout == b'transport OK|Status\n', good
+          encoded = base64.b64encode(probe).decode()
+          digest = hashlib.sha256(encoded.encode()).hexdigest()
+          def run(data, h=digest):
+              script = envelope.replace('__ENCODED__',data).replace('__HASH__',h)+'\n'
+              return subprocess.run(['bash','-s','--','Status'],input=script.encode(),capture_output=True)
+          good = run(encoded)
+          assert good.returncode == 0 and good.stdout == b'transport OK|Status\nOPERATOR_TRANSPORT_OK\n', good
           assert good.stderr == b'', good
-          for bad in (encoded[:-4]+b'\r\n', encoded+b'!\r\n'):
+          for bad in (encoded[:-4], encoded+'!'):
               failed = run(bad)
-              assert failed.returncode != 0 and failed.stdout == b'', failed
-          # With a hash matching invalid base64, decoder itself must still fail closed.
-          invalid = encoded+b'!'
-          bad_command = command.replace(digest,hashlib.sha256(invalid).hexdigest())
-          failed = run(invalid+b'\r\n',bad_command)
-          assert failed.returncode != 0 and failed.stdout == b'', failed
-          print('BASH_CRLF_AND_CORRUPT_TRANSPORT_PASS')
+              assert failed.returncode != 0 and failed.stdout == b'' and b'SSH_PAYLOAD_HASH_MISMATCH' in failed.stderr, failed
+          invalid = encoded+'!'
+          failed = run(invalid,hashlib.sha256(invalid.encode()).hexdigest())
+          assert failed.returncode != 0 and failed.stdout == b'' and b'SSH_PAYLOAD_DECODE_FAILED' in failed.stderr, failed
+          print('BASH_STDIN_ENVELOPE_PASS')
           PY
   windows-guards:
     runs-on: windows-latest
@@ -86,11 +84,15 @@ jobs:
           $fixture = Join-Path ([System.IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString('N'))
           $oldProgramFiles = $env:ProgramFiles
           $oldHelper = $env:M49_TEST_HELPER
+          $oldLauncher = $env:M49_TEST_LAUNCHER
+          $oldProof = $env:M49_TEST_PROOF
           try {
             $bin = Join-Path $fixture 'Git\usr\bin'
             New-Item -ItemType Directory -Force -Path $bin | Out-Null
             $env:ProgramFiles = $fixture
             $env:M49_TEST_HELPER = $helper
+            $env:M49_TEST_LAUNCHER = $file
+            $env:M49_TEST_PROOF = Join-Path $fixture 'proof.txt'
             $stub = @'
           using System;
           using System.IO;
@@ -105,18 +107,24 @@ jobs:
               using (var sha = SHA256.Create()) {
                 digest = BitConverter.ToString(sha.ComputeHash(Encoding.ASCII.GetBytes(encoded))).Replace("-","").ToLowerInvariant();
               }
-              string expected = "bash -o pipefail -c 'b=$(tr -d \\\\015\\\\012) || exit 1; IFS=; set -f; h=$(printf %s $b | sha256sum) || exit 1; [ ${h%% *} = __HASH__ ] || exit 1; p=$(printf %s $b | base64 -d) || exit 1; printf %s\\\\n $p | bash -s -- ".Replace("__HASH__",digest) + "Status - - - - - - - - -'";
-              if (args.Length != 6 || args[0] != "-o" || args[1] != "BatchMode=yes" ||
-                  args[2] != "-o" || args[3] != "ConnectTimeout=15" ||
-                  args[4] != "gitorg" || args[5] != expected) {
+              string[] head = {"-T","-o","BatchMode=yes","-o","ConnectTimeout=15","gitorg","bash","-s","--","Status"};
+              if (args.Length != 19 || !args.Take(10).SequenceEqual(head) || args.Skip(10).Any(a => a != "-")) {
                 Console.Error.WriteLine("SSH_ARGS_MISMATCH"); return 21;
               }
-              string payload = Console.In.ReadToEnd();
-              byte[] actual = Convert.FromBase64String(payload);
-              if (payload.Trim().Length <= 8191 || !actual.SequenceEqual(wanted)) {
+              var source = File.ReadAllText(Environment.GetEnvironmentVariable("M49_TEST_LAUNCHER")).Replace("\r","");
+              const string begin = "$envelope = @'\n";
+              int from = source.IndexOf(begin) + begin.Length;
+              int to = source.IndexOf("\n'@",from);
+              string envelope = source.Substring(from,to-from).Replace("__ENCODED__",encoded).Replace("__HASH__",digest)+"\n";
+              byte[] actual;
+              using (var buffer = new MemoryStream()) {
+                Console.OpenStandardInput().CopyTo(buffer);
+                actual = buffer.ToArray();
+              }
+              if (actual.Length <= 8191 || !actual.SequenceEqual(Encoding.UTF8.GetBytes(envelope))) {
                 Console.Error.WriteLine("SSH_STDIN_MISMATCH"); return 22;
               }
-              Console.WriteLine("SSH_STDIN_FULL_BYTES=" + actual.Length);
+              File.WriteAllText(Environment.GetEnvironmentVariable("M49_TEST_PROOF"),"SSH_STDIN_FULL_BYTES=" + actual.Length);
               Console.WriteLine("STATUS_PASS");
               return 0;
             }
@@ -130,15 +138,18 @@ jobs:
             if ($resolvedStub -cne $expectedStub -or -not (Test-Path -LiteralPath $resolvedStub -PathType Leaf)) {
               throw 'Offline SSH fixture path mismatch; abort before calling launcher'
             }
-            $message = (& $file -Mode Status | Out-String)
-            $rc = $LASTEXITCODE
-            if ($rc -ne 0 -or $message -notmatch 'SSH_STDIN_FULL_BYTES=\d+' -or $message -notmatch 'STATUS_PASS') {
-              throw "SSH stdin fixture failed (exit $rc): $message"
+            & $file -Mode Status
+            if (-not (Test-Path -LiteralPath $env:M49_TEST_PROOF)) {
+              throw 'SSH stdin fixture failed: no proof file'
             }
+            $message = Get-Content -LiteralPath $env:M49_TEST_PROOF -Raw
+            if ($message -notmatch '^SSH_STDIN_FULL_BYTES=\d+$') { throw "Invalid fixture proof: $message" }
             Write-Host $message
             Write-Host 'WINDOWS_SSH_STDIN_PASS'
           } finally {
             $env:ProgramFiles = $oldProgramFiles
             $env:M49_TEST_HELPER = $oldHelper
+            $env:M49_TEST_LAUNCHER = $oldLauncher
+            $env:M49_TEST_PROOF = $oldProof
             Remove-Item -LiteralPath $fixture -Recurse -Force
           }
