@@ -1,0 +1,54 @@
+name: Deploy operator offline tests
+
+on:
+  push:
+    branches:
+      - "lab/m49-deploy-operator"
+  pull_request:
+    paths:
+      - "scripts/deploy-windows.ps1"
+      - "scripts/deploy-operator-remote.sh"
+      - "scripts/lab/deploy-operator.test.sh"
+      - ".github/workflows/deploy-operator.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bash-fixture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash -n scripts/deploy-operator-remote.sh && bash scripts/lab/deploy-operator.test.sh
+  windows-guards:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse PowerShell and exercise rejection before SSH
+        run: |
+          $file = (Resolve-Path scripts/deploy-windows.ps1).Path
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile($file,[ref]$tokens,[ref]$errors) | Out-Null
+          if ($errors.Count -ne 0) { throw ($errors | Out-String) }
+          $cases = @(
+            '-Mode Prepare',
+            '-Mode ExecutePrepared',
+            '-Mode Rollback',
+            '-Mode ExecutePrepared -ExecuteLive -IUnderstandProductionExecute -ApprovedSha bad',
+            '-Mode Rollback -ExecuteLive -IUnderstandProductionExecute -RollbackToSha bad'
+          )
+          foreach ($case in $cases) {
+            $out = New-TemporaryFile
+            $err = New-TemporaryFile
+            $p = Start-Process powershell.exe -ArgumentList "-NoProfile -File `"$file`" $case" -Wait -PassThru -NoNewWindow -RedirectStandardOutput $out.FullName -RedirectStandardError $err.FullName
+            if ($p.ExitCode -ne 1) { throw "Expected rejection: $case" }
+            $message = Get-Content $err.FullName -Raw
+            if ($message -notmatch 'requires|full lowercase Git SHA') { throw "Unexpected rejection: $message" }
+            Remove-Item $out.FullName,$err.FullName
+          }
+          Write-Host 'WINDOWS_GUARDS_PASS'
