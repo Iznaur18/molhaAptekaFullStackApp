@@ -46,8 +46,10 @@ function Invoke-Remote([string]$Phase) {
     $values = @($Phase,$shaArg,$oldArg,$rollbackArg,$registryArg) + $hashes
     # All arguments are fixed mode names, lowercase hashes or '-'.
     foreach ($v in $values) { if ($v -cnotmatch '^[A-Za-z0-9-]+$') { throw 'Invalid remote argument' } }
-    $command = "printf %s '$encoded' | base64 -d | bash -s -- " + ($values -join ' ')
-    & $ssh -o BatchMode=yes -o ConnectTimeout=15 gitorg $command
+    # Keep the native command line short: Windows/MSYS can truncate long SSH args.
+    # Base64 is ASCII, so Windows PowerShell native stdin encoding is harmless.
+    $command = "bash -o pipefail -c 'base64 -d | bash -s -- " + ($values -join ' ') + "'"
+    $encoded | & $ssh -o BatchMode=yes -o ConnectTimeout=15 gitorg $command
     if ($LASTEXITCODE -ne 0) { throw "Remote $Phase stopped (exit $LASTEXITCODE). Do not retry blindly." }
 }
 
