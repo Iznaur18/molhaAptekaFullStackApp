@@ -47,8 +47,15 @@ function Invoke-Remote([string]$Phase) {
     # All arguments are fixed mode names, lowercase hashes or '-'.
     foreach ($v in $values) { if ($v -cnotmatch '^[A-Za-z0-9-]+$') { throw 'Invalid remote argument' } }
     # Keep the native command line short: Windows/MSYS can truncate long SSH args.
-    # Base64 is ASCII, so Windows PowerShell native stdin encoding is harmless.
-    $command = "bash -o pipefail -c 'base64 -d | bash -s -- " + ($values -join ' ') + "'"
+    # Normalize Windows CRLF, verify the entire encoded input, then decode.
+    # IFS empty + globbing disabled preserves the decoded script as one argument.
+    $hasher = [Security.Cryptography.SHA256]::Create()
+    try {
+        $digest = [BitConverter]::ToString($hasher.ComputeHash([Text.Encoding]::ASCII.GetBytes($encoded))).Replace('-','').ToLowerInvariant()
+    } finally { $hasher.Dispose() }
+    $transport = 'b=$(tr -d \\015\\012) || exit 1; IFS=; set -f; h=$(printf %s $b | sha256sum) || exit 1; [ ${h%% *} = __HASH__ ] || exit 1; p=$(printf %s $b | base64 -d) || exit 1; printf %s\\n $p | bash -s -- '
+    $prefix = $transport.Replace('__HASH__',$digest)
+    $command = "bash -o pipefail -c '$prefix" + ($values -join ' ') + "'"
     $encoded | & $ssh -o BatchMode=yes -o ConnectTimeout=15 gitorg $command
     if ($LASTEXITCODE -ne 0) { throw "Remote $Phase stopped (exit $LASTEXITCODE). Do not retry blindly." }
 }
