@@ -92,12 +92,17 @@ jobs:
           }
           '@
             Add-Type -TypeDefinition $stub -Language CSharp -OutputAssembly (Join-Path $bin 'ssh.exe') -OutputType ConsoleApplication
-            $out = Join-Path $fixture 'stdout.txt'
-            $err = Join-Path $fixture 'stderr.txt'
-            $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy RemoteSigned -File `"$file`" -Mode Status" -Wait -PassThru -NoNewWindow -RedirectStandardOutput $out -RedirectStandardError $err
-            $message = Get-Content $out -Raw
-            if ($p.ExitCode -ne 0 -or $message -notmatch 'SSH_STDIN_FULL_BYTES=\d+' -or $message -notmatch 'STATUS_PASS') {
-              throw "SSH stdin fixture failed: $message $(Get-Content $err -Raw)"
+            # Keep the fixture in this PowerShell process: child Windows processes
+            # can reconstruct ProgramFiles and accidentally pick the installed SSH.
+            $expectedStub = Join-Path $bin 'ssh.exe'
+            $resolvedStub = Join-Path $env:ProgramFiles 'Git\usr\bin\ssh.exe'
+            if ($resolvedStub -cne $expectedStub -or -not (Test-Path -LiteralPath $resolvedStub -PathType Leaf)) {
+              throw 'Offline SSH fixture path mismatch; abort before calling launcher'
+            }
+            $message = (& $file -Mode Status | Out-String)
+            $rc = $LASTEXITCODE
+            if ($rc -ne 0 -or $message -notmatch 'SSH_STDIN_FULL_BYTES=\d+' -or $message -notmatch 'STATUS_PASS') {
+              throw "SSH stdin fixture failed (exit $rc): $message"
             }
             Write-Host $message
             Write-Host 'WINDOWS_SSH_STDIN_PASS'
