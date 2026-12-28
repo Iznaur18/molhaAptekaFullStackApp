@@ -278,12 +278,38 @@ adapter_switch_frontend_live() {
   }
 }
 
+# Verify the actual response bytes, not a grep of a shell variable. Use the
+# production TLS hostname/SNI but keep the request on the local nginx listener.
+adapter_fetch_exact_nginx_file() (
+  local path="${1:?}" expected="${2:?}" out code attempt
+  out="$(mktemp)" || return 1
+  trap 'rm -f -- "$out"' EXIT
+  for attempt in 1 2 3; do
+    : >"$out" || return 1
+    if code="$(curl -q --silent --show-error --max-time 8 \
+      --noproxy '*' --globoff --resolve gitorg.ru:443:127.0.0.1 \
+      --output "$out" --write-out '%{http_code}' \
+      "https://gitorg.ru/${path#/}")"; then
+      if [ "$code" = 200 ] && cmp -s "$expected" "$out"; then
+        return 0
+      fi
+      printf 'nginx %s attempt=%s/3 http=%s received_bytes=%s expected_bytes=%s (not accepted)\n' \
+        "$path" "$attempt" "$code" "$(wc -c <"$out")" "$(wc -c <"$expected")" >&2
+    else
+      printf 'nginx %s attempt=%s/3 transport failed\n' "$path" "$attempt" >&2
+    fi
+    [ "$attempt" = 3 ] || sleep 1
+  done
+  echo "ОШИБКА: nginx $path не совпадает с ожидаемым файлом" >&2
+  return 1
+)
+
 adapter_verify_frontend_served() {
   local root="${1:?}" sha="${2:?}"
-  local live rel_index asset rel_asset body
-  live="$(live_frontend_dir "$root")"
-  [ -f "$live/index.html" ] || {
-    echo "ОШИБКА: публичный frontend index отсутствует" >&2
+  local live rel_index asset rel_asset assets
+  live="$(live_frontend_dir "$root")" || return 1
+  [ -s "$live/index.html" ] || {
+    echo "ОШИБКА: публичный frontend index отсутствует или пуст" >&2
     return 1
   }
   rel_index="$root/releases/$sha/dist/index.html"
@@ -292,6 +318,15 @@ adapter_verify_frontend_served() {
       echo "ОШИБКА: live frontend не совпадает с releases/$sha/dist" >&2
       return 1
     fi
+  elif [ "$SAFE_DEPLOY_ADAPTER" != lab ] && [ "$SAFE_DEPLOY_ADAPTER" != lab-remote ]; then
+    echo "ОШИБКА: release frontend index отсутствует" >&2
+    return 1
+  fi
+  if ! assets="$(adapter_frontend_asset_list "$live/index.html")"; then
+    case "$SAFE_DEPLOY_ADAPTER" in
+      lab|lab-remote) assets="" ;;
+      *) echo "ОШИБКА: не удалось получить список frontend assets" >&2; return 1 ;;
+    esac
   fi
   while IFS= read -r asset; do
     [ -z "$asset" ] && continue
@@ -300,56 +335,31 @@ adapter_verify_frontend_served() {
       echo "ОШИБКА: live asset missing $asset" >&2
       return 1
     }
-    if [ -f "$rel_asset" ] && ! cmp -s "$live/$asset" "$rel_asset"; then
-      echo "ОШИБКА: live asset mismatch $asset" >&2
+    if [ -f "$rel_asset" ]; then
+      if ! cmp -s "$live/$asset" "$rel_asset"; then
+        echo "ОШИБКА: live asset mismatch $asset" >&2
+        return 1
+      fi
+    elif [ "$SAFE_DEPLOY_ADAPTER" != lab ] && [ "$SAFE_DEPLOY_ADAPTER" != lab-remote ]; then
+      echo "ОШИБКА: release asset missing $asset" >&2
       return 1
     fi
-  done < <(adapter_frontend_asset_list "$live/index.html")
+  done <<< "$assets"
 
   case "$SAFE_DEPLOY_ADAPTER" in
     lab|lab-remote)
       return 0
       ;;
     *)
-      adapter_fetch_nginx_frontend() {
-        local path="${1:?}"
-        local out code
-        out="$(mktemp)"
-        code="$(curl -sSk -m 8 -o "$out" -w '%{http_code}' \
-          -H 'Host: gitorg.ru' "https://127.0.0.1/${path#/}" 2>/dev/null || echo 000)"
-        if [ "$code" != "200" ]; then
-          code="$(curl -sS -m 8 -o "$out" -w '%{http_code}' -L \
-            -H 'Host: gitorg.ru' "http://127.0.0.1/${path#/}" 2>/dev/null || echo 000)"
-        fi
-        if [ "$code" != "200" ]; then
-          rm -f "$out"
-          echo "ОШИБКА: nginx $path http=$code" >&2
-          return 1
-        fi
-        cat "$out"
-        rm -f "$out"
-      }
-      body="$(adapter_fetch_nginx_frontend /)" || return 1
-      [ -n "$body" ] || {
-        echo "ОШИБКА: nginx HTTP frontend пуст" >&2
+      [ -n "$assets" ] || {
+        echo "ОШИБКА: frontend index не содержит JS/CSS assets" >&2
         return 1
       }
-      printf '%s' "$body" | grep -q '301 Moved Permanently' && {
-        echo "ОШИБКА: nginx вернул redirect вместо frontend index" >&2
-        return 1
-      }
+      adapter_fetch_exact_nginx_file / "$rel_index" || return 1
       while IFS= read -r asset; do
         [ -z "$asset" ] && continue
-        printf '%s' "$body" | grep -Fq "$asset" || {
-          echo "ОШИБКА: nginx HTTP index не содержит $asset" >&2
-          return 1
-        }
-        adapter_fetch_nginx_frontend "/$asset" >/dev/null || {
-          echo "ОШИБКА: nginx не отдал asset $asset" >&2
-          return 1
-        }
-      done < <(adapter_frontend_asset_list "$live/index.html")
-      unset -f adapter_fetch_nginx_frontend
+        adapter_fetch_exact_nginx_file "/$asset" "$root/releases/$sha/dist/$asset" || return 1
+      done <<< "$assets"
       ;;
   esac
 }
