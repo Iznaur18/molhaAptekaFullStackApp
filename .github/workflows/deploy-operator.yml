@@ -53,3 +53,56 @@ jobs:
             Remove-Item $out.FullName,$err.FullName
           }
           Write-Host 'WINDOWS_GUARDS_PASS'
+
+      - name: Verify full SSH stdin delivery with offline native stub
+        run: |
+          $file = (Resolve-Path scripts/deploy-windows.ps1).Path
+          $helper = (Resolve-Path scripts/deploy-operator-remote.sh).Path
+          $fixture = Join-Path ([System.IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString('N'))
+          $oldProgramFiles = $env:ProgramFiles
+          $oldHelper = $env:M49_TEST_HELPER
+          try {
+            $bin = Join-Path $fixture 'Git\usr\bin'
+            New-Item -ItemType Directory -Force -Path $bin | Out-Null
+            $env:ProgramFiles = $fixture
+            $env:M49_TEST_HELPER = $helper
+            $stub = @'
+          using System;
+          using System.IO;
+          using System.Text;
+          using System.Linq;
+          public class SshStub {
+            public static int Main(string[] args) {
+              string expected = "bash -o pipefail -c 'base64 -d | bash -s -- Status - - - - - - - - -'";
+              if (args.Length != 6 || args[0] != "-o" || args[1] != "BatchMode=yes" ||
+                  args[2] != "-o" || args[3] != "ConnectTimeout=15" ||
+                  args[4] != "gitorg" || args[5] != expected) {
+                Console.Error.WriteLine("SSH_ARGS_MISMATCH"); return 21;
+              }
+              string payload = Console.In.ReadToEnd();
+              byte[] actual = Convert.FromBase64String(payload);
+              byte[] wanted = Encoding.UTF8.GetBytes(File.ReadAllText(Environment.GetEnvironmentVariable("M49_TEST_HELPER")).Replace("\r",""));
+              if (payload.Trim().Length <= 8191 || !actual.SequenceEqual(wanted)) {
+                Console.Error.WriteLine("SSH_STDIN_MISMATCH"); return 22;
+              }
+              Console.WriteLine("SSH_STDIN_FULL_BYTES=" + actual.Length);
+              Console.WriteLine("STATUS_PASS");
+              return 0;
+            }
+          }
+          '@
+            Add-Type -TypeDefinition $stub -Language CSharp -OutputAssembly (Join-Path $bin 'ssh.exe') -OutputType ConsoleApplication
+            $out = Join-Path $fixture 'stdout.txt'
+            $err = Join-Path $fixture 'stderr.txt'
+            $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy RemoteSigned -File `"$file`" -Mode Status" -Wait -PassThru -NoNewWindow -RedirectStandardOutput $out -RedirectStandardError $err
+            $message = Get-Content $out -Raw
+            if ($p.ExitCode -ne 0 -or $message -notmatch 'SSH_STDIN_FULL_BYTES=\d+' -or $message -notmatch 'STATUS_PASS') {
+              throw "SSH stdin fixture failed: $message $(Get-Content $err -Raw)"
+            }
+            Write-Host $message
+            Write-Host 'WINDOWS_SSH_STDIN_PASS'
+          } finally {
+            $env:ProgramFiles = $oldProgramFiles
+            $env:M49_TEST_HELPER = $oldHelper
+            Remove-Item -LiteralPath $fixture -Recurse -Force
+          }
