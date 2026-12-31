@@ -21,6 +21,7 @@ type SellerStorefrontSheetProps = {
   onClose: () => void;
   title: string;
   closeLabel: string;
+  gameSubtitle?: string;
   children: ReactNode;
 };
 
@@ -34,6 +35,7 @@ export const SellerStorefrontSheet = ({
   onClose,
   title,
   closeLabel,
+  gameSubtitle,
   children,
 }: SellerStorefrontSheetProps) => {
   const styles = useSellerStorefrontSheetStyles();
@@ -70,25 +72,51 @@ export const SellerStorefrontSheet = ({
           accessibilityLabel={closeLabel}
         />
         <SheetContainer
-          style={[styles.panel, sheetAnimatedStyle]}
+          style={[
+            styles.panel,
+            gameSubtitle != null && styles.gamePanel,
+            sheetAnimatedStyle,
+          ]}
           accessibilityViewIsModal
         >
-          <View style={styles.header}>
-            <Text style={styles.title} accessibilityRole="header">
-              {title}
-            </Text>
-            <Pressable onPress={onClose} accessibilityRole="button" hitSlop={8}>
-              <Text style={styles.close}>{closeLabel}</Text>
-            </Pressable>
-          </View>
+          {gameSubtitle == null && (
+            <View style={styles.header}>
+              <Text style={styles.title} accessibilityRole="header">
+                {title}
+              </Text>
+              <Pressable onPress={onClose} accessibilityRole="button" hitSlop={8}>
+                <Text style={styles.close}>{closeLabel}</Text>
+              </Pressable>
+            </View>
+          )}
           <ScrollView
-            contentContainerStyle={[
-              styles.body,
-              { paddingBottom: Math.max(insets.bottom, 16) },
-            ]}
+            contentContainerStyle={
+              gameSubtitle != null
+                ? styles.gameBody
+                : [styles.body, { paddingBottom: Math.max(insets.bottom, 16) }]
+            }
           >
+            {gameSubtitle != null && (
+              <View style={styles.gameHeading}>
+                <Text accessibilityRole="header" style={styles.gameTitle}>
+                  {title}
+                </Text>
+                <Text style={styles.hint}>{gameSubtitle}</Text>
+              </View>
+            )}
             {children}
           </ScrollView>
+          {gameSubtitle != null && (
+            <View style={[styles.gameFooter, { paddingBottom: 12 + insets.bottom }]}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={onClose}
+                style={styles.gameClose}
+              >
+                <Text style={styles.gameCloseLabel}>{closeLabel}</Text>
+              </Pressable>
+            </View>
+          )}
         </SheetContainer>
       </View>
     </Modal>

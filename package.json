@@ -8,6 +8,7 @@
     "mobile"
   ],
   "scripts": {
+    "dev": "node scripts/dev.mjs",
     "postinstall": "patch-package",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

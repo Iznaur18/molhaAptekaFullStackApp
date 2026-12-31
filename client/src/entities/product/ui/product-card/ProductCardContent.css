@@ -12,6 +12,17 @@
   white-space: normal;
 }
 
+@media (min-width: 1024px) {
+  .product-card:not(.product-card--banner-layout):not(.product-card--list)
+    .product-card__heading:not(.product-card__heading--sr-only) {
+    /* Вторая строка остаётся за названием даже у коротких заголовков. */
+    flex: none;
+    height: 2.56em;
+    height: 2lh;
+    overflow-wrap: anywhere;
+  }
+}
+
 .product-card__price {
   display: flex;
   flex-wrap: wrap;

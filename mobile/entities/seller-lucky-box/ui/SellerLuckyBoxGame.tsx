@@ -3,7 +3,14 @@ import { useRouter } from "expo-router";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import Gift from "lucide-react-native/icons/gift";
 import { useCallback, useMemo, useState } from "react";
-import { type LayoutChangeEvent, Pressable, Text, View } from "react-native";
+import {
+  type LayoutChangeEvent,
+  Pressable,
+  ScrollView,
+  useWindowDimensions,
+  Text,
+  View,
+} from "react-native";
 
 import { SellerStorefrontSheet } from "@/entities/user/ui/SellerStorefrontSheet";
 import { LUCKY_BOX_SECTION_UI as UI } from "@/shared/config";
@@ -15,6 +22,7 @@ import { GradientFill } from "@/shared/ui/GradientFill";
 import type { LuckyBoxPlay } from "../api/luckyBoxApi";
 import { usePlayLuckyBoxMutation } from "../model/usePlayLuckyBoxMutation";
 import { useSellerLuckyBoxStateQuery } from "../model/useSellerLuckyBoxStateQuery";
+import { LuckyBoxGiftResult } from "./LuckyBoxGiftResult";
 import { LuckyBoxGiftIcon } from "./LuckyBoxGiftIcon";
 
 type BoxState = "closed" | "picked-win" | "picked-empty" | "revealed-prize" | "dimmed";
@@ -46,6 +54,7 @@ export const SellerLuckyBoxGame = ({
   isAuthorized,
   isSelf,
 }: SellerLuckyBoxGameProps) => {
+  const { width } = useWindowDimensions();
   const router = useRouter();
   const styles = useSellerGamesStyles();
   const [showTitle, setShowTitle] = useState(true);
@@ -223,10 +232,9 @@ export const SellerLuckyBoxGame = ({
         visible={sheetOpen}
         onClose={() => setSheetOpen(false)}
         title={UI.TITLE}
+        gameSubtitle={UI.SUBTITLE(state.prizesTotal ?? 0)}
         closeLabel={UI.CLOSE}
       >
-        <Text style={styles.sheetSubtitle}>{UI.SUBTITLE(state.prizesTotal ?? 0)}</Text>
-
         {showLoginTeaser ? (
           <View style={styles.teaser}>
             <Text style={styles.teaserText}>{UI.LOGIN_TEASER}</Text>
@@ -258,13 +266,12 @@ export const SellerLuckyBoxGame = ({
                 return (
                   <Pressable
                     key={index}
-                    style={({ pressed }) => [
+                    style={[
                       styles.box,
                       boxState === "picked-win" && styles.boxPickedWin,
                       boxState === "picked-empty" && styles.boxPickedEmpty,
                       boxState === "revealed-prize" && styles.boxRevealedPrize,
                       boxState === "dimmed" && styles.boxDimmed,
-                      pressed && !disabled && styles.togglePressed,
                     ]}
                     disabled={disabled}
                     onPress={() => handlePick(index)}
@@ -306,27 +313,34 @@ export const SellerLuckyBoxGame = ({
               })}
             </View>
 
-            <View style={styles.feedback}>
-              {showResult ? (
+            <ScrollView
+              nestedScrollEnabled
+              style={{ height: width <= 460 ? 168 : 132, flexGrow: 0, flexShrink: 0 }}
+              contentContainerStyle={styles.feedback}
+            >
+              {winIsProduct && lastPlay?.prize?.prizeProductId ? (
+                <LuckyBoxGiftResult
+                  productId={lastPlay.prize.prizeProductId}
+                  name={lastPlay.prize.prizeProductName}
+                  cartPrize={lastPlay.cartPrize}
+                  expiry={
+                    winExpiresAt
+                      ? UI.WIN_EXPIRES(formatExpiresTime(winExpiresAt))
+                      : null
+                  }
+                />
+              ) : showResult ? (
                 <View style={[styles.result, showWinResult && styles.resultWin]}>
                   <Text style={styles.resultTitle}>
                     {showWinResult
-                      ? winIsProduct
-                        ? UI.WIN_PRODUCT_TITLE(lastPlay?.prize?.prizeProductName ?? "")
-                        : UI.WIN_TITLE(lastPlay?.prize?.discountPercent ?? 0)
+                      ? UI.WIN_TITLE(lastPlay?.prize?.discountPercent ?? 0)
                       : UI.EMPTY_TITLE}
                   </Text>
                   <Text style={styles.resultText}>
                     {showWinResult
-                      ? winIsProduct
-                        ? lastPlay?.cartPrize?.ok === false
-                          ? (lastPlay.cartPrize.message ?? UI.CART_PRIZE_ADD_FAILED)
-                          : lastPlay?.cartPrize?.alreadyInCart
-                            ? UI.WIN_PRODUCT_ALREADY_IN_CART
-                            : UI.WIN_PRODUCT_APPLIES
-                        : winExpiresAt
-                          ? UI.WIN_APPLIES
-                          : UI.ACTIVE_WIN_NOTICE(lastPlay?.prize?.discountPercent ?? 0)
+                      ? winExpiresAt
+                        ? UI.WIN_APPLIES
+                        : UI.ACTIVE_WIN_NOTICE(lastPlay?.prize?.discountPercent ?? 0)
                       : UI.EMPTY_HINT}
                   </Text>
                   {showWinResult && winExpiresAt ? (
@@ -361,7 +375,7 @@ export const SellerLuckyBoxGame = ({
                   ) : null}
                 </>
               )}
-            </View>
+            </ScrollView>
           </>
         )}
       </SellerStorefrontSheet>

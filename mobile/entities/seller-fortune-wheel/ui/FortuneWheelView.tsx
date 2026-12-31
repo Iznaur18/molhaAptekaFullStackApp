@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import {
   Platform,
+  useWindowDimensions,
   Pressable,
   Text,
   View,
@@ -34,6 +35,8 @@ function polarToPoint(radius: number, angleDeg: number) {
 
 /** Путь сектора-«куска пирога» от startDeg до endDeg (по часовой от вверха). */
 function sectorPath(startDeg: number, endDeg: number) {
+  if (endDeg - startDeg >= 360)
+    return "M100 4 A96 96 0 1 1 100 196 A96 96 0 1 1 100 4 Z";
   const start = polarToPoint(WHEEL_RADIUS, startDeg);
   const end = polarToPoint(WHEEL_RADIUS, endDeg);
   const largeArc = endDeg - startDeg > 180 ? 1 : 0;
@@ -85,6 +88,7 @@ export const FortuneWheelView = ({
 }: FortuneWheelViewProps) => {
   const theme = useAppTheme();
   const styles = useSellerGamesStyles();
+  const { width } = useWindowDimensions();
   const isWeb = Platform.OS === "web";
   const webRotorRef = useRef<View>(null);
 
@@ -101,6 +105,8 @@ export const FortuneWheelView = ({
   }, [isWeb, rotorTransition, rotationDeg]);
   const list = Array.isArray(sectors) ? sectors : [];
   const angles = resolveSectorAngles(list);
+  const landed = !spinning && landedIndex != null ? angles[landedIndex] : null;
+  const settled = Boolean(landed && landed.endDeg > landed.startDeg);
   const oddFill = mixHexWithWhite(theme.colors.action, 0.42);
 
   const wheelSvg = (
@@ -111,7 +117,7 @@ export const FortuneWheelView = ({
           const labelPoint = polarToPoint(TEXT_RADIUS, midDeg);
           const isPrize = sector.enabled !== false;
           const isEven = index % 2 === 0;
-          const isLanded = landedIndex === index;
+          const isLanded = settled && landedIndex === index;
           const fill = isPrize
             ? isEven
               ? theme.colors.action
@@ -128,23 +134,24 @@ export const FortuneWheelView = ({
               : `${sector.discountPercent}%`
             : UI.SECTOR_EMPTY_FACE;
           return (
-            <G key={index}>
+            <G key={index} opacity={settled && !isLanded ? 0.45 : 1}>
               <Path
                 d={sectorPath(startDeg, endDeg)}
-                fill={fill}
-                stroke={isLanded ? theme.colors.ink : theme.colors.surface}
+                fill={isLanded ? "#ffcf61" : fill}
+                stroke={isLanded ? "#f59e0b" : theme.colors.surface}
                 strokeWidth={isLanded ? 2.5 : 1.5}
               />
-              {endDeg - startDeg > 0 ? (
+              {endDeg > startDeg &&
+              (!settled || isLanded || endDeg - startDeg >= 12) ? (
                 <SvgText
                   x={labelPoint.x.toFixed(2)}
                   y={labelPoint.y.toFixed(2)}
-                  fill={labelFill}
-                  fontSize={isPrize ? 10 : 8}
-                  fontWeight={isPrize ? "800" : "600"}
+                  fill={isLanded ? "#271900" : labelFill}
+                  fontSize={isLanded || isPrize ? 10 : 8}
+                  fontWeight={isLanded || isPrize ? "800" : "600"}
                   textAnchor="middle"
                   alignmentBaseline="central"
-                  transform={`rotate(${midDeg} ${labelPoint.x.toFixed(2)} ${labelPoint.y.toFixed(2)})`}
+                  transform={`rotate(${midDeg + (endDeg - startDeg < 28 ? 90 : 0)} ${labelPoint.x.toFixed(2)} ${labelPoint.y.toFixed(2)})`}
                 >
                   {label}
                 </SvgText>
@@ -157,7 +164,7 @@ export const FortuneWheelView = ({
   );
 
   return (
-    <View style={styles.wheelStage}>
+    <View style={[styles.wheelStage, { width: Math.min(width * 0.76, 288) }]}>
       <View style={styles.wheelPointer} />
       {isWeb ? (
         // На web — обычный View: угол и transition ставим прямо на DOM-ноду

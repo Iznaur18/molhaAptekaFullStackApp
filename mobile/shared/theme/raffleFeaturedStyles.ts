@@ -460,7 +460,7 @@ export const useRaffleFeaturedBannerManageMenuStyles = createThemedStyles((theme
 export const useRaffleFeaturedSectionStyles = createThemedStyles((theme) => ({
   root: {
     width: "100%",
-    gap: 8,
+    marginBottom: 8,
   },
   revealButtonPressable: {
     width: "100%",

@@ -1,4 +1,5 @@
 import { PRODUCT_CARD_UI } from "../../../../shared/config/appUiCopy.js";
+import { hasUnmappedOneCCategory } from "../../lib/hasProductCardCatalogStatusBadges.js";
 
 /**
  * @param {{
@@ -6,6 +7,20 @@ import { PRODUCT_CARD_UI } from "../../../../shared/config/appUiCopy.js";
  * }} props
  */
 export function ProductCardStatusSlot({ vm }) {
+  return (
+    <>
+      <AvailabilityStatus vm={vm} />
+      {hasUnmappedOneCCategory(vm.product) ? (
+        <span className="product-card__category-badge" role="status">
+          {PRODUCT_CARD_UI.NO_CATEGORY_BADGE}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+/** @param {Parameters<typeof ProductCardStatusSlot>[0]} props */
+function AvailabilityStatus({ vm }) {
   if (
     vm.isMineMode &&
     !vm.isModerationQueue &&

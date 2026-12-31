@@ -7,12 +7,17 @@
   padding: 14px 0 16px;
 }
 
-/*
- * Ширина как mobile (~84px). Не использовать % от трека —
- * у `.boost-home-section__track` width:max-content, % улетает в max.
- */
-.home-seller-shelf .boost-home-section__item {
-  flex: 0 0 5.25rem;
+.home-seller-shelf .boost-home-section__scroll {
+  overscroll-behavior-x: none;
+}
+
+/* Ширину трека задают только реальные карточки, промежутки и боковые отступы.
+   В Safari размеры исходных фото не должны увеличивать область прокрутки. */
+.home-seller-shelf .boost-home-section__track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 5.25rem;
+  justify-content: start;
 }
 
 .home-seller-shelf__mini-card {

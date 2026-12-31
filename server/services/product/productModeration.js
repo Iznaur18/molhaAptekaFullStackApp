@@ -3,7 +3,13 @@ import {
   PRODUCT_MODERATION_PENDING,
   PRODUCT_MODERATION_REJECTED,
 } from "../../constants/productModerationConstants.js";
+import { productHasImages } from "./productImagePresence.js";
 import { ADMIN_ROLE } from "../access/adminUserGuard.js";
+
+export const isAvailableAfterApproval = (product, stock) =>
+  stock > 0 &&
+  (!product.productFromOneC ||
+    (product.productPrice > 0 && !product.product1cHeld && productHasImages(product)));
 
 export const MODERATOR_ROLE = "moderator";
 

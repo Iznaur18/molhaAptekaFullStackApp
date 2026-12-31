@@ -20,6 +20,20 @@ function buildVm(overrides = {}) {
 }
 
 describe("ProductCardStatusSlot", () => {
+  it("shows Нет категории only for unmapped 1C products", () => {
+    const product = { productFromOneC: true, productCategoryId: null };
+    const { rerender } = render(<ProductCardStatusSlot vm={buildVm({ product })} />);
+    expect(screen.getByText("Нет категории")).toBeInTheDocument();
+    rerender(
+      <ProductCardStatusSlot
+        vm={buildVm({ product: { ...product, productCategoryId: "mapped" } })}
+      />,
+    );
+    expect(screen.queryByText("Нет категории")).toBeNull();
+    rerender(<ProductCardStatusSlot vm={buildVm()} />);
+    expect(screen.queryByText("Нет категории")).toBeNull();
+  });
+
   it("renders hidden badge for unavailable catalog product", () => {
     render(
       <ProductCardStatusSlot

@@ -1264,6 +1264,7 @@ export const useProductPriceStyles = createThemedStyles((theme, layout) => {
       color: BC.priceCurrent,
       letterSpacing: -0.3,
     },
+    darkPrice: layout.colorScheme === "dark" ? { color: "#c084fc" } : {},
     cardCurrentCatalogGrid: {
       lineHeight: MCL.priceHeight,
       ...(Platform.OS === "android" ? { includeFontPadding: false } : null),

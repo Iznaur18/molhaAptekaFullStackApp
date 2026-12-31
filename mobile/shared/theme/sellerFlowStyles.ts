@@ -713,7 +713,6 @@ export const useSellerProductsPageStyles = createThemedStyles((theme, layout) =>
   header: {
     gap: L.screenGap,
     paddingTop: L.screenPaddingTop,
-    paddingBottom: 0,
   },
   sellerMetaZone: {
     flexDirection: "row",

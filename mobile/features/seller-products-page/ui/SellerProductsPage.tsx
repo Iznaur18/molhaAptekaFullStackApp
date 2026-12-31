@@ -278,7 +278,9 @@ export const SellerProductsPage = () => {
             />
           }
           ListHeaderComponent={
-            <View style={styles.header}>
+            <View
+              style={[styles.header, { marginBottom: L.screenGap - productGrid.gap }]}
+            >
               <View style={styles.nav}>
                 <Pressable
                   style={({ pressed }) => [

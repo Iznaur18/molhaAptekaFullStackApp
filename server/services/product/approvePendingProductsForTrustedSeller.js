@@ -9,6 +9,8 @@ import { invalidateCatalogProductsCache } from "./catalogProductsResponseCache.j
 import { buildProductModerationFingerprint } from "./productContentFingerprint.js";
 import { computeProductDiscountPercent } from "./productDiscount.js";
 
+import { isAvailableAfterApproval } from "./productModeration.js";
+
 const BATCH_SIZE = 200;
 
 const FINGERPRINT_SELECT = [
@@ -16,6 +18,9 @@ const FINGERPRINT_SELECT = [
   "productName",
   "productDescription",
   "productImageUrls",
+  "productImageUrl",
+  "productFromOneC",
+  "product1cHeld",
   "productPreviewVideoUrl",
   "productCategoryId",
   "productCharacteristics",
@@ -66,7 +71,7 @@ export async function approvePendingProductsForTrustedSeller({ sellerId }) {
             productModerationStatus: PRODUCT_MODERATION_APPROVED,
             productModerationComment: "",
             productStockQuantity: stock,
-            productIsAvailable: stock > 0,
+            productIsAvailable: isAvailableAfterApproval(product, stock),
             productLastApprovedDiscountPercent: computeProductDiscountPercent(
               product.productOldPrice,
               product.productPrice,

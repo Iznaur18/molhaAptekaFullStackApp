@@ -1,3 +1,4 @@
+import { invalidateCatalogProductsCache } from "../../product/catalogProductsResponseCache.js";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 
@@ -515,6 +516,7 @@ async function runOneCImportJob(jobId) {
     job.status = ONEC_IMPORT_STATUS_COMPLETED;
     job.stats = stats;
     job.issues = issues;
+    invalidateCatalogProductsCache();
     job.finishedAt = new Date();
     await job.save();
 

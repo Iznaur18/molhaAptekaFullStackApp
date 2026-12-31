@@ -122,7 +122,7 @@ describe("CommerceML обмен: каталог", () => {
     assert.ok(variant.product1cGuid.includes("#"));
   });
 
-  it("держит товары вне витрины, пока группа не сопоставлена", async () => {
+  it("товары без категории доступны по остаткам, но ждут модерации", async () => {
     const { seller, credentials } = await createExchangeSeller();
 
     await runCatalogExchange({
@@ -134,10 +134,57 @@ describe("CommerceML обмен: каталог", () => {
     await waitForImportJobs(String(seller._id));
 
     const products = await ProductModel.find({ productSeller: seller._id }).lean();
+    assert.equal(products.length, 2);
     for (const product of products) {
       assert.equal(product.productCategoryId, null);
-      assert.equal(product.productIsAvailable, false);
+      assert.equal(product.productIsAvailable, true);
       assert.equal(product.productModerationStatus, "pending");
+    }
+  });
+
+  it("общий каталог показывает одобренный товар без категории до и после снятия сопоставления", async () => {
+    const { seller, credentials } = await createExchangeSeller();
+    await runCatalogExchange({
+      request: http.request,
+      login: credentials.login,
+      password: credentials.password,
+      archive: buildExchangeZip(),
+    });
+    const sellerId = String(seller._id);
+    await waitForImportJobs(sellerId);
+    const filter = { productSeller: seller._id, product1cGuid: OFFER_GUID_SIMPLE };
+    const item = await ProductModel.findOne(filter).lean();
+    const catalog = async (suffix = "") => {
+      const response = await http.request(
+        "/product?limit=24&regionCode=RU-MOW" + suffix,
+      );
+      assert.equal(response.status, 200);
+      return (await response.json()).data.products;
+    };
+    assert.equal((await catalog()).length, 0);
+    const { approveProductModeration } =
+      await import("../services/product/productModerationQueue.js");
+    const { buildProductModerationFingerprint } =
+      await import("../services/product/productContentFingerprint.js");
+    await approveProductModeration({
+      productId: String(item._id),
+      productModerationContentHash: buildProductModerationFingerprint(item),
+    });
+    const checkCatalog = async (categoryId) => {
+      const products = await catalog();
+      assert.equal(products.length, 1, "Категория: " + categoryId);
+      assert.equal(products[0].productFromOneC, true);
+      assert.equal(products[0].productCategoryId, categoryId);
+    };
+    await checkCatalog(null);
+    const leaf = await createLeafCategory();
+    for (const categoryId of [String(leaf._id), null]) {
+      await saveOneCCategoryMappings(sellerId, [
+        { externalId: GROUP_VITAMINS, categoryId },
+      ]);
+      await checkCatalog(categoryId);
+      const inCategory = await catalog("&categoryId=" + leaf._id);
+      assert.equal(inCategory.length, categoryId ? 1 : 0);
     }
   });
 
@@ -171,7 +218,7 @@ describe("CommerceML обмен: каталог", () => {
     assert.equal(variant.productStockQuantity, 3);
   });
 
-  it("после сопоставления категории выводит товары на витрину", async () => {
+  it("сопоставление меняет категорию без потери доступности", async () => {
     const { seller, credentials } = await createExchangeSeller();
     const leaf = await createLeafCategory();
 
@@ -199,8 +246,6 @@ describe("CommerceML обмен: каталог", () => {
     }).lean();
     assert.equal(String(afterMapping.productCategoryId), String(leaf._id));
     assert.equal(afterMapping.categoryBreadcrumbRu, "Аптека › Витамины");
-    // Цена и остаток уже приехали прошлым обменом, поэтому товар выходит на
-    // витрину сразу после сопоставления — ждать следующей выгрузки не нужно.
     assert.equal(afterMapping.productIsAvailable, true);
     assert.equal(afterMapping.productStockQuantity, 7);
 

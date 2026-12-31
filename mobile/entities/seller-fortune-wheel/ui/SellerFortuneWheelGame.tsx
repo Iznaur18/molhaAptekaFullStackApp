@@ -3,7 +3,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type LayoutChangeEvent, Platform, Pressable, Text, View } from "react-native";
+import {
+  type LayoutChangeEvent,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
 import {
   Easing,
   useAnimatedStyle,
@@ -81,11 +88,8 @@ function resolveTargetRotation(
   if (!sector) {
     return currentRotation;
   }
-  const sectorSpan = sector.endDeg - sector.startDeg;
-  const jitterLimit = Math.max(0, sectorSpan / 2 - 8);
-  const jitter = (Math.random() * 2 - 1) * jitterLimit;
   const delta = (((-sector.midDeg - currentRotation) % 360) + 360) % 360;
-  return currentRotation + SPIN_TURNS * 360 + delta + jitter;
+  return currentRotation + SPIN_TURNS * 360 + delta;
 }
 
 type SellerFortuneWheelGameProps = {
@@ -165,6 +169,15 @@ export const SellerFortuneWheelGame = ({
     [state],
   );
 
+  const priorIndex = state?.todaySpin?.sectorIndex;
+  const priorAngle =
+    priorIndex == null ? 0 : -(resolveSectorAngles(sectors)[priorIndex]?.midDeg ?? 0);
+  useEffect(() => {
+    if (!spinning && !revealedResult && rotationValueRef.current === 0) {
+      rotationShared.value = priorAngle;
+    }
+  }, [priorAngle, rotationShared, spinning, revealedResult]);
+
   if (hiddenForSelf || !state || state.enabled !== true) {
     return null;
   }
@@ -233,7 +246,7 @@ export const SellerFortuneWheelGame = ({
     }
   };
 
-  const playedResult = revealedResult ?? todaySpin ?? null;
+  const playedResult = spinning ? null : (revealedResult ?? todaySpin ?? null);
   const prizeSectors = sectors
     .filter((sector) => sector?.enabled !== false)
     .slice()
@@ -279,10 +292,9 @@ export const SellerFortuneWheelGame = ({
         visible={sheetOpen}
         onClose={() => setSheetOpen(false)}
         title={UI.TITLE}
+        gameSubtitle={UI.SUBTITLE}
         closeLabel={UI.CLOSE}
       >
-        <Text style={styles.sheetSubtitle}>{UI.SUBTITLE}</Text>
-
         {showLoginTeaser ? (
           <View style={styles.teaser}>
             <Text style={styles.teaserText}>{UI.LOGIN_TEASER}</Text>
@@ -300,8 +312,8 @@ export const SellerFortuneWheelGame = ({
             <FortuneWheelView
               sectors={sectors}
               rotorStyle={rotorStyle}
-              rotationDeg={isWeb ? webRotation : undefined}
-              rotorTransition={rotorTransition}
+              rotationDeg={isWeb ? webRotation || priorAngle : undefined}
+              rotorTransition={spinning ? rotorTransition : undefined}
               spinning={spinning}
               landedIndex={spinning ? null : landedIndex}
               hubLabel={spinning ? UI.SPINNING : UI.SPIN}
@@ -311,9 +323,21 @@ export const SellerFortuneWheelGame = ({
               onHubPress={() => void handleSpin()}
             />
 
-            <View style={styles.feedback}>
+            <ScrollView
+              nestedScrollEnabled
+              style={{ height: 152, flexGrow: 0, flexShrink: 0 }}
+              contentContainerStyle={styles.feedback}
+            >
               {showWinResult || showEmptyResult ? (
-                <View style={[styles.result, showWinResult && styles.resultWin]}>
+                <View
+                  accessibilityLiveRegion="polite"
+                  style={[
+                    styles.result,
+                    showWinResult && styles.resultWin,
+                    styles.wheelResult,
+                  ]}
+                >
+                  <Text style={styles.resultCaption}>{UI.RESULT_CAPTION}</Text>
                   <Text style={styles.resultTitle}>
                     {showWinResult
                       ? winIsProduct
@@ -346,7 +370,7 @@ export const SellerFortuneWheelGame = ({
                 <Text style={[styles.hint, styles.hintError]} accessibilityRole="alert">
                   {localError}
                 </Text>
-              ) : activeWin && !canSpin ? (
+              ) : activeWin && !canSpin && !spinning ? (
                 <Text style={styles.hint}>
                   {activeWin.prizeProductId
                     ? UI.ACTIVE_PRODUCT_WIN_NOTICE(activeWin.prizeProductName ?? "")
@@ -371,7 +395,7 @@ export const SellerFortuneWheelGame = ({
                   </View>
                 </>
               ) : null}
-            </View>
+            </ScrollView>
           </>
         )}
       </SellerStorefrontSheet>
