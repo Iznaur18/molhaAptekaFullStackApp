@@ -1,3 +1,4 @@
+import { GroupBuy } from "@/entities/product/ui/GroupBuy";
 import {
   isProductAffiliateConfigured,
   isProductBuyNFreeConfigured,
@@ -93,6 +94,7 @@ type ProductEditManageSectionProps = {
   canOpenInstallmentProgram?: boolean;
   onOpenWholesaleSettings?: () => void;
   onOpenBuyNFreeSettings?: () => void;
+  onOpenGroupSettings?: () => void;
   onOpenPointsSaleSettings?: () => void;
   onOpenRentalSettings?: () => void;
   onOpenFlashSaleSettings?: () => void;
@@ -149,6 +151,7 @@ export const ProductEditManageSection = ({
   canOpenInstallmentProgram = true,
   onOpenWholesaleSettings,
   onOpenBuyNFreeSettings,
+  onOpenGroupSettings,
   onOpenPointsSaleSettings,
   onOpenRentalSettings,
   onOpenFlashSaleSettings,
@@ -292,6 +295,15 @@ export const ProductEditManageSection = ({
         </Text>
       ) : null}
       <View style={styles.toggles}>
+        {product._id && (
+          <GroupBuy
+            key={String(product._id)}
+            productId={String(product._id)}
+            manage
+            onOpenSettings={onOpenGroupSettings}
+            disabled={actionsLocked}
+          />
+        )}
         {showPointsSale ? (
           <ProductManageToggleRow
             title={CREATE_PRODUCT_UI.MANAGE_POINTS_SALE_TITLE}

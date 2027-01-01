@@ -30,6 +30,7 @@ import type { CartLine } from "../lib/selectCartLines";
 type CartLineItemProps = {
   line: CartLine;
   selected: boolean;
+  fixedOrder?: boolean;
   onToggleSelected: (productId: string) => void;
   /** Служба доставки — когда у продавца товары разных служб (web `carrierLabel`). */
   carrierLabel?: string;
@@ -37,6 +38,7 @@ type CartLineItemProps = {
 
 export const CartLineItem = ({
   line,
+  fixedOrder = false,
   selected,
   onToggleSelected,
   carrierLabel = "",
@@ -174,9 +176,9 @@ export const CartLineItem = ({
 
         <View style={styles.actionRow}>
           <Pressable
-            style={styles.removeButton}
+            style={[styles.removeButton, fixedOrder && styles.stepDisabled]}
             onPress={() => removeItem(line.productId)}
-            disabled={isUpdating}
+            disabled={fixedOrder || isUpdating}
             accessibilityLabel={CART_PAGE_UI.REMOVE_LINE_ARIA}
           >
             <Feather name="trash-2" size={20} color={theme.colors.textMuted} />
@@ -185,17 +187,20 @@ export const CartLineItem = ({
           <View style={styles.stepperWrap}>
             <View style={styles.stepper}>
               <Pressable
-                style={styles.stepButton}
+                style={[styles.stepButton, fixedOrder && styles.stepDisabled]}
                 onPress={handleDecrease}
-                disabled={isUpdating}
+                disabled={fixedOrder || isUpdating}
               >
                 <Text style={styles.stepButtonText}>−</Text>
               </Pressable>
               <Text style={styles.quantity}>{line.quantity}</Text>
               <Pressable
-                style={[styles.stepButton, increaseDisabled && styles.stepDisabled]}
+                style={[
+                  styles.stepButton,
+                  (fixedOrder || increaseDisabled) && styles.stepDisabled,
+                ]}
                 onPress={handleIncrease}
-                disabled={increaseDisabled}
+                disabled={fixedOrder || increaseDisabled}
               >
                 <Text style={styles.stepButtonText}>+</Text>
               </Pressable>
@@ -207,6 +212,7 @@ export const CartLineItem = ({
       </View>
 
       <AppCheckbox
+        disabled={fixedOrder}
         checked={selected}
         onPress={() => onToggleSelected(line.productId)}
         accessibilityLabel={CART_PAGE_UI.SELECT_LINE_ARIA}

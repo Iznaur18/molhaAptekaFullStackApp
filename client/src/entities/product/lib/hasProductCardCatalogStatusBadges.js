@@ -38,6 +38,7 @@ export function shouldShowProductCardStatusSlot(vm) {
  */
 export function hasProductCardCatalogStatusBadges(vm) {
   return (
+    vm.product.productGroupBuyActive === true ||
     hasUnmappedOneCCategory(vm.product) ||
     shouldShowProductCardStatusSlot(vm) ||
     Boolean(vm.nearDistanceLabel) ||

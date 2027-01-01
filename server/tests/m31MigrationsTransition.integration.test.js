@@ -55,7 +55,7 @@ after(async () => {
 });
 
 test("переход с production-схемы, повтор миграций и сохранность данных", async () => {
-  assert.equal(MIGRATIONS.length, 61);
+  assert.equal(MIGRATIONS.length, 62);
   const db = mongoose.connection.db;
   const buyerId = new mongoose.Types.ObjectId();
   const sellerId = new mongoose.Types.ObjectId();
@@ -185,6 +185,7 @@ test("переход с production-схемы, повтор миграций и 
     "20261221-order-line-fulfillment-snapshot",
     "20261221-account-media-cleanup-operator",
     "20261222-product-fulfillment-confirmed-hash",
+    "20270101-group-buy",
   ]);
 
   const goods = await db
@@ -266,7 +267,16 @@ test("переход с production-схемы, повтор миграций и 
 
   const secondIds = await applyPendingMigrations();
   assert.deepEqual(secondIds, firstIds);
-  assert.equal(await db.collection("app_migrations").countDocuments(), 61);
+  assert.equal(await db.collection("app_migrations").countDocuments(), 62);
+  const groupIndexes = await db.collection("groupbuys").indexes();
+  assert.ok(
+    groupIndexes.some(
+      (index) =>
+        index.unique &&
+        index.key.productId === 1 &&
+        index.partialFilterExpression?.active === true,
+    ),
+  );
   const replayGoods = await db
     .collection(ProductModel.collection.collectionName)
     .findOne({ _id: goodsId });

@@ -1,3 +1,5 @@
+import { useMyGroups } from "../../../entities/product/model/useMyGroups.js";
+import { GroupBuy } from "../../../entities/product/ui/GroupBuy.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -87,7 +89,18 @@ export function CartPage({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const createOrderMutation = useCreateOrderMutation();
+  const mine = useMyGroups(isAuthorized, currentUserId);
+  const groups = useMemo(
+    () => (isAuthorized ? (mine.data ?? []) : []),
+    [mine.data, isAuthorized],
+  );
   const cartProductIds = useMemo(() => Object.keys(items), [items]);
+  const groupIds = useMemo(
+    () => Array.from(new Set(groups.map((g) => g.productId))),
+    [groups],
+  );
+  const groupQuery = useCartProductsQuery({ productIds: groupIds });
+  const groupProducts = groupQuery.data;
   const productsQuery = useCartProductsQuery({ productIds: cartProductIds });
   const cartPriceNowMs = useCartFlashSalePriceTick(items, productsQuery.data ?? []);
   const acceptedBidsQuery = useMyAcceptedBidsQuery({ enabled: isAuthorized });
@@ -301,6 +314,28 @@ export function CartPage({
   // Корзина делится на отправления — по одному на продавца. Способ получения
   // выбирает покупатель у каждого; раньше его выбирала сама корзина, и товар
   // с обоими способами всегда уезжал в самовывоз.
+
+  const [groupOrderId, setGroupOrderId] = useState(null);
+  const groupOrder = groups.find((g) => g.id === groupOrderId && g.phase === "ready");
+  const groupCheckout = useMemo(() => {
+    if (!groupOrder || groupOrder.price == null) return null;
+    const product = groupProducts?.find((p) => String(p._id) === groupOrder.productId);
+    if (!product) return null;
+    // Отдельное отправление с зафиксированной ценой, без повторных скидок.
+    const fixedProduct = {
+      ...product,
+      productPrice: groupOrder.price,
+      productOldPrice: null,
+      productFlashSaleEnabled: false,
+      productWholesaleEnabled: false,
+      productBuyNFreeEnabled: false,
+      productPointsSaleEnabled: false,
+    };
+    const result = selectCartLines({ [groupOrder.productId]: groupOrder.qty }, [
+      fixedProduct,
+    ]);
+    return groupCartLinesBySeller(result.lines)[0] ?? null;
+  }, [groupOrder, groupProducts]);
   const sellerGroups = useMemo(
     () => groupCartLinesBySeller(visibleLines),
     [visibleLines],
@@ -315,7 +350,7 @@ export function CartPage({
     [checkoutGroupId, sellerGroups],
   );
   /** Продавец оформляемой группы — для всего, что на сервере ключуется продавцом. */
-  const checkoutSellerId = checkoutGroup?.sellerId ?? null;
+  const checkoutSellerId = groupCheckout?.sellerId ?? checkoutGroup?.sellerId ?? null;
   /** Группа товаров за баллы: предоплаты нет, итог в баллах. */
   const isPointsCheckout = checkoutGroup?.paidWithLoyaltyPoints === true;
 
@@ -375,7 +410,7 @@ export function CartPage({
     }
   }, [activeSellerCartId, sellerGroups]);
 
-  const activeSellerEntry = useMemo(() => {
+  const regularSellerEntry = useMemo(() => {
     if (!activeSellerCartId) {
       return null;
     }
@@ -386,6 +421,17 @@ export function CartPage({
     );
   }, [activeSellerCartId, groupSummaries]);
 
+  const activeSellerEntry = useMemo(
+    () =>
+      groupCheckout && groupOrder
+        ? {
+            group: groupCheckout,
+            summary: selectCartCheckoutSummary(groupCheckout.lines, currentUserId),
+            productIds: [groupOrder.productId],
+          }
+        : regularSellerEntry,
+    [groupCheckout, groupOrder, currentUserId, regularSellerEntry],
+  );
   const activeSummary = useMemo(() => {
     if (checkoutGroupId) {
       const found = groupSummaries.find(
@@ -408,10 +454,11 @@ export function CartPage({
     deselectedIds,
   ]);
 
-  const isCartEmpty = lines.length === 0 && auctionBids.length === 0;
+  const isCartEmpty =
+    lines.length === 0 && auctionBids.length === 0 && groups.length === 0;
   const isAuctionCheckoutOpen = auctionCheckoutBid != null;
   useTrackCheckoutStarted(
-    Boolean(checkoutGroupId) || isAuctionCheckoutOpen,
+    Boolean(checkoutGroupId || groupCheckout) || isAuctionCheckoutOpen,
     currentUserId,
   );
 
@@ -429,6 +476,7 @@ export function CartPage({
    * «Наличными» не пряталось бы, хотя сервер их отклонит.
    */
   const selectedCheckoutGroup = useMemo(() => {
+    if (groupCheckout) return groupCheckout;
     if (!checkoutGroupId || activeSummary.selectedLines.length === 0) {
       return null;
     }
@@ -437,7 +485,7 @@ export function CartPage({
         (group) => String(group.cartGroupId) === String(checkoutGroupId),
       ) ?? null
     );
-  }, [checkoutGroupId, activeSummary.selectedLines]);
+  }, [checkoutGroupId, activeSummary.selectedLines, groupCheckout]);
 
   /**
    * Способ получения: для активного чекаута — по ОТМЕЧЕННЫМ товарам.
@@ -466,6 +514,7 @@ export function CartPage({
   );
 
   const checkoutSellerGroups = useMemo(() => {
+    if (groupCheckout) return [groupCheckout];
     if (!checkoutGroupId) {
       return sellerGroups;
     }
@@ -475,7 +524,7 @@ export function CartPage({
     return sellerGroups.filter(
       (group) => String(group.cartGroupId) === String(checkoutGroupId),
     );
-  }, [checkoutGroupId, selectedCheckoutGroup, sellerGroups]);
+  }, [checkoutGroupId, selectedCheckoutGroup, sellerGroups, groupCheckout]);
 
   /** Отмеченные товары везут разные службы — одной доставкой не оформить. */
   const checkoutMixedCarriers = useMemo(
@@ -727,6 +776,7 @@ export function CartPage({
   };
 
   const closeSellerCart = () => {
+    setGroupOrderId(null);
     setActiveSellerCartId(null);
     setSubmitState({ isSubmitting: false, error: "", success: "" });
   };
@@ -763,7 +813,12 @@ export function CartPage({
     if (auctionCheckoutBid) {
       try {
         await createOrderMutation.mutateAsync({
-          items: [{ productId: auctionCheckoutBid.productId, quantity: 1 }],
+          items: [
+            {
+              productId: auctionCheckoutBid.productId,
+              quantity: 1,
+            },
+          ],
           priceOfferId: auctionCheckoutBid._id,
           fulfillmentMethod,
           deliveryAddress,
@@ -777,6 +832,7 @@ export function CartPage({
           error: "",
           success: CART_AUCTION_UI.ORDER_PLACED,
         });
+        void mine.refetch();
         void invalidatePriceOfferQueries(queryClient);
         onCheckoutSuccess();
       } catch (e) {
@@ -792,6 +848,7 @@ export function CartPage({
     const orderedProductIds = activeSummary.selectedLines.map((line) => line.productId);
     try {
       await createOrderMutation.mutateAsync({
+        ...(groupOrder ? { groupBuyId: groupOrder.id } : {}),
         items: activeSummary.selectedLines.map((line) => ({
           productId: line.productId,
           quantity: line.quantity,
@@ -815,7 +872,10 @@ export function CartPage({
         ...(yandexDeliveryShipment ? { yandexDeliveryShipment } : {}),
         ...(yandexExpressShipment ? { yandexExpressShipment } : {}),
       });
-      removeItems(orderedProductIds);
+      if (groupOrder) {
+        setGroupOrderId(null);
+        void mine.refetch();
+      } else removeItems(orderedProductIds);
       setActiveSellerCartId(null);
 
       // Предоплату здесь не начинаем: сначала продавец подтверждает, что товар
@@ -889,7 +949,7 @@ export function CartPage({
     );
   }
 
-  if (visibleLines.length === 0 && auctionBids.length === 0) {
+  if (visibleLines.length === 0 && auctionBids.length === 0 && groups.length === 0) {
     return (
       <div className="cart-page cart-page--centered">
         <p className="cart-page__message">
@@ -935,6 +995,7 @@ export function CartPage({
                   : null
               }
               note={checkoutMixedCarriers ? CART_PAGE_UI.MIXED_CARRIERS_NOTE : null}
+              fixedOrder={Boolean(groupOrder)}
               lines={activeSellerCart.group.lines}
               selectedCount={selectedCountIn(activeSellerCart.productIds)}
               areAllSelected={areAllSelectedIn(activeSellerCart.productIds)}
@@ -1070,6 +1131,31 @@ export function CartPage({
           </>
         ) : (
           <>
+            {groups.map((g) => {
+              const product = groupProducts?.find((p) => String(p._id) === g.productId);
+              return (
+                <GroupBuy
+                  key={g.id}
+                  productId={g.productId}
+                  row={g}
+                  product={product}
+                  checkout={
+                    product
+                      ? () => {
+                          setActiveSellerCartId(null);
+                          setAuctionCheckoutBid(null);
+                          setSubmitState({
+                            isSubmitting: false,
+                            error: "",
+                            success: "",
+                          });
+                          setGroupOrderId(g.id);
+                        }
+                      : undefined
+                  }
+                />
+              );
+            })}
             <CartAuctionSection
               bids={auctionBids}
               onCheckout={handleOpenAuctionCheckout}

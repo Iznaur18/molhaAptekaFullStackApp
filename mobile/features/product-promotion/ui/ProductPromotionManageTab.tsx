@@ -106,6 +106,7 @@ type ProductPromotionManageTabProps = {
 
   onOpenBuyNFreeSettings?: () => void;
 
+  onOpenGroupSettings?: () => void;
   onOpenPointsSaleSettings?: () => void;
 
   onOpenOutOfStockSettings?: () => void;

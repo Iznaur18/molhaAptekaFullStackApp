@@ -200,6 +200,7 @@ export const createOrderBodySchema = z
     yandexExpressShipment: yandexExpressOrderSelectionSchema.nullable().optional(),
     paymentMethod: z.enum(ORDER_PAYMENT_METHODS),
     priceOfferId: mongoIdSchema.optional(),
+    groupBuyId: mongoIdSchema.optional(),
     /** Код шарера (`referralCode`) из `?aff=` — last-click attribution. */
     affiliateCode: z.string().trim().toUpperCase().max(32).optional(),
     /** Откуда пришёл покупатель — только в событие аналитики, в заказ не пишется. */

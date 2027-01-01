@@ -35,7 +35,7 @@
 /**
  * Товар из `GET /product` — `productFromApiSchema` (Zod) + passthrough с API.
  *
- * @typedef {import('@molha/api-contract/types').ProductFromApiContract} ProductFromApi
+ * @typedef {import('@molha/api-contract/types').ProductFromApiContract & {productGroupBuyActive?: boolean}} ProductFromApi
  */
 
 export {};

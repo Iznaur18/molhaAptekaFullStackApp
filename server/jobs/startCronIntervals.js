@@ -1,3 +1,4 @@
+import { tickGroups } from "../services/product/groupBuy.js";
 import { formatLogError, logServerEvent } from "../utils/logServerEvent.js";
 
 import { isBullMqEnabled } from "../queues/bullMqEnabled.js";
@@ -79,6 +80,7 @@ export function startCronIntervals() {
   }
 
   logServerEvent("info", { event: "cron.started" });
+  scheduleCronJob("group_buy", 30000, tickGroups);
 
   scheduleCronJob(
     "expire_stale_user_stories",

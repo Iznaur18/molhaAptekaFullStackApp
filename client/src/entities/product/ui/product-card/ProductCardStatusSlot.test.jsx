@@ -20,6 +20,16 @@ function buildVm(overrides = {}) {
 }
 
 describe("ProductCardStatusSlot", () => {
+  it("показывает бейдж только при открытом сборе", () => {
+    const { rerender } = render(
+      <ProductCardStatusSlot
+        vm={buildVm({ product: { productGroupBuyActive: true } })}
+      />,
+    );
+    expect(screen.getByText("Групповая покупка")).toBeInTheDocument();
+    rerender(<ProductCardStatusSlot vm={buildVm()} />);
+    expect(screen.queryByText("Групповая покупка")).toBeNull();
+  });
   it("shows Нет категории only for unmapped 1C products", () => {
     const product = { productFromOneC: true, productCategoryId: null };
     const { rerender } = render(<ProductCardStatusSlot vm={buildVm({ product })} />);

@@ -34,7 +34,10 @@ async function run() {
     );
   }
 
-  await mongoose.connect(process.env.MONGO_URI);
+  await mongoose.connect(
+    process.env.MONGO_URI,
+    isApply ? {} : { autoIndex: false, autoCreate: false },
+  );
   const db = mongoose.connection.db;
   const metaCollection = db.collection(MIGRATIONS_COLLECTION);
 

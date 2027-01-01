@@ -9,6 +9,9 @@ import { hasUnmappedOneCCategory } from "../../lib/hasProductCardCatalogStatusBa
 export function ProductCardStatusSlot({ vm }) {
   return (
     <>
+      {vm.product.productGroupBuyActive && (
+        <span className="product-card__auction-badge">Групповая покупка</span>
+      )}
       <AvailabilityStatus vm={vm} />
       {hasUnmappedOneCCategory(vm.product) ? (
         <span className="product-card__category-badge" role="status">

@@ -38,6 +38,7 @@ import { ProductPromoCodesModal } from "@/entities/product/ui/ProductPromoCodesM
 import { AffiliatePercentModal } from "@/entities/product/ui/AffiliatePercentModal";
 import { ProductLoyaltyPointsModal } from "@/entities/product/ui/ProductLoyaltyPointsModal";
 import { ProductBuyNFreeModal } from "@/entities/product/ui/ProductBuyNFreeModal";
+import { GroupBuy } from "@/entities/product/ui/GroupBuy";
 import { ProductPointsSaleModal } from "@/entities/product/ui/ProductPointsSaleModal";
 import { isDimColorScheme } from "@izibuy/design-tokens";
 import {
@@ -232,6 +233,7 @@ export const ProductPromotionModal = ({
   const [isInstallmentProgramOpen, setIsInstallmentProgramOpen] = useState(false);
   const [isWholesaleOpen, setIsWholesaleOpen] = useState(false);
   const [isBuyNFreeOpen, setIsBuyNFreeOpen] = useState(false);
+  const [groupOpen, setGroupOpen] = useState(false);
   const [isPointsSaleOpen, setIsPointsSaleOpen] = useState(false);
   // Товар за баллы не продвигается (решение 21.10.2026): вместо формы оплаты —
   // объяснение, кнопки оплаты нет вовсе.
@@ -248,6 +250,7 @@ export const ProductPromotionModal = ({
       setIsInstallmentProgramOpen(false);
       setIsWholesaleOpen(false);
       setIsBuyNFreeOpen(false);
+      setGroupOpen(false);
       setIsPointsSaleOpen(false);
       setIsOutOfStockLabelOpen(false);
       setIsRentalOpen(false);
@@ -581,6 +584,7 @@ export const ProductPromotionModal = ({
         onOpenInstallmentProgram={() => setIsInstallmentProgramOpen(true)}
         onOpenWholesaleSettings={() => setIsWholesaleOpen(true)}
         onOpenBuyNFreeSettings={() => setIsBuyNFreeOpen(true)}
+        onOpenGroupSettings={() => setGroupOpen(true)}
         onOpenPointsSaleSettings={() => setIsPointsSaleOpen(true)}
         onOpenOutOfStockSettings={() => setIsOutOfStockLabelOpen(true)}
         onOpenRentalSettings={() => setIsRentalOpen(true)}
@@ -670,6 +674,14 @@ export const ProductPromotionModal = ({
           onSaved={onWholesaleSaved}
         />
       ) : null}
+      {groupOpen && product?._id && (
+        <GroupBuy
+          productId={String(product._id)}
+          manage
+          embedded={embedSettings}
+          onDismiss={() => setGroupOpen(false)}
+        />
+      )}
       {isPointsSaleOpen ? (
         <ProductPointsSaleModal
           embedded={embedSettings}
@@ -761,7 +773,7 @@ export const ProductPromotionModal = ({
         transparent
         presentationStyle="overFullScreen"
         statusBarTranslucent
-        onRequestClose={onClose}
+        onRequestClose={groupOpen ? () => setGroupOpen(false) : onClose}
       >
         <View style={styles.shellHost}>
           <ProductModalShell

@@ -1,3 +1,4 @@
+import { GroupBuy } from "../GroupBuy.jsx";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { createPortal } from "react-dom";
@@ -207,6 +208,11 @@ export function ProductDetailsModalDetailsTab({
         isAuthorized={isAuthorized}
         onDiscountBadgePress={openBadgeExplain}
         onLoyaltyBadgePress={openBadgeExplain}
+      />
+      <GroupBuy
+        key={String(product._id)}
+        productId={String(product._id ?? "")}
+        authorized={isAuthorized}
       />
       <ProductDetailsFlashSaleCountdown
         product={product}

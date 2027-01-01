@@ -1,3 +1,4 @@
+import { up as groupBuyUp } from "./20270101-group-buy.js";
 import { up as backfillOrderItemsStatusUp } from "./20260508-order-items-status.js";
 import { up as productImageUrlsUp } from "./20260513-product-image-urls.js";
 import { up as userRolePharmacistToModeratorUp } from "./20260516-user-role-pharmacist-to-moderator.js";
@@ -390,5 +391,10 @@ export const MIGRATIONS = [
     description:
       "Add fulfillment confirmation fingerprint field without classifying products as physical",
     up: productFulfillmentConfirmedHashUp,
+  },
+  {
+    id: "20270101-group-buy",
+    description: "Index group rounds and participants",
+    up: groupBuyUp,
   },
 ];

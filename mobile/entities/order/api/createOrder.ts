@@ -34,6 +34,7 @@ export type CreateOrderPayload = {
   deliveryAddressFlat?: string;
   paymentMethod: OrderPaymentMethod;
   priceOfferId?: string;
+  groupBuyId?: string;
   affiliateCode?: string;
   pickupSelections?: Array<{ productId: string; pickupLocationId: string }>;
   /**

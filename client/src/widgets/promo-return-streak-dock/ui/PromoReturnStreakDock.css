@@ -112,11 +112,9 @@
 
 .promo-return-streak-dock__days {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: clamp(16px, 4.6vw, 21px);
   font-weight: 800;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
-  text-transform: uppercase;
+  line-height: 1.2;
   color: var(--prs-text);
 }
 
@@ -215,7 +213,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.28rem;
+  gap: 5px;
+  padding: 7px 0;
+  border-radius: 12px;
+  background: #ffffff09;
   min-width: 0;
 }
 
@@ -246,19 +247,21 @@
     0 0 0 3px rgb(47 212 106 / 16%);
 }
 
-.promo-return-streak-dock__tick-label {
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+.promo-return-streak-dock__tick_current {
+  background: #2fd46a1a;
+  box-shadow: inset 0 0 0 1px var(--prs-green);
+}
+.promo-return-streak-dock__tick:not(.promo-return-streak-dock__tick_done)
+  .promo-return-streak-dock__tick-dot {
   color: var(--prs-text);
+  font-weight: 700;
+  font-size: 13px;
 }
 
 .promo-return-streak-dock__tick-percent {
-  font-size: 0.58rem;
+  font-size: clamp(10px, 3vw, 13px);
   font-weight: 700;
-  color: var(--prs-muted);
-  white-space: nowrap;
+  color: #d4d4dc;
 }
 
 .promo-return-streak-dock__tick_done .promo-return-streak-dock__tick-percent,
@@ -317,12 +320,11 @@
   }
 }
 
-@media (max-width: 22rem) {
-  .promo-return-streak-dock__tick-percent {
+@media (max-width: 23rem) {
+  .promo-return-streak-dock__icon {
     display: none;
   }
-
-  .promo-return-streak-dock__days {
-    font-size: 1.15rem;
+  .promo-return-streak-dock__track {
+    gap: 3px;
   }
 }
