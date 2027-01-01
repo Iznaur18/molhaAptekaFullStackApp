@@ -84,6 +84,7 @@
 }
 
 .lucky-box__grid {
+  flex: none;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--iz-space-2, 0.5rem);
@@ -108,12 +109,11 @@
 }
 
 .lucky-box__box:not(:disabled):hover {
-  transform: translateY(-2px);
   border-color: var(--iz-color-action);
 }
 
 .lucky-box__box:not(:disabled):active {
-  transform: translateY(0) scale(0.97);
+  opacity: 0.85;
 }
 
 .lucky-box__box-face {
@@ -140,7 +140,6 @@
 .lucky-box__box_picked-win {
   border-color: var(--iz-color-action);
   background: var(--iz-color-action);
-  animation: lucky-box-pop 0.35s ease;
 }
 
 .lucky-box__box_picked-win .lucky-box__box-face,
@@ -168,7 +167,6 @@
 .lucky-box__box_picked-empty {
   border-color: var(--iz-color-border);
   background: var(--iz-color-surface);
-  animation: lucky-box-pop 0.35s ease;
 }
 
 .lucky-box__box_picked-empty .lucky-box__box-face {
@@ -186,29 +184,34 @@
   opacity: 0.45;
 }
 
-@keyframes lucky-box-pop {
-  0% {
-    transform: scale(0.9);
-  }
-  60% {
-    transform: scale(1.04);
-  }
-  100% {
-    transform: scale(1);
+/* Подсказка и результат с таймером занимают одинаковое место. */
+.lucky-box__feedback {
+  flex: 0 0 8.25rem;
+  min-height: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--iz-space-2, 0.5rem);
+}
+
+@media (max-width: 460px) {
+  .lucky-box__feedback {
+    flex-basis: 10.5rem;
   }
 }
 
-/*
- * Зона подсказок/результата фиксированной высоты — под самый высокий
- * вариант (блок выигрыша с таймером ~107px). Смена «подсказка → результат»
- * не двигает сетку и не растягивает шторку.
- */
-.lucky-box__feedback {
-  min-height: 6.75rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--iz-space-2, 0.5rem);
+.lucky-box__feedback > * {
+  flex: none;
+}
+
+.lucky-box__feedback > :first-child {
+  margin-top: auto;
+}
+
+.lucky-box__feedback > :last-child {
+  margin-bottom: auto;
 }
 
 /* Индикатор попыток: подарки гаснут по мере использования. */
@@ -285,6 +288,32 @@
   color: var(--iz-color-on-contrast);
   font-size: 0.8rem;
   font-weight: 700;
+}
+
+.lucky-box__result_gift {
+  --gift-size: clamp(4rem, 22vw, 7rem);
+  padding-right: calc(var(--gift-size) + 0.75rem);
+  background:
+    url("./gift.svg") right 0.4rem center / var(--gift-size) auto no-repeat,
+    linear-gradient(115deg, #fff5dc, #ffe2af 60%, #ff985a);
+  border-color: #ff9949;
+  color: #43160a;
+  overflow-wrap: anywhere;
+}
+
+.lucky-box__result_gift .lucky-box__result-title {
+  font-size: clamp(1rem, 4vw, 1.125rem);
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+.lucky-box__result_gift .lucky-box__result-text {
+  color: #703219;
+}
+
+.lucky-box__result_gift .lucky-box__timer {
+  background: #972e10;
+  color: white;
 }
 
 .lucky-box__teaser {

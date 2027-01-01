@@ -1,3 +1,7 @@
+/** @param {{productFromOneC?: unknown, productCategoryId?: unknown}} product */
+export const hasUnmappedOneCCategory = (product) =>
+  product.productFromOneC === true && !product.productCategoryId;
+
 /**
  * @param {ReturnType<import('../ui/product-card/useProductCardViewModel.js').useProductCardViewModel>} vm
  */
@@ -34,6 +38,7 @@ export function shouldShowProductCardStatusSlot(vm) {
  */
 export function hasProductCardCatalogStatusBadges(vm) {
   return (
+    hasUnmappedOneCCategory(vm.product) ||
     shouldShowProductCardStatusSlot(vm) ||
     Boolean(vm.nearDistanceLabel) ||
     Boolean(vm.hasReviewRating) ||

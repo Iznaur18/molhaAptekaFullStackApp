@@ -76,6 +76,7 @@ export const ProductPriceDisplay = ({
     isDetail && styles.detailCurrent,
     isBanner && styles.bannerCurrent,
     isCart && styles.cartCurrent,
+    styles.darkPrice,
   ];
   const oldStyle = [
     styles.old,

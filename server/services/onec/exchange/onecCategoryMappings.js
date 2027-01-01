@@ -1,3 +1,4 @@
+import { invalidateCatalogProductsCache } from "../../product/catalogProductsResponseCache.js";
 import { CATEGORY_DEAL_TYPE_DEFAULT } from "@molha/api-contract";
 
 import { ONEC_CATEGORY_MAPPINGS_MAX_PER_REQUEST } from "../../../constants/onecExchangeConstants.js";
@@ -10,7 +11,7 @@ import {
 import { resolveProductCategoryWriteFromId } from "../../product/resolveProductCategoryWrite.js";
 import { resolveInitialProductFulfillmentClass } from "../../product/productFulfillmentClass.js";
 
-/** Категория сайта не выбрана — товар не должен попасть в каталог. */
+/** Без сопоставления товар доступен в общей выдаче без привязки к дереву. */
 export const UNCATEGORIZED_CATEGORY_WRITE = Object.freeze({
   productCategoryId: null,
   categoryPathIds: [],
@@ -285,15 +286,7 @@ export async function remapOneCProductsForSeller(sellerId) {
   for (const groupId of groups) {
     const { categoryWrite } = await resolver.resolve([groupId]);
 
-    // Пересчитываем и витрину: цена с остатком у карточек уже есть из прошлого
-    // обмена, и ждать следующего, чтобы товар «проявился», незачем. Условие
-    // считает сам Mongo — pipeline-обновление видит поля документа.
-    const availability = categoryWrite.productCategoryId
-      ? {
-          $and: [{ $gt: ["$productPrice", 0] }, { $gt: ["$productStockQuantity", 0] }],
-        }
-      : false;
-
+    // Сопоставление не меняет доступность товара.
     const initialClass = resolveInitialProductFulfillmentClass(categoryWrite);
     const categoryChangedFilter = categoryWrite.productCategoryId
       ? {
@@ -326,8 +319,6 @@ export async function remapOneCProductsForSeller(sellerId) {
             productDealType: categoryWrite.productDealType,
             categoryPathIds: categoryWrite.categoryPathIds,
             categoryBreadcrumbRu: { $literal: categoryWrite.categoryBreadcrumbRu },
-            productIsAvailable: availability,
-            productOutOfStock: { $lte: ["$productStockQuantity", 0] },
             productFulfillmentClass: initialClass.productFulfillmentClass,
             productFulfillmentClassSource: initialClass.productFulfillmentClassSource,
             productFulfillmentClassConfirmedAt:
@@ -343,5 +334,6 @@ export async function remapOneCProductsForSeller(sellerId) {
     changed += result.modifiedCount ?? 0;
   }
 
+  if (changed > 0) invalidateCatalogProductsCache();
   return changed;
 }

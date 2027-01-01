@@ -25,6 +25,10 @@
   color: var(--iz-color-action);
 }
 
+:root[data-theme="dark"] .product-price-display__current {
+  color: #c084fc;
+}
+
 .product-price-display__old {
   font-size: 0.82rem;
   font-weight: 600;

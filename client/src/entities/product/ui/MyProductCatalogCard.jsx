@@ -8,6 +8,7 @@ import {
   hasProductCatalogDiscount,
   resolveProductDiscountPercent,
 } from "../lib/computeProductDiscountPercent.js";
+import { hasUnmappedOneCCategory } from "../lib/hasProductCardCatalogStatusBadges.js";
 import { buildMyProductCompactCardFeatureBadges } from "../lib/buildMyProductCompactCardFeatureBadges.js";
 import {
   canSellerEditProduct,
@@ -118,6 +119,11 @@ export function MyProductCatalogCard({
             >
               {moderationLabel}
             </span>
+            {hasUnmappedOneCCategory(product) ? (
+              <span className="my-product-compact-card__status-pill">
+                {PRODUCT_CARD_UI.NO_CATEGORY_BADGE}
+              </span>
+            ) : null}
             {hasDiscount && discountPercent != null ? (
               <span className="my-product-compact-card__discount-pill">
                 -{discountPercent}%

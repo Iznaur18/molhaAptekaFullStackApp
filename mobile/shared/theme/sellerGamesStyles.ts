@@ -7,15 +7,16 @@ import { createThemedStyles } from "@/shared/theme/createThemedStyles";
  * `SellerLuckyBoxSection.css` / `SellerFortuneWheelSection.css` (+ sheet css).
  */
 export const useSellerGamesStyles = createThemedStyles((theme) => ({
-  // Паритет web `.seller-products-page__games` — в один ряд, без лишних margin
-  // (отступы даёт header gap / paddingBottom = screenGap 8).
+  // Компенсируем gap шапки и возвращаем его только у видимых игр.
   gamesRow: {
+    marginTop: -8,
     flexDirection: "row",
     alignItems: "stretch",
     gap: 8,
   },
   // Паритет web `.seller-products-page__games > *` — flex: 1 1 0.
   gameCell: {
+    marginTop: 8,
     flexGrow: 1,
     flexShrink: 1,
     flexBasis: 0,
@@ -64,12 +65,6 @@ export const useSellerGamesStyles = createThemedStyles((theme) => ({
     color: "#ffffff",
   },
 
-  sheetSubtitle: {
-    fontSize: 13.6,
-    lineHeight: 19,
-    color: theme.colors.textMuted,
-  },
-
   // Тизер для гостя.
   teaser: {
     alignItems: "flex-start",
@@ -88,7 +83,7 @@ export const useSellerGamesStyles = createThemedStyles((theme) => ({
     gap: 8,
   },
   box: {
-    flexBasis: "31.5%",
+    flexBasis: "31%",
     flexGrow: 1,
     aspectRatio: 1.4,
     alignItems: "center",
@@ -145,7 +140,7 @@ export const useSellerGamesStyles = createThemedStyles((theme) => ({
   // Зона подсказок/результата фиксированной высоты — как на web,
   // чтобы смена «подсказка → результат» не двигала сетку и шторку.
   feedback: {
-    minHeight: 108,
+    flexGrow: 1,
     justifyContent: "center",
     gap: 8,
   },
@@ -171,6 +166,17 @@ export const useSellerGamesStyles = createThemedStyles((theme) => ({
     borderColor: theme.colors.border,
     borderRadius: 14,
     backgroundColor: theme.colors.surface,
+  },
+  wheelResult: { borderColor: "#f59e0b" },
+  resultCaption: {
+    alignSelf: "flex-start",
+    backgroundColor: "#ffcf61",
+    color: "#271900",
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+    fontSize: 12,
+    fontWeight: "700",
   },
   resultWin: {
     borderColor: theme.colors.action,
@@ -208,13 +214,11 @@ export const useSellerGamesStyles = createThemedStyles((theme) => ({
     alignSelf: "center",
     alignItems: "center",
     justifyContent: "center",
-    width: 240,
-    height: 240,
-    marginTop: 10,
+    aspectRatio: 1,
   },
   wheelPointer: {
     position: "absolute",
-    top: -2,
+    top: -5,
     zIndex: 2,
     width: 0,
     height: 0,
@@ -223,11 +227,11 @@ export const useSellerGamesStyles = createThemedStyles((theme) => ({
     borderTopWidth: 17,
     borderLeftColor: "transparent",
     borderRightColor: "transparent",
-    borderTopColor: theme.colors.ink,
+    borderTopColor: "#f59e0b",
   },
   wheelRotor: {
-    width: 240,
-    height: 240,
+    width: "100%",
+    height: "100%",
   },
   wheelHub: {
     position: "absolute",
@@ -251,11 +255,13 @@ export const useSellerGamesStyles = createThemedStyles((theme) => ({
     textAlign: "center",
   },
   prizesTitle: {
+    textAlign: "center",
     fontSize: 13.6,
     fontWeight: theme.typography.fontWeightBold,
     color: theme.colors.text,
   },
   prizesList: {
+    justifyContent: "center",
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 6,

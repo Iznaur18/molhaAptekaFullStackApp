@@ -162,9 +162,7 @@ async function resolveProductImages({
  *    сверяем отпечаток присланного с сохранённым на карточке. 1С шлёт полный
  *    каталог каждый обмен, поэтому без сверки тысяча карточек переписывалась бы
  *    десятки раз в сутки без единого изменения по существу;
- *  - без сопоставления группы 1С с категорией сайта товар остаётся
- *    в `uncategorized` и вне витрины: по `productCategoryId` его всё равно
- *    не найдёт ни один фильтр каталога.
+ *  - без сопоставления товар остаётся в общем каталоге без категории.
  *
  * @param {{
  *   sellerId: string;
@@ -358,9 +356,6 @@ export function createOneCCatalogApplier({
         const needsPickupDefaults =
           !existing.productPickupAddress &&
           Boolean(sellerDefaults.productPickupAddress);
-        // Снятие с витрины при потере категории: иначе карточка остаётся
-        // «видимой», но недостижимой ни одним фильтром каталога.
-        const needsUnlist = !mapped && existing.productIsAvailable !== false;
         // Товар вернулся под правило «есть картинки или остаток» — метка
         // спрятанной обменом карточки больше не нужна.
         const needsUnhold = existing.product1cHeld === true;
@@ -368,7 +363,6 @@ export function createOneCCatalogApplier({
         if (
           contentHash === existing.product1cContentHash &&
           !needsPickupDefaults &&
-          !needsUnlist &&
           !needsUnhold
         ) {
           untouchedIds.push(existing._id);
@@ -404,7 +398,6 @@ export function createOneCCatalogApplier({
             );
           }
         }
-        if (needsUnlist) commonFields.productIsAvailable = false;
         if (needsUnhold) commonFields.product1cHeld = false;
         if (needsPickupDefaults) Object.assign(commonFields, sellerDefaults);
 
@@ -437,6 +430,7 @@ export function createOneCCatalogApplier({
         commonFields,
         images,
         price: held?.lastKnownPrice ?? 0,
+        isAvailable: (held?.lastKnownPrice ?? 0) > 0 && (held?.lastKnownStock ?? 0) > 0,
         stock: held?.lastKnownStock ?? 0,
         ...(moderationTrusted ? { moderationStatus: PRODUCT_MODERATION_APPROVED } : {}),
         categoryPathSlugs: categoryWrite.categoryPathSlugs,

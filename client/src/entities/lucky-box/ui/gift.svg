@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="box" x2=".3" y2="1">
+      <stop stop-color="#fff5a2"/><stop offset="1" stop-color="#ffac15"/>
+    </linearGradient>
+    <linearGradient id="silk" x2=".7" y2="1">
+      <stop stop-color="#ff737f"/><stop offset=".55" stop-color="#ff214e"/><stop offset="1" stop-color="#be0044"/>
+    </linearGradient>
+    <path id="star" d="M0-10 2-2 9 0 2 2 0 10-2 2-9 0-2-2Z"/>
+  </defs>
+  <ellipse cx="62" cy="106" rx="38" ry="5" fill="#822124" opacity=".18"/>
+  <g fill="#fff">
+    <use href="#star" x="14" y="46"/><use href="#star" x="91" y="14"/>
+    <use href="#star" x="108" y="76"/><circle cx="23" cy="92" r="3"/>
+  </g>
+  <path d="m19 21 5 6m79 8 6-5M98 94l4 4" stroke="#ffc438" stroke-width="5" stroke-linecap="round"/>
+  <g transform="rotate(-10 60 65)">
+    <path d="M60 42C16 39 35-11 60 42 86-11 104 39 60 42Z" fill="none" stroke="url(#silk)" stroke-width="9"/>
+    <rect x="26" y="49" width="68" height="52" rx="7" fill="url(#box)"/>
+    <path d="M26 51h68v13H26z" fill="#e47700" opacity=".45"/>
+    <path d="M52 56h16v45H52z" fill="url(#silk)"/>
+    <rect x="21" y="40" width="78" height="19" rx="5" fill="url(#box)"/>
+    <rect x="50" y="39" width="20" height="20" rx="2" fill="url(#silk)"/>
+    <path d="M28 44h17m31 0h15" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="60" cy="38" r="8" fill="url(#silk)"/>
+  </g>
+</svg>

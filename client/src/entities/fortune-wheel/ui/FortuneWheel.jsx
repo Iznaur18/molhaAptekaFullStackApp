@@ -17,6 +17,11 @@ function polarToPoint(radius, angleDeg) {
 
 /** Путь сектора-«куска пирога» от startDeg до endDeg (по часовой от вверха). */
 function sectorPath(startDeg, endDeg) {
+  if (endDeg - startDeg >= 360) {
+    const arc = `A ${WHEEL_RADIUS} ${WHEEL_RADIUS} 0 1 1`;
+    const top = `${CENTER} ${CENTER - WHEEL_RADIUS}`;
+    return `M ${top} ${arc} ${CENTER} ${CENTER + WHEEL_RADIUS} ${arc} ${top} Z`;
+  }
   const start = polarToPoint(WHEEL_RADIUS, startDeg);
   const end = polarToPoint(WHEEL_RADIUS, endDeg);
   const largeArc = endDeg - startDeg > 180 ? 1 : 0;
@@ -56,9 +61,13 @@ export function FortuneWheel({
 }) {
   const list = Array.isArray(sectors) ? sectors : [];
   const angles = resolveSectorAngles(list);
+  const landed = !spinning && landedIndex != null ? angles[landedIndex] : null;
+  const settled = landed && landed.endDeg > landed.startDeg;
+  // Сохраняем угол завершённой анимации. При открытии истории оборотов ещё нет.
+  const displayRotation = settled && rotation === 0 ? -landed.midDeg : rotation;
 
   return (
-    <div className="fortune-wheel__stage">
+    <div className="fortune-wheel__stage" data-settled={Boolean(settled)}>
       <div className="fortune-wheel__pointer" aria-hidden="true" />
       <svg
         className="fortune-wheel__svg"
@@ -69,18 +78,26 @@ export function FortuneWheel({
         <g
           className="fortune-wheel__rotor"
           style={{
-            transform: `rotate(${rotation}deg)`,
+            transform: `rotate(${displayRotation}deg)`,
             transformOrigin: `${CENTER}px ${CENTER}px`,
           }}
-          onTransitionEnd={onSpinEnd}
+          onTransitionEnd={(event) => {
+            if (
+              event.target === event.currentTarget &&
+              event.propertyName === "transform"
+            ) {
+              onSpinEnd();
+            }
+          }}
         >
           {list.map((sector, index) => {
             const { startDeg, endDeg, midDeg } = angles[index];
+            const narrow = endDeg - startDeg < 28;
             const labelPoint = polarToPoint(TEXT_RADIUS, midDeg);
             const isPrize = sector.enabled !== false;
-            const isLanded = landedIndex === index;
+            const isLanded = settled && landedIndex === index;
             return (
-              <g key={index}>
+              <g key={index} opacity={settled && !isLanded ? 0.45 : 1}>
                 <path
                   d={sectorPath(startDeg, endDeg)}
                   className={[
@@ -95,8 +112,9 @@ export function FortuneWheel({
                     .filter(Boolean)
                     .join(" ")}
                 />
-                {/* Секцию с нулевым шансом не подписываем: её не видно. */}
-                {endDeg - startDeg > 0 ? (
+                {/* После остановки убираем пересечения с подписями соседних секторов. */}
+                {endDeg > startDeg &&
+                (!settled || isLanded || endDeg - startDeg >= 12) ? (
                   <text
                     x={labelPoint.x.toFixed(2)}
                     y={labelPoint.y.toFixed(2)}
@@ -109,7 +127,7 @@ export function FortuneWheel({
                     ]
                       .filter(Boolean)
                       .join(" ")}
-                    transform={`rotate(${midDeg} ${labelPoint.x.toFixed(2)} ${labelPoint.y.toFixed(2)})`}
+                    transform={`rotate(${midDeg + (narrow ? 90 : 0)} ${labelPoint.x.toFixed(2)} ${labelPoint.y.toFixed(2)})`}
                     textAnchor="middle"
                     dominantBaseline="central"
                   >

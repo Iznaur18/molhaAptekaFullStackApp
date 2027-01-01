@@ -42,6 +42,8 @@ export const LUCKY_BOX_SECTION_UI = {
     `У вас активна скидка ${percent}% — применится автоматически при оформлении заказа`,
   /** Заголовок выигрыша товара. @param {string} productName */
   WIN_PRODUCT_TITLE: (productName) => `Товар в подарок: ${productName}`,
+  GIFT_IN_CART: "Ваш подарок уже в корзине!",
+  GIFT_CONDITION: "Бесплатно при заказе у этого продавца.",
   WIN_PRODUCT_APPLIES:
     "Товар добавлен в корзину — бесплатно при заказе у этого продавца",
   WIN_PRODUCT_ALREADY_IN_CART:

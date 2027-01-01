@@ -1,3 +1,5 @@
+import { invalidateCatalogProductsCache } from "./catalogProductsResponseCache.js";
+import { isAvailableAfterApproval } from "./productModeration.js";
 import {
   PRODUCT_FULFILLMENT_CLASS_DIGITAL,
   PRODUCT_FULFILLMENT_CLASS_PHYSICAL,
@@ -248,7 +250,7 @@ export async function approveProductModeration({
   product.productModerationStatus = PRODUCT_MODERATION_APPROVED;
   product.productModerationComment = "";
   const stock = Math.max(0, Math.floor(Number(product.productStockQuantity) || 0));
-  product.productIsAvailable = stock > 0;
+  product.productIsAvailable = isAvailableAfterApproval(product, stock);
   if (stock === 0) {
     product.productStockQuantity = 0;
   }
@@ -265,7 +267,11 @@ export async function approveProductModeration({
     product.productOldPrice,
     product.productPrice,
   );
-  if (!product.productCategoryId && product.productCategory) {
+  if (
+    !product.productFromOneC &&
+    !product.productCategoryId &&
+    product.productCategory
+  ) {
     const leafId = await resolveDefaultLeafIdForLegacyCategory(product.productCategory);
     if (leafId) {
       try {
@@ -386,6 +392,7 @@ export async function approveProductModeration({
     throw new AppError(409, "Карточка изменилась во время модерации");
   }
   product.set(saved.toObject());
+  invalidateCatalogProductsCache();
   emitProductPublishedEvent({
     productId: String(product._id),
     sellerId: String(product.productSeller),

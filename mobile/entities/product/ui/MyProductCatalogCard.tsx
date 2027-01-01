@@ -1,3 +1,4 @@
+import { hasUnmappedOneCCategory } from "../lib/hasUnmappedOneCCategory";
 import { useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
@@ -125,6 +126,13 @@ export const MyProductCatalogCard = ({
                 {moderationLabel}
               </Text>
             </View>
+            {hasUnmappedOneCCategory(product) ? (
+              <View style={styles.statusPill}>
+                <Text style={styles.statusPillText}>
+                  {PRODUCT_CARD_UI.NO_CATEGORY_BADGE}
+                </Text>
+              </View>
+            ) : null}
             {hasDiscount && discountPercent != null ? (
               <View style={styles.discountPill}>
                 <Text style={styles.discountPillText}>-{discountPercent}%</Text>

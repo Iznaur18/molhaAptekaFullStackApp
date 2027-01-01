@@ -245,8 +245,8 @@ export async function materializeHeldOneCProduct({
     seenAt,
   });
 
-  const isAvailable =
-    Boolean(categoryWrite.productCategoryId) && price > 0 && stock > 0;
+  // Без фотографий карточка не должна становиться доступной.
+  const isAvailable = false;
 
   // Карточка уже была одобрена под этим `Ид`, и с тех пор в ней не изменилось
   // ничего из того, что смотрит модератор, — значит, смотреть заново нечего.

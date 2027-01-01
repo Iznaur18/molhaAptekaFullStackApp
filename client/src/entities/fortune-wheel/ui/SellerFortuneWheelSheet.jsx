@@ -29,7 +29,6 @@ function formatExpiresTime(isoDate) {
 /**
  * Целевой угол ротора: стрелка смотрит вверх (0°), поэтому середину
  * выпавшей секции докручиваем до верха плюс несколько полных оборотов.
- * Джиттер в пределах секции — чтобы остановка выглядела живо.
  */
 function resolveTargetRotation({ currentRotation, sectorIndex, sectors }) {
   const angles = resolveSectorAngles(sectors);
@@ -37,11 +36,8 @@ function resolveTargetRotation({ currentRotation, sectorIndex, sectors }) {
   if (!sector) {
     return currentRotation;
   }
-  const sectorSpan = sector.endDeg - sector.startDeg;
-  const jitterLimit = Math.max(0, sectorSpan / 2 - 8);
-  const jitter = (Math.random() * 2 - 1) * jitterLimit;
   const delta = (((-sector.midDeg - currentRotation) % 360) + 360) % 360;
-  return currentRotation + SPIN_TURNS * 360 + delta + jitter;
+  return currentRotation + SPIN_TURNS * 360 + delta;
 }
 
 /**
@@ -182,7 +178,7 @@ export function SellerFortuneWheelSheet({
     }
   };
 
-  const playedResult = revealedResult ?? todaySpin ?? null;
+  const playedResult = spinning ? null : (revealedResult ?? todaySpin ?? null);
   // Призы на колесе (без «пусто») — заполняют зону под колесом до спина.
   const prizeSectors = (Array.isArray(sectors) ? sectors : [])
     .filter((sector) => sector?.enabled !== false)
@@ -191,9 +187,7 @@ export function SellerFortuneWheelSheet({
   const showWinResult = Boolean(playedResult?.result === "win" && playedResult?.prize);
   const showEmptyResult = Boolean(playedResult?.result === "empty");
   const winIsProduct = Boolean(showWinResult && playedResult.prize?.prizeProductId);
-  const landedIndex = revealedResult
-    ? revealedResult.sectorIndex
-    : (todaySpin?.sectorIndex ?? null);
+  const landedIndex = playedResult?.sectorIndex ?? null;
   const playedExpiresAt =
     revealedResult?.prize?.expiresAt ?? todaySpin?.winExpiresAt ?? null;
 
@@ -249,7 +243,7 @@ export function SellerFortuneWheelSheet({
                 sectors={sectors}
                 rotation={rotation}
                 spinning={spinning}
-                landedIndex={spinning ? null : landedIndex}
+                landedIndex={landedIndex}
                 hubLabel={
                   spinning
                     ? FORTUNE_WHEEL_SECTION_UI.SPINNING
@@ -270,6 +264,7 @@ export function SellerFortuneWheelSheet({
                     className={`fortune-wheel__result${showWinResult ? " fortune-wheel__result_win" : ""}`}
                     role="status"
                   >
+                    <span className="fortune-wheel__result-caption">Выпало</span>
                     <p className="fortune-wheel__result-title">
                       {showWinResult
                         ? winIsProduct

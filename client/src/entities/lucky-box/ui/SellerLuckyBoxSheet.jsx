@@ -5,12 +5,35 @@ import { LUCKY_BOX_SECTION_UI } from "../../../shared/config/appUiCopy.js";
 import { getTopModalFocusLayer } from "../../../shared/lib/modalFocusStack.js";
 import { useDialogFocusTrap } from "../../../shared/lib/useDialogFocusTrap.js";
 import { useScrollLock } from "../../../shared/lib/useScrollLock.js";
+import { useCart } from "../../cart/model/useCart.js";
 import { useWholesalePriceSheetAnimation } from "../../product/ui/useWholesalePriceSheetAnimation.js";
 
 import "./SellerLuckyBoxSection.css";
 import "./SellerLuckyBoxSheet.css";
 
 const TITLE_ID = "seller-lucky-box-sheet-title";
+
+export function LuckyBoxGiftMessage({ prize, cartPrize }) {
+  const { items } = useCart();
+  const inCart = cartPrize?.ok ?? items[prize.prizeProductId] > 0;
+  return (
+    <>
+      <p className="lucky-box__result-title">
+        {inCart
+          ? LUCKY_BOX_SECTION_UI.GIFT_IN_CART
+          : LUCKY_BOX_SECTION_UI.WIN_PRODUCT_TITLE(prize.prizeProductName ?? "")}
+      </p>
+      <p className="lucky-box__result-text">
+        {inCart && prize.prizeProductName && (
+          <strong>{prize.prizeProductName}. </strong>
+        )}
+        {cartPrize?.ok === false
+          ? (cartPrize.message ?? LUCKY_BOX_SECTION_UI.CART_PRIZE_ADD_FAILED)
+          : LUCKY_BOX_SECTION_UI.GIFT_CONDITION}
+      </p>
+    </>
+  );
+}
 
 /** @param {string | null | undefined} isoDate */
 function formatExpiresTime(isoDate) {
@@ -241,36 +264,34 @@ export function SellerLuckyBoxSheet({
               <div className="lucky-box__feedback">
                 {showResult ? (
                   <div
-                    className={`lucky-box__result${showWinResult ? " lucky-box__result_win" : ""}`}
+                    className={`lucky-box__result${showWinResult ? " lucky-box__result_win" : ""}${winIsProduct ? " lucky-box__result_gift" : ""}`}
                     role="status"
                   >
-                    <p className="lucky-box__result-title">
-                      {showWinResult
-                        ? winIsProduct
-                          ? LUCKY_BOX_SECTION_UI.WIN_PRODUCT_TITLE(
-                              lastPlay.prize.prizeProductName ?? "",
-                            )
-                          : LUCKY_BOX_SECTION_UI.WIN_TITLE(
-                              lastPlay.prize.discountPercent,
-                            )
-                        : LUCKY_BOX_SECTION_UI.EMPTY_TITLE}
-                    </p>
-                    <p className="lucky-box__result-text">
-                      {showWinResult
-                        ? winIsProduct
-                          ? lastPlay.cartPrize?.ok === false
-                            ? (lastPlay.cartPrize.message ??
-                              LUCKY_BOX_SECTION_UI.CART_PRIZE_ADD_FAILED)
-                            : lastPlay.cartPrize?.alreadyInCart
-                              ? LUCKY_BOX_SECTION_UI.WIN_PRODUCT_ALREADY_IN_CART
-                              : LUCKY_BOX_SECTION_UI.WIN_PRODUCT_APPLIES
-                          : lastPlay.winExpiresAt || lastPlay.prize?.expiresAt
-                            ? LUCKY_BOX_SECTION_UI.WIN_APPLIES
-                            : LUCKY_BOX_SECTION_UI.ACTIVE_WIN_NOTICE(
+                    {winIsProduct ? (
+                      <LuckyBoxGiftMessage
+                        prize={lastPlay.prize}
+                        cartPrize={lastPlay.cartPrize}
+                      />
+                    ) : (
+                      <>
+                        <p className="lucky-box__result-title">
+                          {showWinResult
+                            ? LUCKY_BOX_SECTION_UI.WIN_TITLE(
                                 lastPlay.prize.discountPercent,
                               )
-                        : LUCKY_BOX_SECTION_UI.EMPTY_HINT}
-                    </p>
+                            : LUCKY_BOX_SECTION_UI.EMPTY_TITLE}
+                        </p>
+                        <p className="lucky-box__result-text">
+                          {showWinResult
+                            ? lastPlay.winExpiresAt || lastPlay.prize?.expiresAt
+                              ? LUCKY_BOX_SECTION_UI.WIN_APPLIES
+                              : LUCKY_BOX_SECTION_UI.ACTIVE_WIN_NOTICE(
+                                  lastPlay.prize.discountPercent,
+                                )
+                            : LUCKY_BOX_SECTION_UI.EMPTY_HINT}
+                        </p>
+                      </>
+                    )}
                     {showWinResult &&
                     (lastPlay.winExpiresAt || lastPlay.prize?.expiresAt) ? (
                       <p className="lucky-box__timer">

@@ -137,7 +137,7 @@ export const HomeSellerShelfSection = ({ shelf }: HomeSellerShelfSectionProps) =
           <ArrowRight size={BOOST_HOME_VIEW_ALL_ICON} color="#f5f5f5" />
         </Pressable>
       </View>
-      <HorizontalOverflowRow height={trackHeight} trackStyle={styles.row}>
+      <HorizontalOverflowRow clampEdges height={trackHeight} trackStyle={styles.row}>
         {products.map((product) => (
           <BoostProductMiniCard
             key={String(product._id)}

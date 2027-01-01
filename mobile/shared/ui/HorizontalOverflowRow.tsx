@@ -6,6 +6,7 @@ import { nestedHorizontalScrollProps } from "@/shared/lib/nestedHorizontalScroll
 
 type HorizontalOverflowRowProps = {
   height: number;
+  clampEdges?: boolean;
   shellStyle?: StyleProp<ViewStyle>;
   trackStyle?: StyleProp<ViewStyle>;
   children: React.ReactNode;
@@ -89,6 +90,7 @@ const toTrackItems = (children: React.ReactNode): TrackItem[] =>
 /** Горизонтальная лента фиксированной высоты. Web: div+overflow-x; native: ScrollView без flexGrow. */
 export const HorizontalOverflowRow = ({
   height,
+  clampEdges = false,
   shellStyle,
   trackStyle,
   children,
@@ -102,7 +104,11 @@ export const HorizontalOverflowRow = ({
     return (
       <View style={shellStyleResolved}>
         <View
-          style={[domTrackBaseStyle(height), trackStyle]}
+          style={[
+            domTrackBaseStyle(height),
+            trackStyle,
+            clampEdges && ({ overscrollBehaviorX: "none" } as ViewStyle),
+          ]}
           accessibilityRole={accessibilityRole}
           accessibilityLabel={accessibilityLabel}
         >
@@ -127,6 +133,13 @@ export const HorizontalOverflowRow = ({
         accessibilityRole={accessibilityRole}
         accessibilityLabel={accessibilityLabel}
         {...nestedHorizontalScrollProps}
+        {...(clampEdges
+          ? {
+              bounces: false,
+              alwaysBounceHorizontal: false,
+              overScrollMode: "never" as const,
+            }
+          : {})}
       >
         {trackItems.map((item) => (
           <View key={item.key} style={trackItemShellStyle}>

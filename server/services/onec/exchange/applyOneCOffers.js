@@ -24,7 +24,7 @@ const PRODUCT_FIELDS = [
   "productPreviewVideoUrl",
   "productPrice",
   "productStockQuantity",
-  "productCategoryId",
+  "productPausedWithStore",
   "productIsAvailable",
   "productOutOfStock",
   "product1cHeld",
@@ -223,7 +223,7 @@ export function createOneCOffersApplier({
       }
 
       const isAvailable =
-        Boolean(product.productCategoryId) && effectivePrice > 0 && effectiveStock > 0;
+        !product.productPausedWithStore && effectivePrice > 0 && effectiveStock > 0;
 
       const outOfStock = effectiveStock <= 0;
       if (isAvailable !== product.productIsAvailable) {

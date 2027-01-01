@@ -1,3 +1,4 @@
+import { hasUnmappedOneCCategory } from "../lib/hasUnmappedOneCCategory";
 import { formatCatalogNearDistanceLabel } from "@molha/api-contract";
 import { ScrollView, View } from "react-native";
 
@@ -65,6 +66,13 @@ export const ProductCatalogStatusBadges = ({
     badges.push(mineBadge);
   }
 
+  if (hasUnmappedOneCCategory(product)) {
+    badges.push({
+      key: "no-category",
+      label: PRODUCT_CARD_UI.NO_CATEGORY_BADGE,
+      variant: "near",
+    });
+  }
   if (!mineBadge) {
     if (showHiddenBadge && !isMineMode && product.productIsAvailable === false) {
       badges.push({

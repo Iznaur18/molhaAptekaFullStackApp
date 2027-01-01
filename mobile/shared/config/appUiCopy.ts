@@ -577,6 +577,7 @@ export const PRODUCT_CARD_UI = {
   WHOLESALE_BADGE: "Опт",
   RAFFLE_BADGE: "Розыгрыш",
   AFFILIATE_BADGE: (percent: number) => `Партнёрам ${percent}%`,
+  NO_CATEGORY_BADGE: "Нет категории",
   HIDDEN_FROM_CATALOG_BADGE: "Скрыт от покупателей",
   OUT_OF_STOCK_OVERLAY: "Нет в наличии",
   OUT_OF_STOCK_OVERLAY_COMING_SOON: "Скоро поступление",
@@ -4271,7 +4272,7 @@ export const ONEC_INTEGRATION_PAGE_UI = {
     "Ничего не отмечено — берём первую попавшуюся цену и сумму по всем складам.",
   MAPPING_TITLE: "Категории 1С → категории сайта",
   MAPPING_HINT:
-    "Пока группа не сопоставлена, её товары не попадают в каталог. Подгруппы наследуют категорию родителя, если у них не задана своя.",
+    "Без сопоставления товары видны в общем каталоге с пометкой «Нет категории». Подгруппы наследуют категорию родителя, если у них не задана своя.",
   MAPPING_EMPTY:
     "Группы номенклатуры появятся здесь после первой выгрузки каталога из 1С.",
   MAPPING_SEARCH_PLACEHOLDER: "Начните вводить категорию сайта…",
@@ -4427,6 +4428,8 @@ export const SAFE_DEAL_BADGE_UI = {
  * `client/src/shared/config/copy/lucky-box.js` (блок LUCKY_BOX_SECTION_UI).
  */
 export const LUCKY_BOX_SECTION_UI = {
+  GIFT_IN_CART: "Ваш подарок уже в корзине!",
+  GIFT_CONDITION: "Бесплатно при заказе у этого продавца.",
   TITLE: "Коробки удачи",
   CART_LINE_LABEL: "Коробки удачи · на этот товар",
   SUBTITLE: (prizesCount: number) => {
@@ -4473,6 +4476,7 @@ export const LUCKY_BOX_SECTION_UI = {
  * `client/src/shared/config/copy/fortune-wheel.js` (блок FORTUNE_WHEEL_SECTION_UI).
  */
 export const FORTUNE_WHEEL_SECTION_UI = {
+  RESULT_CAPTION: "Выпало",
   TITLE: "Колесо фортуны",
   CART_LINE_LABEL: "Колесо фортуны · на этот товар",
   SUBTITLE: "Один спин в день — какая скидка выпадет сегодня?",

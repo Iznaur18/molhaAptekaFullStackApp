@@ -313,6 +313,7 @@ export const PRODUCT_CARD_UI = {
   DELETE_CONFIRM_CANCEL: "Отмена",
   OPEN_SALES_LOCKED_HINT:
     "Скрыть или удалить можно, когда все покупки по товару подтверждены покупателями (или отменены).",
+  NO_CATEGORY_BADGE: "Нет категории",
   HIDDEN_FROM_CATALOG_BADGE: "Скрыт от покупателей",
   OUT_OF_STOCK_OVERLAY: "Нет в наличии",
   OUT_OF_STOCK_OVERLAY_COMING_SOON: "Скоро поступление",
