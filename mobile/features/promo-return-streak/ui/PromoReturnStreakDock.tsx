@@ -54,7 +54,17 @@ const StreakDayTrack = ({ currentDay }: { currentDay: number }) => {
         const percentActive = isDone || isCurrent;
 
         return (
-          <View key={dayNumber} style={styles.tick}>
+          <View
+            key={dayNumber}
+            style={[styles.tick, isCurrent && styles.tickCurrent]}
+            accessible
+            accessibilityLabel={
+              PROMO_RETURN_STREAK_DOCK_UI.DAY(dayNumber, PROMO_RETURN_STREAK_MAX_DAY) +
+              ", скидка " +
+              percent +
+              "%"
+            }
+          >
             <View
               style={[
                 styles.tickDot,
@@ -73,11 +83,12 @@ const StreakDayTrack = ({ currentDay }: { currentDay: number }) => {
                     strokeLinejoin="round"
                   />
                 </Svg>
-              ) : null}
+              ) : (
+                <Text style={[styles.tickLabel, isCurrent && { color: L.green }]}>
+                  {dayNumber}
+                </Text>
+              )}
             </View>
-            <Text style={styles.tickLabel}>
-              {PROMO_RETURN_STREAK_DOCK_UI.DAY_TICK(dayNumber)}
-            </Text>
             <Text
               style={[styles.tickPercent, percentActive && styles.tickPercentActive]}
             >
@@ -171,32 +182,35 @@ export const PromoReturnStreakDock = () => {
           accessibilityLabel={PROMO_RETURN_STREAK_DOCK_UI.TITLE}
         >
           <View style={styles.top}>
-            <View style={styles.icon} accessibilityElementsHidden>
-              <StreakDiscountIcon />
-            </View>
+            {windowWidth >= 368 && (
+              <View style={styles.icon} accessibilityElementsHidden>
+                <StreakDiscountIcon />
+              </View>
+            )}
             <View style={styles.headline}>
-              <Text style={styles.eyebrow}>{PROMO_RETURN_STREAK_DOCK_UI.EYEBROW}</Text>
-              <Text style={styles.days}>
-                {PROMO_RETURN_STREAK_DOCK_UI.DAY_BOLD(
-                  shownDay,
-                  PROMO_RETURN_STREAK_MAX_DAY,
-                )}
+              <Text style={styles.eyebrow}>
+                {PROMO_RETURN_STREAK_DOCK_UI.DAY(shownDay, PROMO_RETURN_STREAK_MAX_DAY)}
               </Text>
+              <Text style={styles.days}>Скидка {shownPercent}%</Text>
               <Text style={styles.subline}>
-                {`${PROMO_RETURN_STREAK_DOCK_UI.DISCOUNT(shownPercent)} · ${PROMO_RETURN_STREAK_DOCK_UI.TOMORROW(streak.tomorrowDiscountPercent)}`}
+                {PROMO_RETURN_STREAK_DOCK_UI.TOMORROW(streak.tomorrowDiscountPercent)}
               </Text>
             </View>
             <Pressable
               style={[styles.claim, claimMutation.isPending && styles.claimDisabled]}
               disabled={claimMutation.isPending}
               accessibilityRole="button"
-              accessibilityLabel={PROMO_RETURN_STREAK_DOCK_UI.CLAIM_ARIA}
+              accessibilityLabel={
+                PROMO_RETURN_STREAK_DOCK_UI.CLAIM_ARIA + " " + shownPercent + "%"
+              }
               onPress={handleClaim}
             >
               <Text style={styles.claimLabel}>
                 {claimMutation.isPending
                   ? PROMO_RETURN_STREAK_DOCK_UI.CLAIM_PENDING
-                  : PROMO_RETURN_STREAK_DOCK_UI.CLAIM}
+                  : PROMO_RETURN_STREAK_DOCK_UI.CLAIM +
+                    " " +
+                    PROMO_RETURN_STREAK_DOCK_UI.DISCOUNT(shownPercent)}
               </Text>
             </Pressable>
           </View>

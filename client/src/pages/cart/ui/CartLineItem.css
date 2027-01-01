@@ -90,6 +90,7 @@ button.cart-line__image-wrap:hover {
 
 .cart-line__name,
 .cart-line__name-button {
+  overflow-wrap: anywhere;
   margin: 0;
   padding: 0;
   border: none;
@@ -249,4 +250,10 @@ button.cart-line__image-wrap:hover {
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.3;
+}
+
+.cart-line__remove:disabled,
+.cart-line__select:disabled {
+  cursor: default;
+  opacity: 0.5;
 }

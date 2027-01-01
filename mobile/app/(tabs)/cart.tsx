@@ -1,3 +1,4 @@
+import { GroupBuy, useMyGroups } from "@/entities/product/ui/GroupBuy";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -117,7 +118,18 @@ export default function CartScreen() {
     success: "",
   });
 
+  const mine = useMyGroups(isAuthorized, sessionQuery.data?.user?._id);
+  const groups = useMemo(
+    () => (isAuthorized ? (mine.data ?? []) : []),
+    [mine.data, isAuthorized],
+  );
   const productIds = useMemo(() => Object.keys(cartQuery.data ?? {}), [cartQuery.data]);
+  const groupIds = useMemo(
+    () => Array.from(new Set(groups.map((g) => g.productId))),
+    [groups],
+  );
+  const groupQuery = useCartProductsQuery(groupIds);
+  const groupProducts = groupQuery.products;
   const productsQuery = useCartProductsQuery(productIds);
   const acceptedBidsQuery = useMyAcceptedBidsQuery(isAuthorized);
   const appliedPromosQuery = useQuery({
@@ -267,6 +279,28 @@ export default function CartScreen() {
   // Корзина делится на отправления — по одному на продавца. Способ получения
   // покупатель выбирает у каждого: раньше его выбирала сама корзина, и товар
   // с обоими способами всегда уезжал в самовывоз.
+
+  const [groupOrderId, setGroupOrderId] = useState<string | null>(null);
+  const groupOrder = groups.find((g) => g.id === groupOrderId && g.phase === "ready");
+  const groupCheckout = useMemo(() => {
+    if (!groupOrder || groupOrder.price == null) return null;
+    const product = groupProducts?.find((p) => String(p._id) === groupOrder.productId);
+    if (!product) return null;
+    // Отдельное отправление с зафиксированной ценой, без повторных скидок.
+    const fixedProduct = {
+      ...product,
+      productPrice: groupOrder.price,
+      productOldPrice: null,
+      productFlashSaleEnabled: false,
+      productWholesaleEnabled: false,
+      productBuyNFreeEnabled: false,
+      productPointsSaleEnabled: false,
+    };
+    const result = selectCartLines({ [groupOrder.productId]: groupOrder.qty }, [
+      fixedProduct,
+    ]);
+    return groupCartLinesBySeller(result.lines)[0] ?? null;
+  }, [groupOrder, groupProducts]);
   const sellerGroups = useMemo(
     () => groupCartLinesBySeller(visibleLines),
     [visibleLines],
@@ -307,7 +341,7 @@ export default function CartScreen() {
     }
   }, [activeSellerCartId, sellerGroups]);
 
-  const activeSellerEntry = useMemo(
+  const regularSellerEntry = useMemo(
     () =>
       activeSellerCartId == null
         ? null
@@ -317,6 +351,17 @@ export default function CartScreen() {
     [activeSellerCartId, sellerEntries],
   );
 
+  const activeSellerEntry = useMemo(
+    () =>
+      groupCheckout && groupOrder
+        ? {
+            group: groupCheckout,
+            summary: selectCartCheckoutSummary(groupCheckout.lines, currentUserId),
+            productIds: [groupOrder.productId],
+          }
+        : regularSellerEntry,
+    [groupCheckout, groupOrder, currentUserId, regularSellerEntry],
+  );
   const emptySummary = useMemo(
     () => selectCartCheckoutSummary([], currentUserId, deselectedIds),
     [currentUserId, deselectedIds],
@@ -607,6 +652,7 @@ export default function CartScreen() {
   };
 
   const closeSellerCart = () => {
+    setGroupOrderId(null);
     setSubmitState({ isSubmitting: false, error: "", success: "" });
     setActiveSellerCartId(null);
   };
@@ -644,7 +690,12 @@ export default function CartScreen() {
     setSubmitState({ isSubmitting: true, error: "", success: "" });
     try {
       await createOrderMutation.mutateAsync({
-        items: [{ productId: auctionCheckoutBid.productId, quantity: 1 }],
+        items: [
+          {
+            productId: auctionCheckoutBid.productId,
+            quantity: 1,
+          },
+        ],
         priceOfferId: auctionCheckoutBid._id,
         fulfillmentMethod: payload.fulfillmentMethod,
         deliveryAddress: payload.deliveryAddress,
@@ -659,6 +710,7 @@ export default function CartScreen() {
         success: CART_AUCTION_UI.ORDER_PLACED,
       });
       await Promise.all([
+        mine.refetch(),
         queryClient.invalidateQueries({ queryKey: priceOfferQueryKeys.myBids() }),
         queryClient.invalidateQueries({ queryKey: orderQueryKeys.my() }),
         queryClient.invalidateQueries({ queryKey: orderQueryKeys.myActionCount() }),
@@ -688,6 +740,7 @@ export default function CartScreen() {
     const orderedProductIds = activeSummary.selectedLines.map((line) => line.productId);
     try {
       await createOrderMutation.mutateAsync({
+        ...(groupOrder ? { groupBuyId: groupOrder.id } : {}),
         items: activeSummary.selectedLines.map((line) => ({
           productId: line.productId,
           quantity: line.quantity,
@@ -729,7 +782,10 @@ export default function CartScreen() {
           ? { deliveryAddressGeo: payload.deliveryAddressGeo }
           : {}),
       });
-      await removeItems(orderedProductIds);
+      if (groupOrder) {
+        setGroupOrderId(null);
+        void mine.refetch();
+      } else await removeItems(orderedProductIds);
       setActiveSellerCartId(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: orderQueryKeys.my() }),
@@ -786,7 +842,7 @@ export default function CartScreen() {
     );
   }
 
-  if (lines.length === 0 && auctionBids.length === 0) {
+  if (lines.length === 0 && auctionBids.length === 0 && groups.length === 0) {
     return (
       <View style={styles.centered}>
         <Text style={styles.message}>{CART_PAGE_UI.EMPTY}</Text>
@@ -799,7 +855,7 @@ export default function CartScreen() {
     );
   }
 
-  if (visibleLines.length === 0 && auctionBids.length === 0) {
+  if (visibleLines.length === 0 && auctionBids.length === 0 && groups.length === 0) {
     return (
       <View style={styles.centered}>
         <Text style={styles.message}>
@@ -868,6 +924,7 @@ export default function CartScreen() {
                       CART_PAGE_UI.SECTION_SELLER_FALLBACK
                 }
                 note={checkoutMixedCarriers ? CART_PAGE_UI.MIXED_CARRIERS_NOTE : null}
+                fixedOrder={Boolean(groupOrder)}
                 lines={activeSellerEntry.group.lines}
                 selectedCount={selectedCountIn(activeSellerEntry.productIds)}
                 areAllSelected={areAllSelectedIn(activeSellerEntry.productIds)}
@@ -950,6 +1007,33 @@ export default function CartScreen() {
             </>
           ) : (
             <>
+              {groups.map((g) => {
+                const product = groupProducts?.find(
+                  (p) => String(p._id) === g.productId,
+                );
+                return (
+                  <GroupBuy
+                    key={g.id}
+                    productId={g.productId}
+                    row={g}
+                    product={product}
+                    checkout={
+                      product
+                        ? () => {
+                            setActiveSellerCartId(null);
+                            setAuctionCheckoutBid(null);
+                            setSubmitState({
+                              isSubmitting: false,
+                              error: "",
+                              success: "",
+                            });
+                            setGroupOrderId(g.id);
+                          }
+                        : undefined
+                    }
+                  />
+                );
+              })}
               <CartAuctionSection
                 bids={auctionBids}
                 onCheckout={handleOpenAuctionCheckout}

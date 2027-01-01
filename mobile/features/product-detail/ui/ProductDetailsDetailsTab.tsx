@@ -1,3 +1,4 @@
+import { GroupBuy } from "@/entities/product/ui/GroupBuy";
 import { hasProductCharacteristicsContent } from "@izibuy/shared-lib";
 import { isCartDealType, normalizeCategoryDealType } from "@molha/api-contract";
 import { useQueryClient } from "@tanstack/react-query";
@@ -278,6 +279,11 @@ export const ProductDetailsDetailsTab = ({
         onDiscountBadgePress={openBadgeExplain}
         onLoyaltyBadgePress={openBadgeExplain}
       />
+      <GroupBuy
+        key={String(product._id)}
+        productId={String(product._id ?? "")}
+        authorized={isAuthorized}
+      />
       <ProductFlashSaleCountdown product={product} onExpired={handleFlashSaleExpired} />
       {/* Объявление без корзины: вместо «В корзину» — заявка и телефон. В узкой
           раскладке кнопки в нижней панели, как «В корзину». */}
@@ -547,6 +553,11 @@ export const ProductDetailsDetailsTab = ({
             variant="detail"
             onDiscountBadgePress={openBadgeExplain}
             onLoyaltyBadgePress={openBadgeExplain}
+          />
+          <GroupBuy
+            key={String(product._id)}
+            productId={String(product._id ?? "")}
+            authorized={isAuthorized}
           />
           <ProductFlashSaleCountdown
             product={product}

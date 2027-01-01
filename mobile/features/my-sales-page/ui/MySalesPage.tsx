@@ -1,3 +1,4 @@
+import { SellerGroups } from "./SellerGroups";
 import { resolveOrderLineSellerId } from "@izibuy/shared-lib";
 import { orderFromApiSchema } from "@molha/api-contract";
 import { useFocusEffect } from "@react-navigation/native";
@@ -488,6 +489,7 @@ export const MySalesPage = () => {
         onSearchTermChange={setSearchTerm}
         isSearchPending={isSearchPending}
       />
+      <SellerGroups userId={sessionQuery.data?.user?._id} />
       {totalVisible > 0 && attentionOnly ? (
         <Text style={styles.filterHint}>{MY_SALES_PAGE_UI.ATTENTION_FILTER_HINT}</Text>
       ) : null}

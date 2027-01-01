@@ -219,7 +219,17 @@ import {
   productBulkImportJobIdParamValidation,
 } from "../validations/index.js";
 
+import {
+  group,
+  listMine,
+  listSellerGroups,
+  groupBuyValidation,
+} from "../controllers/Product/groupBuy.js";
 const router = createAsyncRouter();
+router.get("/group-buy/seller", checkAuthMW, listSellerGroups);
+router.get("/group-buy/mine", checkAuthMW, listMine);
+router.get("/group-buy/:productId", checkOptionalAuthMW, group);
+router.post("/group-buy/:productId", checkAuthMW, groupBuyValidation, group);
 
 router.post(
   "/",

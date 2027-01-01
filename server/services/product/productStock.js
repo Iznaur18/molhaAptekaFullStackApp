@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import GroupBuy from "../../models/GroupBuyModel.js";
 
 import {
   ORDER_STATUS_CONFIRMED,
@@ -369,12 +370,21 @@ export const attachProductAvailablePurchaseQuantity = async (products) => {
     return products;
   }
 
-  const reservedById = await getReservedQuantityByProductIds(
-    products.map((product) => String(product._id)),
-  );
+  const ids = products.map((product) => String(product._id));
+  const [reservedById, activeGroupIds] = await Promise.all([
+    getReservedQuantityByProductIds(ids),
+    GroupBuy.distinct("productId", {
+      productId: { $in: ids },
+      active: true,
+      phase: { $in: ["collect", "confirm"] },
+      deadline: { $gt: new Date() },
+    }),
+  ]);
+  const activeGroups = new Set(activeGroupIds);
 
   return products.map((product) => ({
     ...product,
+    productGroupBuyActive: activeGroups.has(String(product._id)),
     productAvailableQuantity: getProductAvailablePurchaseQuantity(
       product,
       reservedById,

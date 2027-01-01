@@ -64,7 +64,17 @@ function StreakDayTrack({ currentDay, maxDay }) {
           .join(" ");
 
         return (
-          <li key={dayNumber} className={tickClass}>
+          <li
+            key={dayNumber}
+            className={tickClass}
+            aria-current={isCurrent ? "step" : undefined}
+            aria-label={
+              PROMO_RETURN_STREAK_DOCK_UI.DAY(dayNumber, maxDay) +
+              ", скидка " +
+              percent +
+              "%"
+            }
+          >
             <span className="promo-return-streak-dock__tick-dot">
               {isDone ? (
                 <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -77,10 +87,9 @@ function StreakDayTrack({ currentDay, maxDay }) {
                     strokeLinejoin="round"
                   />
                 </svg>
-              ) : null}
-            </span>
-            <span className="promo-return-streak-dock__tick-label">
-              {PROMO_RETURN_STREAK_DOCK_UI.DAY_TICK(dayNumber)}
+              ) : (
+                dayNumber
+              )}
             </span>
             <span className="promo-return-streak-dock__tick-percent">
               {PROMO_RETURN_STREAK_DOCK_UI.DISCOUNT(percent)}
@@ -146,16 +155,11 @@ export function PromoReturnStreakDock() {
 
         <div className="promo-return-streak-dock__headline">
           <p className="promo-return-streak-dock__eyebrow">
-            {PROMO_RETURN_STREAK_DOCK_UI.EYEBROW}
+            {PROMO_RETURN_STREAK_DOCK_UI.DAY(shownDay, PROMO_RETURN_STREAK_MAX_DAY)}
           </p>
-          <p className="promo-return-streak-dock__days">
-            {PROMO_RETURN_STREAK_DOCK_UI.DAY_BOLD(
-              shownDay,
-              PROMO_RETURN_STREAK_MAX_DAY,
-            )}
-          </p>
+          <p className="promo-return-streak-dock__days">Скидка {shownPercent}%</p>
           <p className="promo-return-streak-dock__subline">
-            {`${PROMO_RETURN_STREAK_DOCK_UI.DISCOUNT(shownPercent)} · ${PROMO_RETURN_STREAK_DOCK_UI.TOMORROW(streak.tomorrowDiscountPercent)}`}
+            {PROMO_RETURN_STREAK_DOCK_UI.TOMORROW(streak.tomorrowDiscountPercent)}
           </p>
         </div>
 
@@ -163,12 +167,14 @@ export function PromoReturnStreakDock() {
           type="button"
           className="promo-return-streak-dock__claim"
           disabled={claimMutation.isPending}
-          aria-label={PROMO_RETURN_STREAK_DOCK_UI.CLAIM_ARIA}
+          aria-label={PROMO_RETURN_STREAK_DOCK_UI.CLAIM_ARIA + " " + shownPercent + "%"}
           onClick={handleClaim}
         >
           {claimMutation.isPending
             ? PROMO_RETURN_STREAK_DOCK_UI.CLAIM_PENDING
-            : PROMO_RETURN_STREAK_DOCK_UI.CLAIM}
+            : PROMO_RETURN_STREAK_DOCK_UI.CLAIM +
+              " " +
+              PROMO_RETURN_STREAK_DOCK_UI.DISCOUNT(shownPercent)}
         </button>
       </header>
 

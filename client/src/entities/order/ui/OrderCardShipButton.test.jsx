@@ -163,27 +163,27 @@ describe("кнопка «Отгрузить»", () => {
       screen.getByRole("button", { name: ORDER_CARD_UI.SHIPMENT_PAYMENT_CONFIRM }),
     ).toBeTruthy();
   });
-  it("«Отгрузить» стоит в строке отправления, не у позиции", () => {
+  it("«Отгрузить» стоит над способом получения, не у позиции", () => {
     const { container } = renderCard(
       makeOrder({ method: "delivery", carrier: "seller", status: "ready_to_ship" }),
     );
 
-    const shipmentRow = container.querySelector(".order-card__shipment-row");
+    const primary = container.querySelector(".order-card__shipment-primary-actions");
     const itemRow = container.querySelector(".order-card__item-actions-row");
-    expect(shipmentRow?.querySelector("button")?.textContent).toContain(
-      ORDER_CARD_UI.ACTION_SHIPPED,
-    );
+    expect(
+      primary?.querySelector(".order-card__shipment-actions button")?.textContent,
+    ).toContain(ORDER_CARD_UI.ACTION_SHIPPED);
     expect(itemRow?.textContent ?? "").not.toContain(ORDER_CARD_UI.ACTION_SHIPPED);
   });
 
-  it("«Доставлен» стоит в строке отправления после отгрузки", () => {
+  it("«Доставлен» стоит над способом получения после отгрузки", () => {
     const { container } = renderCard(
       makeOrder({ method: "delivery", carrier: "seller", status: "shipped" }),
     );
 
-    const shipmentRow = container.querySelector(".order-card__shipment-row");
+    const primary = container.querySelector(".order-card__shipment-primary-actions");
     const itemRow = container.querySelector(".order-card__item-actions-row");
-    expect(shipmentRow?.textContent ?? "").toContain(ORDER_CARD_UI.ACTION_DELIVERED);
+    expect(primary?.textContent ?? "").toContain(ORDER_CARD_UI.ACTION_DELIVERED);
     expect(itemRow?.textContent ?? "").not.toContain(ORDER_CARD_UI.ACTION_DELIVERED);
   });
 

@@ -62,6 +62,8 @@ export const ProductCatalogStatusBadges = ({
       })
     : null;
 
+  if (product.productGroupBuyActive === true)
+    badges.push({ key: "group-buy", label: "Групповая покупка", variant: "auction" });
   if (mineBadge) {
     badges.push(mineBadge);
   }

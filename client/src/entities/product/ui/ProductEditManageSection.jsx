@@ -1,3 +1,4 @@
+import { GroupBuy } from "./GroupBuy.jsx";
 import {
   isProductAffiliateConfigured,
   isProductWholesaleConfigured,
@@ -247,6 +248,14 @@ export function ProductEditManageSection({
         </p>
       ) : null}
       <div className="product-edit-manage__toggles">
+        {product._id && (
+          <GroupBuy
+            key={String(product._id)}
+            productId={String(product._id)}
+            manage
+            disabled={actionsLocked}
+          />
+        )}
         {showPointsSale ? (
           <ProductManageToggleRow
             title={CREATE_PRODUCT_MODAL_UI.MANAGE_POINTS_SALE_TITLE}

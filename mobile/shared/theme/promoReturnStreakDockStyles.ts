@@ -55,11 +55,10 @@ export const usePromoReturnStreakDockStyles = createThemedStyles(() => ({
   },
   days: {
     margin: 0,
-    fontSize: L.daysFontSize,
+    fontSize: 18,
     fontWeight: "800",
-    letterSpacing: 0.7,
-    lineHeight: 24,
-    textTransform: "uppercase",
+    letterSpacing: -0.3,
+    lineHeight: 23,
     color: L.text,
   },
   subline: {
@@ -69,7 +68,7 @@ export const usePromoReturnStreakDockStyles = createThemedStyles(() => ({
     color: L.muted,
   },
   claim: {
-    minHeight: L.claimMinHeight,
+    minHeight: 44,
     paddingHorizontal: L.claimPadX,
     borderRadius: 999,
     alignItems: "center",
@@ -102,14 +101,20 @@ export const usePromoReturnStreakDockStyles = createThemedStyles(() => ({
   },
   track: {
     flexDirection: "row",
-    gap: L.trackGap,
+    gap: 3,
   },
   tick: {
     flex: 1,
     minWidth: 0,
     alignItems: "center",
-    gap: 4.5,
+    gap: 5,
+    paddingVertical: 7,
+    borderRadius: 12,
+    backgroundColor: "#ffffff09",
+    borderWidth: 1,
+    borderColor: "transparent",
   },
+  tickCurrent: { backgroundColor: "#2fd46a1a", borderColor: L.green },
   tickDot: {
     width: L.tickDot,
     height: L.tickDot,
@@ -127,16 +132,16 @@ export const usePromoReturnStreakDockStyles = createThemedStyles(() => ({
     borderColor: L.green,
   },
   tickLabel: {
-    fontSize: L.tickLabelFontSize,
+    fontSize: 13,
     fontWeight: "700",
     letterSpacing: 0.4,
     textTransform: "uppercase",
     color: L.text,
   },
   tickPercent: {
-    fontSize: L.tickPercentFontSize,
+    fontSize: 11,
     fontWeight: "700",
-    color: L.muted,
+    color: "#d4d4dc",
   },
   tickPercentActive: {
     color: L.green,

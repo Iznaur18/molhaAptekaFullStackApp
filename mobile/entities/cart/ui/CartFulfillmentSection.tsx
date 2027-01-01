@@ -42,6 +42,7 @@ type CartFulfillmentSectionProps = {
   title: string;
   /** Предупреждение над товарами: например, их везут разные службы. */
   note?: string | null;
+  fixedOrder?: boolean;
   lines: CartLine[];
   selectedCount: number;
   areAllSelected: boolean;
@@ -59,6 +60,7 @@ type CartFulfillmentSectionProps = {
 export const CartFulfillmentSection = ({
   title,
   note = null,
+  fixedOrder,
   lines,
   selectedCount,
   areAllSelected,
@@ -81,19 +83,22 @@ export const CartFulfillmentSection = ({
         {note ? <Text style={styles.note}>{note}</Text> : null}
       </View>
 
-      <CartSelectAllRow
-        selectedCount={selectedCount}
-        totalCount={lines.length}
-        areAllSelected={areAllSelected}
-        onToggleAll={onToggleAll}
-      />
+      {!fixedOrder && (
+        <CartSelectAllRow
+          selectedCount={selectedCount}
+          totalCount={lines.length}
+          areAllSelected={areAllSelected}
+          onToggleAll={onToggleAll}
+        />
+      )}
 
       <View style={styles.lines}>
         {lines.map((line) => (
           <CartLineItem
             key={line.productId}
             line={line}
-            selected={isLineSelected(line.productId)}
+            fixedOrder={fixedOrder}
+            selected={fixedOrder || isLineSelected(line.productId)}
             onToggleSelected={onToggleSelected}
             carrierLabel={
               showLineCarriers ? formatCartLineCarrierLabel(line.product) : ""
@@ -101,7 +106,6 @@ export const CartFulfillmentSection = ({
           />
         ))}
       </View>
-
       {children}
     </View>
   );

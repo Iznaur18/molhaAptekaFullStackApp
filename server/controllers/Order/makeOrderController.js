@@ -43,6 +43,7 @@ export const makeOrderController = async (req, res) => {
         items: req.body.items,
         paymentMethod: req.body.paymentMethod,
         priceOfferId: req.body.priceOfferId,
+        groupBuyId: req.body.groupBuyId,
         fulfillmentMethod: req.body.fulfillmentMethod,
         fulfillmentBySellerId: req.body.fulfillmentBySellerId,
         deliveryFeeBySellerId: req.body.deliveryFeeBySellerId,

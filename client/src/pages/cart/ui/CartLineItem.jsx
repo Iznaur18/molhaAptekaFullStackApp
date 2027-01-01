@@ -33,6 +33,7 @@ const CART_LINE_IMAGE_SIZE_PX = 72;
  * @param {{
  *   line: import('../../../entities/cart/lib/selectCartLines.js').CartLine;
  *   selected: boolean;
+ *  fixedOrder?: boolean;
  *   onToggleSelected: (productId: string) => void;
  *   onProductClick?: (product: import('../../../entities/product/model/types.js').ProductFromApi) => void;
  *   carrierLabel?: string;
@@ -42,6 +43,7 @@ const CART_LINE_IMAGE_SIZE_PX = 72;
  */
 export function CartLineItem({
   line,
+  fixedOrder = false,
   selected,
   onToggleSelected,
   onProductClick,
@@ -204,6 +206,7 @@ export function CartLineItem({
           <button
             type="button"
             className="cart-line__remove"
+            disabled={fixedOrder}
             onClick={handleRemove}
             aria-label={CART_PAGE_UI.REMOVE_LINE_ARIA}
           >
@@ -215,6 +218,7 @@ export function CartLineItem({
               <button
                 type="button"
                 className="cart-line__step-button"
+                disabled={fixedOrder}
                 onClick={handleDecrease}
               >
                 −
@@ -224,7 +228,7 @@ export function CartLineItem({
                 type="button"
                 className="cart-line__step-button"
                 onClick={handleIncrease}
-                disabled={increaseDisabled}
+                disabled={fixedOrder || increaseDisabled}
               >
                 +
               </button>
@@ -245,6 +249,7 @@ export function CartLineItem({
           .filter(Boolean)
           .join(" ")}
         onClick={() => onToggleSelected(line.productId)}
+        disabled={fixedOrder}
         role="checkbox"
         aria-checked={selected}
         aria-label={CART_PAGE_UI.SELECT_LINE_ARIA}

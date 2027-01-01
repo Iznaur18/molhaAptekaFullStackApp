@@ -653,6 +653,7 @@ const OrderSchema = new mongoose.Schema(
       required: true,
       default: ORDER_SCHEMA_VERSION,
     },
+    groupBuyId: { type: mongoose.Schema.Types.ObjectId, ref: "GroupBuy" },
     priceOfferId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "ProductPriceOffer",

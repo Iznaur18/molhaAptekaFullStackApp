@@ -328,7 +328,7 @@ function OrderCardLineItem({
   // и с отгрузкой его связывать нельзя — иначе кнопка отмены пропадала вместе
   // с ярлыком отгрузки.
   const canCancelItem = canCancelOrderItem(item.status);
-  // «Отгрузить» / «Доставлен» / «Выдал» / «Подтвердить» — в строке отправления.
+  // «Отгрузить» / «Доставлен» / «Выдал» / «Подтвердить» — в верхнем ряду.
   // Возврат оформляется, пока покупатель не подтвердил получение: товар уже
   // уехал, но сделка не состоялась — отказ у двери, неудачное вручение.
   // СДЭК и Яндекс сами отмечают возврат, когда посылка вернулась к продавцу.
@@ -716,7 +716,7 @@ export function OrderCard({
     compact,
     itemsCount: order.items.length,
     onProductClick,
-    // Ступени отправления — в shipment-row; у позиции остаются отмена/возврат.
+    // Ступени отправления — над способом получения; у позиции остаются отмена/возврат.
     onMarkReturned,
     onCancelItem,
     buyerUserId: order.userBuyerId?._id ?? order.userBuyerId,
@@ -771,7 +771,7 @@ export function OrderCard({
       await onMarkDelivered?.({ orderId: order._id, itemIndex });
     }
   };
-  // Доставка продавцом: «Отгрузить» справа в строке отправления — на
+  // Доставка продавцом: «Отгрузить» справа в верхнем ряду — на
   // «Готов к отгрузке», целиком по отправлению, не у каждой позиции.
   const shipItemIndexes =
     attentionRole === "seller" &&
@@ -795,7 +795,7 @@ export function OrderCard({
       await onMarkShipped?.({ orderId: order._id, itemIndex });
     }
   };
-  // Доставка продавцом: «Доставлен» после «Отгружен» — тоже в строке отправления.
+  // Доставка продавцом: «Доставлен» после «Отгружен» — тоже в верхнем ряду.
   const deliverItemIndexes =
     attentionRole === "seller" &&
     sellerDeliversThisShipment &&
@@ -818,7 +818,7 @@ export function OrderCard({
       await onMarkDelivered?.({ orderId: order._id, itemIndex });
     }
   };
-  // Покупатель подтверждает получение — справа в строке отправления.
+  // Покупатель подтверждает получение — справа в верхнем ряду.
   // Курьеры Gitorg: закрытие только кодом у курьера, кнопка здесь обходила бы оплату.
   const confirmItemIndexes =
     attentionRole === "buyer" &&
@@ -958,6 +958,8 @@ export function OrderCard({
       {/* Отменить слева / принять справа — над способом получения. */}
       <div className="order-card__shipment-block">
         {canCancelOrder ||
+        canShipSellerDelivery ||
+        canMarkSellerDelivered ||
         shipmentAdvance ||
         canHandPickupToBuyer ||
         canConfirmShipment ? (
@@ -980,6 +982,38 @@ export function OrderCard({
                 variant="popover"
               />
             ) : null}
+            {(canShipSellerDelivery || canMarkSellerDelivered) && (
+              <div className="order-card__shipment-actions">
+                {canShipSellerDelivery ? (
+                  <button
+                    type="button"
+                    className="order-card__item-action-button"
+                    onClick={() => {
+                      void handleShipSellerDelivery();
+                    }}
+                    disabled={isShipPending || isShipmentActionPending}
+                  >
+                    {isShipPending
+                      ? ORDER_CARD_UI.ACTION_PENDING
+                      : ORDER_CARD_UI.ACTION_SHIPPED}
+                  </button>
+                ) : null}
+                {canMarkSellerDelivered ? (
+                  <button
+                    type="button"
+                    className="order-card__item-action-button"
+                    onClick={() => {
+                      void handleMarkSellerDelivered();
+                    }}
+                    disabled={isDeliverPending || isShipmentActionPending}
+                  >
+                    {isDeliverPending
+                      ? ORDER_CARD_UI.ACTION_PENDING
+                      : ORDER_CARD_UI.ACTION_DELIVERED}
+                  </button>
+                ) : null}
+              </div>
+            )}
             {shipmentAdvance ? (
               <button
                 type="button"
@@ -1108,34 +1142,6 @@ export function OrderCard({
                 disabled={isShipmentActionPending}
                 variant="popover"
               />
-            ) : null}
-            {canShipSellerDelivery ? (
-              <button
-                type="button"
-                className="order-card__item-action-button"
-                onClick={() => {
-                  void handleShipSellerDelivery();
-                }}
-                disabled={isShipPending || isShipmentActionPending}
-              >
-                {isShipPending
-                  ? ORDER_CARD_UI.ACTION_PENDING
-                  : ORDER_CARD_UI.ACTION_SHIPPED}
-              </button>
-            ) : null}
-            {canMarkSellerDelivered ? (
-              <button
-                type="button"
-                className="order-card__item-action-button"
-                onClick={() => {
-                  void handleMarkSellerDelivered();
-                }}
-                disabled={isDeliverPending || isShipmentActionPending}
-              >
-                {isDeliverPending
-                  ? ORDER_CARD_UI.ACTION_PENDING
-                  : ORDER_CARD_UI.ACTION_DELIVERED}
-              </button>
             ) : null}
             {shipmentActionError ? (
               <span className="order-card__item-action-error" role="alert">

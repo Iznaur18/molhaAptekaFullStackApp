@@ -39,6 +39,7 @@ function formatCartLineCarrierLabel(product) {
  * @param {{
  *   title: string;
  *   note?: string | null;
+ *   fixedOrder?: boolean;
  *   lines: import('../../../entities/cart/lib/selectCartLines.js').CartLine[];
  *   selectedCount: number;
  *   areAllSelected: boolean;
@@ -81,6 +82,7 @@ function formatCartLineCarrierLabel(product) {
 export function CartFulfillmentSection({
   title,
   note = null,
+  fixedOrder,
   lines,
   selectedCount,
   areAllSelected,
@@ -144,19 +146,22 @@ export function CartFulfillmentSection({
         ) : null}
       </header>
 
-      <CartSelectAllRow
-        selectedCount={selectedCount}
-        totalCount={lines.length}
-        areAllSelected={areAllSelected}
-        onToggleAll={onToggleAll}
-      />
+      {!fixedOrder && (
+        <CartSelectAllRow
+          selectedCount={selectedCount}
+          totalCount={lines.length}
+          areAllSelected={areAllSelected}
+          onToggleAll={onToggleAll}
+        />
+      )}
 
       <ul className="cart-page__list" role="list">
         {lines.map((line) => (
           <li key={line.productId} className="cart-page__item" role="listitem">
             <CartLineItem
               line={line}
-              selected={isLineSelected(line.productId)}
+              fixedOrder={fixedOrder}
+              selected={fixedOrder || isLineSelected(line.productId)}
               onToggleSelected={onToggleSelected}
               onProductClick={onProductClick}
               carrierLabel={
@@ -166,7 +171,6 @@ export function CartFulfillmentSection({
           </li>
         ))}
       </ul>
-
       {checkoutBeforeDock}
 
       {/* Сумма курьеру Gitorg — прямо над «Оформить»: это часть итога, а не

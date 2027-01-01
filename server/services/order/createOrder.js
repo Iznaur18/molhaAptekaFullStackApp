@@ -61,6 +61,7 @@ import {
 import { ADDRESS_LINE_MAX_LENGTH } from "../../constants/dadataConstants.js";
 import { USER_BLOCK_CART_ORDER_MESSAGE } from "../../constants/userBlockConstants.js";
 import { PRODUCT_MODERATION_APPROVED } from "../../constants/productModerationConstants.js";
+import { groupCheckout } from "../product/groupBuy.js";
 import { AppError } from "../../errors/AppError.js";
 import { YOOKASSA_NOT_CONFIGURED_MESSAGE } from "../../constants/yookassaConstants.js";
 import {
@@ -416,7 +417,7 @@ export const fetchAvailableProductsForOrder = async (productIds) => {
       // productDeliveryCarrier обязателен: у ЛОБО оба старых флага сняты,
       // и без явного поля resolveProductDeliveryCarrier возвращал null —
       // заказ падал с «Доставка недоступна для одного из товаров».
-      "_id productPrice productName productDescription productImageUrls productPreviewVideoUrl productCharacteristics loyaltyPointsPerUnit productSeller productPickupAddress productPickupLat productPickupLon productPickupLocations productPickupEnabled productDeliveryEnabled productCourierDeliveryEnabled productDeliveryCarrier productRegionCode productWholesaleEnabled productWholesaleMinQty productWholesalePrice affiliateEnabled affiliatePercent affiliatePayoutMode productBuyNFreeEnabled productBuyNFreeThreshold productPointsSaleEnabled productPointsPrice productPointsPerBuyerLimit productFulfillmentClass productFulfillmentClassConfirmedHash productCategory productDealType productCategoryId",
+      "_id productAuctionEnabled productPrice productName productDescription productImageUrls productPreviewVideoUrl productCharacteristics loyaltyPointsPerUnit productSeller productPickupAddress productPickupLat productPickupLon productPickupLocations productPickupEnabled productDeliveryEnabled productCourierDeliveryEnabled productDeliveryCarrier productRegionCode productWholesaleEnabled productWholesaleMinQty productWholesalePrice affiliateEnabled affiliatePercent affiliatePayoutMode productBuyNFreeEnabled productBuyNFreeThreshold productPointsSaleEnabled productPointsPrice productPointsPerBuyerLimit productFulfillmentClass productFulfillmentClassConfirmedHash productCategory productDealType productCategoryId",
     )
     .lean();
 
@@ -428,6 +429,7 @@ export const fetchAvailableProductsForOrder = async (productIds) => {
     byId[id] = {
       ...buildPointsSaleSnapshot(product),
       price: product.productPrice,
+      auctionEnabled: product.productAuctionEnabled,
       name: name.length > 0 ? name : "Товар без названия",
       loyaltyPointsPerUnit: normalizeProductLoyaltyPointsPerUnit(
         product.loyaltyPointsPerUnit,
@@ -711,6 +713,7 @@ const appendOrderToBuyList = async (userId, orderId, session) => {
  *   userId: string;
  *   items: Array<{ productId: unknown; quantity: number }>;
  *   paymentMethod: string;
+ *   groupBuyId?: string;
  *   priceOfferId?: string | null;
  *   fulfillmentMethod?: string;
  *   pickupSelections?: Array<{ productId: unknown; pickupLocationId: string }> | null;
@@ -729,6 +732,7 @@ export async function createOrder({
   items,
   paymentMethod,
   priceOfferId,
+  groupBuyId,
   fulfillmentMethod = ORDER_FULFILLMENT_PICKUP,
   fulfillmentBySellerId = null,
   deliveryFeeBySellerId = null,
@@ -752,6 +756,7 @@ export async function createOrder({
   let productById = {};
   let linkedPriceOfferId = null;
 
+  if (priceOfferId && groupBuyId) throw new AppError(400, "Скидки несовместимы");
   if (priceOfferId) {
     if (items.length !== 1 || items[0].quantity !== 1) {
       throw new AppError(400, "Заказ по предложению цены — одна позиция, количество 1");
@@ -833,6 +838,9 @@ export async function createOrder({
   await assertBuyerNotBlockedForProducts(String(userId), productById);
   await assertSellersOpenForProducts(productById);
   assertCreateOrderSingleSeller(productById);
+  const preliminaryId = groupBuyId
+    ? await groupCheckout(groupBuyId, userId, items, productById)
+    : null;
 
   const isPointsOrder = resolvePointsOrderMode(productById);
   const orderSellerIds = [
@@ -1077,12 +1085,13 @@ export async function createOrder({
 
   const referrerUserId = await resolveAffiliateReferrerUserId(affiliateCode);
   // Промокод — скидка в рублях; у заказа за баллы их нет.
-  const appliedPromos = isPointsOrder
-    ? []
-    : await listAppliedProductPromosForUser({
-        userId: String(userId),
-        productIds: uniqueProductIds,
-      });
+  const appliedPromos =
+    isPointsOrder || groupBuyId
+      ? []
+      : await listAppliedProductPromosForUser({
+          userId: String(userId),
+          productIds: uniqueProductIds,
+        });
   /** @type {Record<string, { code: string; discountPercent: number }>} */
   const promoByProductId = {};
   for (const row of appliedPromos) {
@@ -1103,7 +1112,7 @@ export async function createOrder({
    * @type {Array<{ win: any; source: "luckyBox" | "fortuneWheel" }>}
    */
   const productPrizeWins = [];
-  if (!isPointsOrder) {
+  if (!isPointsOrder && !groupBuyId) {
     const [luckyBoxWins, fortuneWheelWins] = await Promise.all([
       listActiveLuckyBoxWinsForUser({ userId: String(userId) }),
       listActiveFortuneWheelWinsForUser({ userId: String(userId) }),
@@ -1234,7 +1243,7 @@ export async function createOrder({
         });
       }
 
-      const orderId = new mongoose.Types.ObjectId();
+      const orderId = preliminaryId ?? new mongoose.Types.ObjectId();
       /** @type {Record<string, number>} */
       const freeUnitsByProductId = {};
       /** Claim на товар пробуем ровно один раз, даже если строк с ним несколько. */
@@ -1371,6 +1380,7 @@ export async function createOrder({
             paymentMethod,
             status: orderStatus,
             priceOfferId: linkedPriceOfferId,
+            groupBuyId,
           },
         ],
         withMongoSession({}, session),

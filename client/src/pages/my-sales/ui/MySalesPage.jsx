@@ -1,3 +1,4 @@
+import { SellerGroups } from "./SellerGroups.jsx";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 
@@ -614,6 +615,7 @@ export function MySalesPage({
   return (
     <div className="my-sales-page">
       {toolbar}
+      {isAuthorized && <SellerGroups />}
       {attentionFilterHint}
       {totalVisible === 0 ? (
         <p className="my-sales-page__state">{emptyMessage}</p>
