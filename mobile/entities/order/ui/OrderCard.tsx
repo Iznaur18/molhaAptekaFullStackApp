@@ -1164,46 +1164,6 @@ export const OrderCard = ({
                     ]}
                   />
                 ) : null}
-                {hasShipmentActions ? (
-                  <View style={styles.shipmentActions}>
-                    {shipItemIndexes.length > 0 ? (
-                      <Pressable
-                        style={[
-                          styles.actionButton,
-                          compact ? styles.actionButtonCompact : null,
-                          isShipmentBusy && styles.actionDisabled,
-                        ]}
-                        onPress={() => void runForItems(shipItemIndexes, onMarkShipped)}
-                        disabled={isShipmentBusy}
-                      >
-                        <Text style={styles.actionButtonText}>
-                          {isShipPending
-                            ? ORDER_CARD_UI.ACTION_PENDING
-                            : ORDER_CARD_UI.ACTION_SHIPPED}
-                        </Text>
-                      </Pressable>
-                    ) : null}
-                    {deliverItemIndexes.length > 0 ? (
-                      <Pressable
-                        style={[
-                          styles.actionButton,
-                          compact ? styles.actionButtonCompact : null,
-                          isShipmentBusy && styles.actionDisabled,
-                        ]}
-                        onPress={() =>
-                          void runForItems(deliverItemIndexes, onMarkDelivered)
-                        }
-                        disabled={isShipmentBusy}
-                      >
-                        <Text style={styles.actionButtonText}>
-                          {isDeliverPending
-                            ? ORDER_CARD_UI.ACTION_PENDING
-                            : ORDER_CARD_UI.ACTION_DELIVERED}
-                        </Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                ) : null}
                 {shipmentAdvance ? (
                   <Pressable
                     style={[
@@ -1267,6 +1227,46 @@ export const OrderCard = ({
                         : ORDER_CARD_UI.ACTION_CONFIRM}
                     </Text>
                   </Pressable>
+                ) : null}
+                {hasShipmentActions ? (
+                  <View style={styles.shipmentActions}>
+                    {shipItemIndexes.length > 0 ? (
+                      <Pressable
+                        style={[
+                          styles.actionButton,
+                          compact ? styles.actionButtonCompact : null,
+                          isShipmentBusy && styles.actionDisabled,
+                        ]}
+                        onPress={() => void runForItems(shipItemIndexes, onMarkShipped)}
+                        disabled={isShipmentBusy}
+                      >
+                        <Text style={styles.actionButtonText}>
+                          {isShipPending
+                            ? ORDER_CARD_UI.ACTION_PENDING
+                            : ORDER_CARD_UI.ACTION_SHIPPED}
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                    {deliverItemIndexes.length > 0 ? (
+                      <Pressable
+                        style={[
+                          styles.actionButton,
+                          compact ? styles.actionButtonCompact : null,
+                          isShipmentBusy && styles.actionDisabled,
+                        ]}
+                        onPress={() =>
+                          void runForItems(deliverItemIndexes, onMarkDelivered)
+                        }
+                        disabled={isShipmentBusy}
+                      >
+                        <Text style={styles.actionButtonText}>
+                          {isDeliverPending
+                            ? ORDER_CARD_UI.ACTION_PENDING
+                            : ORDER_CARD_UI.ACTION_DELIVERED}
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
                 ) : null}
                 {cancelOrderError ? (
                   <Text style={styles.itemError}>{cancelOrderError}</Text>
